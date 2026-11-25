@@ -38,6 +38,9 @@ MINIMUM_PYTHON_VERSION = Version("3.12")
 NUMPY_RANDOM_SEED_LOWER_BOUND = 0
 NUMPY_RANDOM_SEED_UPPER_BOUND = 2**32 - 1
 
+"""Location for end to end testing results to be saved and referenced."""
+E2E_OUTPUT_DIRECTORY_NAME = "end_to_end_testing"
+
 
 class TaskType(Enum):
     """Enum for different task types handled by TaskManager."""
@@ -216,12 +219,26 @@ class TaskManager:
             )
             raise Exception("Task Manager's input data is invalid.")
 
+        parsed_single_run_args, parsed_multi_run_args = self._parse_input_tasks()
+
+        is_e2e_execution = any(
+            task["task_type"] in EXCLUSIVE_TASK_TYPES
+            for task in parsed_multi_run_args
+        )
+
+        if is_e2e_execution:
+            output_directory = self._prepare_e2e_output_directory(output_directory)
+            logs_directory = output_directory / "logs"
+            for task_args in parsed_multi_run_args:
+                self._configure_e2e_output_paths(task_args, output_directory)
+
         workers: int = task_config["parallel_workers"]
         self.output_manager.add_log(
-            "Task Manager workers", f"Task Manager is going to run {workers} in parallel.", info_map
+            "Task Manager workers",
+            f"Task Manager is going to run {workers} in parallel.",
+            info_map,
         )
         self.pool = multiprocessing.Pool(workers, maxtasksperchild=1) if workers > 1 else None
-        parsed_single_run_args, parsed_multi_run_args = self._parse_input_tasks()
         self.output_manager.add_log(
             "Task Manager parsed tasks",
             f"Parsed {len(parsed_single_run_args) + len(parsed_multi_run_args)} tasks args.",
@@ -780,6 +797,56 @@ class TaskManager:
 
         return expanded_args
 
+    def _prepare_e2e_output_directory(self, output_directory: Path) -> Path:
+        """
+        Creates and clears the dedicated end-to-end testing output directory.
+
+        Parameters
+        ----------
+        output_directory : Path
+            The general output directory specified by the user.
+
+        Returns
+        -------
+        Path
+            The dedicated end-to-end testing output directory.
+
+        Raises
+        ------
+        ValueError
+            If the end-to-end testing output directory is a symbolic link
+            or resolves outside the general output directory.
+
+        Notes
+        -----
+        This method should only be called once per Task Manager execution,
+        before any end-to-end testing simulations are run. Existing outputs
+        outside the dedicated end-to-end testing directory are preserved.
+        """
+        e2e_output_directory = output_directory / E2E_OUTPUT_DIRECTORY_NAME
+
+        if (
+            e2e_output_directory.is_symlink()
+            or e2e_output_directory.resolve().parent != output_directory.resolve()
+        ):
+            raise ValueError(
+                f"Invalid end-to-end testing output directory: {e2e_output_directory}"
+            )
+
+        e2e_output_directory.mkdir(parents=True, exist_ok=True)
+        Utility.empty_dir(e2e_output_directory)
+
+        self.output_manager.add_log(
+            "End-to-end testing output directory",
+            f"Prepared clean end-to-end testing output directory: {e2e_output_directory}.",
+            {
+                "class": TaskManager.__name__,
+                "function": self._prepare_e2e_output_directory.__name__,
+            },
+        )
+
+        return e2e_output_directory
+
     def _run_tasks(
         self,
         single_run_args: list[dict[str, Any]],
@@ -842,6 +909,38 @@ class TaskManager:
             om = OutputManager()
             om.add_error("Task(s) failed", f"Failed task(s) and output prefix are: {failed}", info_map)
         return failed
+
+    @staticmethod
+    def _configure_e2e_output_paths(
+        task_args: dict[str, Any],
+        e2e_output_directory: Path,
+    ) -> None:
+        """
+        Redirects end-to-end testing outputs to the dedicated output directory.
+
+        Parameters
+        ----------
+        task_args : dict[str, Any]
+            Parsed task arguments whose output paths will be updated.
+        e2e_output_directory : Path
+            The dedicated end-to-end testing output directory.
+
+        Notes
+        -----
+        Modifies the task arguments in place. Input paths, filter paths,
+        and expected results file locations are not modified.
+        """
+        output_paths = {
+            "logs_directory": "logs",
+            "save_animals_directory": "animals",
+            "csv_output_directory": "csv",
+            "json_output_directory": "json",
+            "report_directory": "reports",
+            "graphics_directory": "graphics",
+        }
+
+        for key, subdirectory in output_paths.items():
+            task_args[key] = e2e_output_directory / subdirectory
 
     @staticmethod
     def call_handler(
