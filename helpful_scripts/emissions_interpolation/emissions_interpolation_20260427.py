@@ -132,7 +132,7 @@ def get_neighbors(fips_code: int, fips_code_list: list[int]) -> list[int]:
 #         fips_to_region[["FIPS", "Region"]], left_on="county_code", right_on="FIPS", how="left"
 #     )
 #     # print(merged)
-    
+
 #     merged[target_cols] = merged[target_cols].apply(pd.to_numeric, errors="coerce")
 
 #     print("Target cols:", target_cols)
@@ -172,26 +172,15 @@ for col in target_cols:
     non_luc_reg.loc[non_luc_reg[col] == 0, col] = np.nan
 
 # Regional averages
-luc_region_means = (
-    luc_reg.groupby("Region")[target_cols]
-    .mean()
-    .reset_index()
-)
+luc_region_means = luc_reg.groupby("Region")[target_cols].mean().reset_index()
 
-non_luc_region_means = (
-    non_luc_reg.groupby("Region")[target_cols]
-    .mean()
-    .reset_index()
-)
+non_luc_region_means = non_luc_reg.groupby("Region")[target_cols].mean().reset_index()
 
 # Rebuild total averages
 total_region_means = luc_region_means.copy()
 
 for col in target_cols:
-    total_region_means[col] = (
-        luc_region_means[col]
-        + non_luc_region_means[col]
-    )
+    total_region_means[col] = luc_region_means[col] + non_luc_region_means[col]
 
 # Save files
 total_region_means.to_csv(
