@@ -1,5 +1,7 @@
 """Local cancellable queue for the native RuFaS worker (NRC and NASEM)."""
 import json
+import os
+import signal
 import sys
 from pathlib import Path
 import subprocess
@@ -16,7 +18,18 @@ SLOTS=threading.Semaphore(1)
 JOB_TIMEOUT_SECONDS=600
 
 
-def submit(scenario):
+def stop_process(proc):
+    """Stop the owned worker session, including its CBC child, on POSIX."""
+    pid=getattr(proc,'pid',None)
+    if os.name=='posix' and isinstance(pid,int) and pid>1:
+        try:os.killpg(pid,signal.SIGKILL)
+        except ProcessLookupError:pass
+    else:
+        proc.kill()
+
+
+def submit(scenario,modo="planejamento"):
+    if modo not in ("planejamento","comparacao","temporal"):raise ValueError("Modo desconhecido.")
     if not isinstance(scenario,dict):raise ValueError('Cenário inválido.')
     with LOCK:
         if sum(j['estado'] in ('fila','executando') for j in JOBS.values())>=3:
@@ -25,7 +38,7 @@ def submit(scenario):
             if JOBS[key]['estado'] not in ('fila','executando') and time.time()-JOBS[key]['criado']>3600:del JOBS[key]
         key=uuid.uuid4().hex
         JOBS[key]={'estado':'fila','progresso':'Aguardando o motor local.','criado':time.time(),'atualizado':time.time()}
-    threading.Thread(target=run,args=(key,scenario),daemon=True).start()
+    threading.Thread(target=run,args=(key,scenario,modo),daemon=True).start()
     return key
 
 
@@ -42,29 +55,29 @@ def cancel(key):
         JOBS[key].update(estado='cancelado',progresso='Cálculo cancelado.',atualizado=time.time(),resultado={'sucesso':False,'status':'cancelado','mensagem':'Cálculo cancelado pelo usuário.'})
         proc=PROCESSES.get(key)
     if proc is not None:
-        try:proc.kill()
+        try:stop_process(proc)
         except ProcessLookupError:pass
     return snapshot(key)
 
 
-def run(key,scenario):
+def run(key,scenario,modo="planejamento"):
     with SLOTS:
         with LOCK:
             if JOBS[key]['estado']=='cancelado':return
             JOBS[key].update(estado='executando',progresso='Iniciando motor nativo RuFaS…',atualizado=time.time())
         runtime=sys.executable
-        worker=ROOT/'helpful_scripts/interface_rufas/worker_rufas.py'
+        worker=ROOT/'helpful_scripts/interface_rufas'/({'comparacao':'worker_comparacao.py','temporal':'worker_temporal.py'}.get(modo,'worker_rufas.py'))
         proc=None;timer=None;timed_out=threading.Event()
         try:
             with tempfile.TemporaryFile(mode='w+t') as errors:
-                proc=subprocess.Popen([str(runtime),'-u',str(worker)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=errors,text=True,cwd=ROOT)
+                proc=subprocess.Popen([str(runtime),'-u',str(worker)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=errors,text=True,cwd=ROOT,start_new_session=True)
                 with LOCK:
                     PROCESSES[key]=proc
                     cancelled=JOBS[key]['estado']=='cancelado'
-                if cancelled:proc.kill();return
+                if cancelled:stop_process(proc);return
                 def stop_timeout():
                     timed_out.set()
-                    try:proc.kill()
+                    try:stop_process(proc)
                     except ProcessLookupError:pass
                 timer=threading.Timer(JOB_TIMEOUT_SECONDS,stop_timeout);timer.daemon=True;timer.start()
                 proc.stdin.write(json.dumps(scenario));proc.stdin.close()
@@ -83,7 +96,7 @@ def run(key,scenario):
                     result={'sucesso':False,'status':'limite_tempo' if timed_out.is_set() else 'falha_motor','mensagem':'Tempo máximo de 10 minutos atingido. Reduza o horizonte/intervalos.' if timed_out.is_set() else 'O motor foi interrompido. Confira o diagnóstico técnico.','detalhe_tecnico':detail}
             # Preserve failed diagnostics as well as validated plans, locally.
             folder=ROOT/'output/estudo_dieta';folder.mkdir(parents=True,exist_ok=True)
-            target=folder/f'rufas_{key}.json'
+            target=folder/f'{modo if modo in ("comparacao","temporal") else "rufas"}_{key}.json'
             target.write_text(json.dumps({'cenario':scenario,**result},ensure_ascii=False,indent=2,allow_nan=False))
             result['arquivo']=str(target)
             with LOCK:
@@ -93,5 +106,5 @@ def run(key,scenario):
                 if JOBS[key]['estado']!='cancelado':JOBS[key].update(estado='falhou',resultado={'sucesso':False,'status':'erro','mensagem':str(exc)},progresso='Cálculo interrompido.',atualizado=time.time())
         finally:
             if timer is not None:timer.cancel()
-            if proc is not None and proc.poll() is None:proc.kill();proc.wait()
+            if proc is not None and proc.poll() is None:stop_process(proc);proc.wait()
             with LOCK:PROCESSES.pop(key,None)

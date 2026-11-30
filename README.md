@@ -8,9 +8,9 @@
 >   - [`helpful_scripts/nrc2001_dieta_lp/`](helpful_scripts/nrc2001_dieta_lp/): exigências do NRC (2001);
 >   - [`helpful_scripts/nasem2021_dieta_lp/`](helpful_scripts/nasem2021_dieta_lp/): exigências do NASEM (2021),
 >     escrito com PuLP.
-> - **Camada local adicional:** interface offline em `interface/`, servidor `abrir_interface.py` e planejamento de produção em `helpful_scripts/interface_rufas/`, com integração direta aos calculadores nutricionais e às restrições do RuFaS nos padrões NRC/NASEM, solver SciPy/SLSQP e perfil holandês HO da população de exemplo. A interface atual não usa o antigo motor independente nasem_dairy. Consulte o README dessa camada para instalação, hipóteses e limitações. O núcleo e as entradas do RuFaS são preservados.
-> - **Comparabilidade:** o núcleo e as entradas originais permanecem intactos. Os scripts LP originais são estudos independentes. A interface usa componentes nutricionais nativos por um adaptador local, com correção explícita de unidade do amido na fronteira NASEM; não executa nem substitui a simulação completa de fazenda.
-> - **Objetivo da interface:** formular a dieta de custo mínimo para uma produção de leite informada, nos padrões NRC e NASEM. O leite é parâmetro; somente as quantidades dos alimentos são otimizadas. Horizonte e rebanho definem o planejamento e os totais.
+> - **Interface atual:** comparação exclusivamente NASEM entre `RationOptimizer.attempt_optimization()` original do RuFaS (SLSQP) e o modelo linear iterativo adaptado do estudo PuLP/CBC. Mostra dietas, custos, consumo, tempo, convergência e conferência cruzada. Consulte `helpful_scripts/interface_rufas/README.md` para hipóteses e dependência PuLP.
+> - **Comparabilidade:** os dois caminhos recebem o mesmo perfil, catálogo, preços e disponibilidade, mas suas equações e restrições diferem. A comparação não isola apenas o algoritmo. O núcleo e os estudos originais são preservados; suas limitações são expostas.
+> - **Objetivo:** custo mínimo para uma meta fixa de leite. A comparação é por vaca/dia no DEL inicial; não executa a simulação completa da fazenda. A seção adicional de evolução executa o motor temporal original ANIMALS_ONLY, com fazenda de exemplo independente, gráficos diários e exportação CSV/JSON. O planejamento anterior permanece no código como referência.
 > - Este fork não é uma versão oficial nem endossada pelo projeto RuFaS. Assim como o original, é distribuído
 >   sob a licença GPLv3.
 

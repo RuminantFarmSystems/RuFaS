@@ -1,117 +1,99 @@
 'use strict';
 const $=id=>document.getElementById(id),form=$('form');
-let plan=null,dirty=true,revision=0,activeJob=null,loading=false,profile=null;
+let comparison=null,dirty=true,revision=0,activeJob=null,loading=false,profile=null;
 const fmt=(v,n=2)=>Number(v).toLocaleString('pt-BR',{minimumFractionDigits:n,maximumFractionDigits:n});
 const money=v=>'R$ '+fmt(v);
 function message(text,error=false){$('message').textContent=text;$('message').className=error?'error':'';}
 function row(parent,values){const tr=document.createElement('tr');values.forEach(v=>{const td=document.createElement('td');if(v instanceof Node)td.append(v);else td.textContent=v;tr.append(td);});parent.append(tr);return tr;}
-function changed(){updateStockHints();revision++;dirty=true;$('download-plan').disabled=true;$('result').classList.add('stale');$('planning').classList.add('stale');message('Parâmetros alterados. Calcule novamente para atualizar os resultados.');}
+function changed(){updateStockHints();revision++;dirty=true;$('download-comparison').disabled=true;$('comparison').classList.add('stale');message('Dados alterados. Execute a comparação novamente.');}
 function scenario(){
-  const data=Object.fromEntries(new FormData(form));
-  Object.keys(data).forEach(k=>{if(!['objetivo','data_inicio'].includes(k))data[k]=data[k]===''?null:Number(data[k]);});
-  data.padrao=$('standard').value;data.raca='HO';
-  data.precos_custom={};data.alimentos_bloqueados=[];data.estoques={};
-  document.querySelectorAll('#foods tr').forEach(tr=>{
-    const id=Number(tr.dataset.id);
-    data.precos_custom[id]=parseDecimal(tr.querySelector('.price').value,'Preço de '+tr.dataset.name);
-    const stock=parseDecimal(tr.querySelector('.stock').value,'Estoque de '+tr.dataset.name,true);
-    if(stock!==null)data.estoques[id]=stock;
-    if(!tr.querySelector('[type=checkbox]').checked)data.alimentos_bloqueados.push(id);
-  });
-  data.premix_composicao=JSON.parse($('premix-json').value);
-  return data;
+ const data=Object.fromEntries(new FormData(form));
+ Object.keys(data).forEach(k=>data[k]=data[k]===''?null:Number(data[k]));
+ data.padrao='NASEM';data.raca='HO';data.objetivo='custo';data.tamanho_rebanho=data.vacas_lactacao;
+ data.precos_custom={};data.estoques={};data.alimentos_bloqueados=[];
+ document.querySelectorAll('#foods tr').forEach(tr=>{
+  const id=Number(tr.dataset.id);data.precos_custom[id]=parseDecimal(tr.querySelector('.price').value,'Preço de '+tr.dataset.name);
+  const stock=parseDecimal(tr.querySelector('.stock').value,'Estoque de '+tr.dataset.name,true);
+  if(stock!==null)data.estoques[id]=stock;
+  if(!tr.querySelector('[type=checkbox]').checked)data.alimentos_bloqueados.push(id);
+ });
+ data.premix_composicao=JSON.parse($('premix-json').value);return data;
 }
-async function request(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.mensagem||'Falha na solicitação.');return d;}
-function renderDiet(data){
-  $('result').hidden=false;$('result').classList.remove('stale');
-  $('cost').textContent=money(data.custo_total_dia);$('margin').textContent=money(data.iofc_margem_dia);$('dmi').textContent=fmt(data.consumo_total_ms)+' kg';
-  $('coverage').textContent=data.motor+' · '+data.padrao+' · '+data.iteracoes+' iterações · '+data.restricoes.length+' restrições verificadas · Meta '+fmt(data.leite_meta)+' kg/vaca/dia';
-  ['diet','constraints','warnings','history'].forEach(id=>$(id).replaceChildren());
-  (data.historico||[]).forEach(h=>row($('history'),[h.iteracao,money(h.custo),fmt(h.consumo_ms,3),fmt(h.amido_pct,3),h.ed_amido_mcal_kg_amido==null?'Não calculada no NRC':fmt(h.ed_amido_mcal_kg_amido,4),fmt(Math.max(0,-h.menor_residuo),6)]));
-  data.ingredientes.forEach(i=>row($('diet'),[i.nome,fmt(i.kg_ms,3),fmt(i.kg_natural,3),money(i.custo_dia)]));
-  data.restricoes.forEach(r=>row($('constraints'),[r.nome,fmt(r.folga,6)+' '+r.unidade,r.atendida?'Atendida':'Violada']));
-  (data.avisos||plan?.avisos||[]).forEach(a=>{const li=document.createElement('li');li.textContent=a;$('warnings').append(li);});
-  $('export').hidden=true;
-}
-function renderPlan(data){
-  plan=data;$('planning').hidden=false;$('planning').classList.remove('stale');
-  $('milk-total').textContent=fmt(data.leite_total_kg,0)+' kg';$('cost-total').textContent=money(data.custo_total);$('margin-total').textContent=money(data.margem_total);
-  $('plan-summary').textContent=data.cenario.dias_simulacao+' dias · '+data.cenario.vacas_lactacao+' lactantes / '+data.cenario.tamanho_rebanho+' animais · Holandesa HO · '+data.motor+' · '+data.padrao;
-  $('periods').replaceChildren();$('daily').replaceChildren();
-  data.periodos.forEach(p=>{
-    const btn=document.createElement('button');btn.type='button';btn.className='secondary';btn.textContent='Examinar';btn.addEventListener('click',()=>renderDiet(p.resultado));
-    row($('periods'),[p.inicio+'–'+p.fim,fmt(p.resultado.leite_meta),money(p.resultado.custo_total_dia),btn]);
-    p.diario.forEach(d=>row($('daily'),[d.data+' ('+d.dia+')',d.del_dias,fmt(d.leite_vaca),fmt(d.leite_rebanho),money(d.custo_rebanho)]));
-  });renderDiet(data.periodos[0].resultado);$('download-plan').disabled=false;
-}
-function showDiagnostics(data){
-  const box=$('diagnostic');box.replaceChildren();box.hidden=false;
-  const heading=document.createElement('h2');heading.textContent='Não foi possível concluir este cenário';box.append(heading);
-  const info=document.createElement('p');info.textContent=data.mensagem||'Revise os limites e tente novamente.';box.append(info);
-  const lines=data.violacoes||(data.restricoes||[]).filter(c=>c.folga < -1e-5*c.escala).slice(0,8);
-  if(lines.length){const ul=document.createElement('ul');lines.forEach(c=>{const li=document.createElement('li');li.textContent=c.nome+': falta '+fmt(-c.folga,4)+' '+(c.unidade||'');ul.append(li);});box.append(ul);}
-  if(data.limites){const detail=document.createElement('details');const summary=document.createElement('summary');summary.textContent='Limites por vaca/dia após estoque e exclusões';detail.append(summary);data.limites.forEach(l=>{const p=document.createElement('p');p.textContent=l.nome+': até '+fmt(l.kg_ms_vaca_dia,4)+' kg MS/vaca/dia';detail.append(p);});box.append(detail);}
-  if(data.detalhe_solver){const p=document.createElement('p');p.textContent='Diagnóstico do solver: '+data.detalhe_solver;box.append(p);}
-}
-function setBusy(busy){
-  document.querySelectorAll('#form input,#form select,#foods input,#premix-json,#reset').forEach(el=>el.disabled=busy);
-  $('solve').disabled=busy;$('cancel').hidden=!busy;
-}
-function updateStockHints(){
-  const n=Number(form.elements.vacas_lactacao.value),days=Number(form.elements.dias_simulacao.value);
-  document.querySelectorAll('#foods tr').forEach(tr=>{const help=tr.querySelector('.stock-help');if(!help)return;try{const v=parseDecimal(tr.querySelector('.stock').value,'Estoque',true);help.textContent=v===null?'Sem limite de estoque':n>0&&days>0?'Até '+fmt(v/(n*days),4)+' kg MS/vaca/dia':'';}catch(e){help.textContent='Confira o número informado.';}});
-}
-async function poll(id,token){
-  for(;;){
-    await new Promise(r=>setTimeout(r,1000));
-    const response=await fetch('/api/rufas/jobs/'+id);if(!response.ok)throw Error('O cálculo foi perdido. Verifique o servidor.');
-    const job=await response.json();message(job.progresso+' · '+fmt(job.segundos_decorridos||0,0)+'s');
-    if(['concluido','falhou','cancelado'].includes(job.estado)){
-      if(token!==revision)throw Error('Parâmetros alterados durante o cálculo.');
-      if(!job.resultado.sucesso){if(job.estado!=='cancelado')showDiagnostics(job.resultado);throw Error(job.resultado.mensagem);}
-      return job.resultado;
-    }
+async function request(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await r.json();if(!r.ok)throw Error(data.mensagem||'Falha na solicitação.');return data;}
+function renderChecks(id,checks){$(id).replaceChildren();(checks||[]).forEach(c=>row($(id),[c.nome,fmt(c.folga,6)+' '+c.unidade,c.atendida?'Atendida':'Violada']));}
+function renderComparison(data){
+ comparison=data;$('comparison').hidden=false;$('comparison').classList.remove('stale');
+ const n=data.nativo,l=data.linear;
+ $('comparison-summary').textContent='NASEM · '+fmt(data.cenario.leite_kg)+' kg leite/vaca/dia · DEL '+data.cenario.del_dias+' · mesmas entradas; formulações distintas.';
+ $('comparison-metrics').replaceChildren();
+ const valid=r=>r.sucesso?'Convergido e conferido':'Resultado não aprovado';
+ row($('comparison-metrics'),['Situação',valid(n),valid(l)]);
+ row($('comparison-metrics'),['Custo R$/vaca/dia',n.sucesso?money(n.custo_total_dia):'—',l.sucesso?money(l.custo_total_dia):'—']);
+ row($('comparison-metrics'),['Consumo kg MS/vaca/dia',n.metricas?fmt(n.metricas.consumo_ms,4):'—',l.metricas?fmt(l.metricas.consumo_ms,4):'—']);
+ row($('comparison-metrics'),['Tempo de resolução',fmt(n.tempo_segundos,3)+' s',fmt(l.tempo_segundos,3)+' s']);
+ row($('comparison-metrics'),['Iterações / rodadas',(n.iteracoes??'—')+' iterações SLSQP',(l.rodadas??'—')+' LPs']);
+ row($('comparison-metrics'),['Energia fornecida Mcal/dia',n.metricas?fmt(n.metricas.energia_mcal,4):'—',l.metricas?fmt(l.metricas.energia_mcal,4):'—']);
+ row($('comparison-metrics'),['Exigência de energia Mcal/dia',n.metricas?fmt(n.metricas.exigencia_energia_mcal,4):'—',l.metricas?fmt(l.metricas.exigencia_energia_mcal,4):'—']);
+ row($('comparison-metrics'),['Proteína metabolizável fornecida / exigida g/dia',n.metricas?fmt(n.metricas.pm_g,2)+' / '+fmt(n.metricas.exigencia_pm_g,2):'—',l.metricas?fmt(l.metricas.pm_g,2)+' / '+fmt(l.metricas.exigencia_pm_g,2):'—']);
+ row($('comparison-metrics'),['Diagnóstico',n.status,l.mensagem||l.status]);
+ $('comparison-diet').replaceChildren();
+ const nm=new Map((n.ingredientes||[]).map(i=>[i.id,i])),lm=new Map((l.ingredientes||[]).map(i=>[i.id,i]));
+ new Set([...nm.keys(),...lm.keys()]).forEach(id=>{
+  const ni=nm.get(id),li=lm.get(id);if((ni?.kg_ms||0)<1e-7&&(li?.kg_ms||0)<1e-7)return;
+  row($('comparison-diet'),[ni?.nome||li.nome,n.sucesso?fmt(ni?.kg_ms||0,4):'Não aprovado',l.sucesso?fmt(li?.kg_ms||0,4):'Não aprovado',n.sucesso&&l.sucesso?fmt((li?.kg_ms||0)-(ni?.kg_ms||0),4):'—']);
+ });
+ $('cross-checks').replaceChildren();$('cross-details').replaceChildren();
+ Object.entries(data.verificacao_cruzada).forEach(([key,val])=>{
+  const name=key==='dieta_nativa'?'RuFaS nativo':'PuLP/CBC';
+  const verdict=c=>!c||c.erro?'Indisponível':c.atendida?'Atende':'Não atende';
+  row($('cross-checks'),[name,verdict(val.no_modelo_nativo),verdict(val.no_modelo_linear)]);
+  const h=document.createElement('h3');h.textContent=name;$('cross-details').append(h);
+  const ul=document.createElement('ul');
+  for(const [target,check] of Object.entries(val)){
+   if(check.erro){const li=document.createElement('li');li.textContent=target+': '+check.erro;ul.append(li);}
+   if(!check.restricoes)continue;
+   check.restricoes.filter(c=>!c.atendida).forEach(c=>{const li=document.createElement('li');li.textContent=(target==='no_modelo_nativo'?'RuFaS: ':'LP: ')+c.nome+' · folga '+fmt(c.folga,5)+' '+c.unidade;ul.append(li);});
   }
+  if(val.erro){const li=document.createElement('li');li.textContent=val.erro;ul.append(li);}
+  $('cross-details').append(ul);
+ });
+ renderChecks('native-checks',n.restricoes);renderChecks('linear-checks',l.restricoes);
+ $('linear-history').replaceChildren();(l.historico||[]).forEach(h=>row($('linear-history'),[h.rodada,money(h.custo),fmt(h.consumo_ms,4),fmt(h.amido_pct,4),Number(h.erro_estado).toExponential(3)]));
+ $('model-differences').replaceChildren();data.diferencas.forEach(text=>{const li=document.createElement('li');li.textContent=text;$('model-differences').append(li);});
+ $('reference-data').textContent=JSON.stringify({exigencias_nativas:data.dados_comuns.exigencias_nativas,constantes_lp:data.dados_comuns.constantes_lp,metano_g_dia:data.dados_comuns.metano_referencia_g_dia,nitrogenio_urina_kg_dia:data.dados_comuns.nitrogenio_urina_referencia_kg_dia},null,2);
+ $('download-comparison').disabled=false;
 }
-$('cancel').addEventListener('click',async()=>{if(activeJob){$('cancel').disabled=true;try{await request('/api/rufas/jobs/'+activeJob+'/cancel',{});message('Cancelando cálculo…');}catch(e){message(e.message,true);}finally{$('cancel').disabled=false;}}});
+function setBusy(busy){document.querySelectorAll('#form input,#foods input,#premix-json,#reset').forEach(el=>el.disabled=busy);$('solve').disabled=busy;$('cancel').hidden=!busy;$('cancel').disabled=busy&&!activeJob;}
+function updateStockHints(){
+ const n=Number(form.elements.vacas_lactacao.value),days=Number(form.elements.dias_simulacao.value);
+ document.querySelectorAll('#foods tr').forEach(tr=>{const help=tr.querySelector('.stock-help');if(!help)return;try{const value=parseDecimal(tr.querySelector('.stock').value,'Estoque',true);help.textContent=value===null?'Sem limite':n>0&&days>0?'Até '+fmt(value/(n*days),4)+' kg MS/vaca/dia':'';}catch(e){help.textContent='Confira o número.';}});
+}
+async function poll(id,token){for(;;){
+ await new Promise(r=>setTimeout(r,1000));const response=await fetch('/api/comparacao/jobs/'+id);if(!response.ok)throw Error('Tarefa não encontrada. Verifique o servidor.');const job=await response.json();message(job.progresso+' · '+fmt(job.segundos_decorridos||0,0)+' s');
+ if(['concluido','falhou','cancelado'].includes(job.estado)){
+  if(token!==revision)throw Error('Entradas alteradas durante a execução.');if(!job.resultado.sucesso)throw Error(job.resultado.mensagem);return job.resultado;
+ }
+}}
 form.addEventListener('input',changed);$('foods').addEventListener('input',changed);$('premix-json').addEventListener('input',changed);
 form.addEventListener('submit',async e=>{
-  e.preventDefault();if(loading||activeJob)return;
-  const token=revision;$('download-plan').disabled=true;$('result').hidden=true;$('planning').hidden=true;$('diagnostic').hidden=true;
-  try{const args=scenario();setBusy(true);message('Preparando cálculo com o motor RuFaS…');
-    const job=await request('/api/rufas/jobs',args);activeJob=job.job_id;
-    renderPlan(await poll(job.job_id,token));dirty=false;
-    message('Dieta calculada com RuFaS nativo e restrições conferidas. Consulte as hipóteses do modelo.');
-  }catch(e){message(e.message,true);}finally{activeJob=null;setBusy(false);}
+ e.preventDefault();if(loading||activeJob)return;const token=revision;$('comparison').hidden=true;$('diagnostic').hidden=true;$('download-comparison').disabled=true;
+ try{const args=scenario();setBusy(true);message('Preparando as duas formulações NASEM…');const job=await request('/api/comparacao/jobs',args);activeJob=job.job_id;$('cancel').disabled=false;const result=await poll(activeJob,token);renderComparison(result);dirty=false;message(result.duas_dietas_validas?'Duas resoluções concluídas. Consulte a conferência cruzada e as diferenças de formulação.':'Comparação concluída; há resultado não aprovado. Consulte os diagnósticos.',!result.duas_dietas_validas);}
+ catch(e){message(e.message,true);$('diagnostic').textContent=e.message;$('diagnostic').hidden=true;}
+ finally{activeJob=null;setBusy(false);}
 });
-function download(data,name){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-$('download-plan').addEventListener('click',()=>{if(!dirty&&plan)download(plan,'planejamento-rufas-'+plan.padrao.toLowerCase()+'.json');});
-function applyProfile(){
-  if(!profile)return;
-  Object.entries({...profile.parametros,...profile.hipoteses}).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v;});
-  form.elements.data_inicio.value=new Date().toLocaleDateString('sv-SE');
-  $('animal-profile').textContent=profile.nome+' · HO · animal '+profile.animal_id+' · fonte: '+profile.fonte;
-}
-$('reset').addEventListener('click',()=>{form.reset();applyProfile();setMode();});
+$('cancel').addEventListener('click',async()=>{if(!activeJob)return;$('cancel').disabled=true;try{await request('/api/comparacao/jobs/'+activeJob+'/cancel',{});message('Cancelando as resoluções…');}catch(e){message(e.message,true);}finally{$('cancel').disabled=false;}});
+$('download-comparison').addEventListener('click',()=>{if(dirty||!comparison)return;const url=URL.createObjectURL(new Blob([JSON.stringify(comparison,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='comparacao-nasem-rufas-pulp.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+function applyProfile(){if(!profile)return;Object.entries({...profile.parametros,...profile.hipoteses}).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v;});$('animal-profile').textContent=profile.nome+' · HO · referência '+profile.animal_id;}
 async function loadFoods(){
-  const r=await fetch('/api/rufas/alimentos?padrao='+encodeURIComponent($('standard').value));if(!r.ok)throw Error('Biblioteca RuFaS indisponível');
-  const data=await r.json();$('foods').replaceChildren();
-  data.alimentos.forEach(f=>{
-    const use=document.createElement('input');use.type='checkbox';use.checked=true;use.setAttribute('aria-label','Usar '+f.nome);
-    const price=document.createElement('input');Object.assign(price,{type:'text',inputMode:'decimal',value:String(f.preco_natural),required:true,className:'price'});price.setAttribute('aria-label','Preço de '+f.nome);
-    const stock=document.createElement('input');Object.assign(stock,{type:'text',inputMode:'decimal',placeholder:'Sem limite',className:'stock'});stock.setAttribute('aria-label','Estoque kg MS de '+f.nome);
-    const tr=row($('foods'),[use,f.nome,fmt(f.MS,1),price,stock]);tr.dataset.id=f.id;tr.dataset.name=f.nome;
-    const hint=document.createElement('small');hint.className='stock-help';tr.lastElementChild.append(hint);
-  });updateStockHints();
-  $('premix').textContent='Premix fixo: '+fmt(data.premix.kg_ms)+' kg/vaca/dia a '+money(data.premix.preco)+'/kg. Ca/P somente se declarados. '+(data.ausentes.length?'Sem correspondência neste padrão: '+data.ausentes.join(', ')+'.':'');
+ loading=true;setBusy(true);
+ try{const response=await fetch('/api/rufas/alimentos?padrao=NASEM');if(!response.ok)throw Error('Biblioteca indisponível.');const data=await response.json();$('foods').replaceChildren();
+ data.alimentos.forEach(f=>{
+  const use=document.createElement('input');use.type='checkbox';use.checked=true;use.setAttribute('aria-label','Usar '+f.nome);
+  const price=document.createElement('input');Object.assign(price,{type:'text',inputMode:'decimal',value:String(f.preco_natural),required:true,className:'price'});price.setAttribute('aria-label','Preço de '+f.nome);
+  const stock=document.createElement('input');Object.assign(stock,{type:'text',inputMode:'decimal',placeholder:'Sem limite',className:'stock'});stock.setAttribute('aria-label','Estoque de '+f.nome);
+  const tr=row($('foods'),[use,f.nome,fmt(f.MS,1),price,stock]);tr.dataset.id=f.id;tr.dataset.name=f.nome;const small=document.createElement('small');small.className='stock-help';tr.lastElementChild.append(small);
+ });updateStockHints();$('premix').textContent='Premix fixo comum aos modelos: '+fmt(data.premix.kg_ms)+' kg MS/vaca/dia a '+money(data.premix.preco)+'/kg. Sem substituição de Tifton por outro feno.';$('connection').textContent='NASEM · RuFaS nativo × PuLP/CBC · local';message('');
+ }catch(e){message(e.message,true);}finally{loading=false;setBusy(false);}
 }
-async function setMode(){
-  loading=true;setBusy(true);changed();
-  try{await loadFoods();$('connection').textContent='RuFaS nativo · NRC / NASEM · local';message('');}
-  catch(e){message(e.message,true);}finally{loading=false;setBusy(false);}
-}
-$('standard').addEventListener('change',setMode);
-(async()=>{
-  try{const r=await fetch('/api/rufas/perfil');if(!r.ok)throw Error('Perfil RuFaS indisponível');profile=await r.json();applyProfile();await setMode();}
-  catch(e){message(e.message,true);$('solve').disabled=true;}
-})();
+$('reset').addEventListener('click',()=>{form.reset();applyProfile();changed();loadFoods();});
+(async()=>{try{const response=await fetch('/api/rufas/perfil');if(!response.ok)throw Error('Perfil indisponível.');profile=await response.json();applyProfile();await loadFoods();}catch(e){message(e.message,true);$('solve').disabled=true;}})();

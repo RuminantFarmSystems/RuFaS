@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Aplicação de pesquisa local. Execute: python abrir_interface.py [--port 8080]."""
+"""Aplicação local. Use --lan para acessar pelo celular na mesma rede Wi-Fi."""
 import argparse
 import csv
 import hashlib
@@ -67,7 +67,7 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path == '/api/nasem/alimentos':
             self.send_json(200,json.loads((ROOT/'helpful_scripts/interface_rufas/alimentos_nasem.json').read_text()))
             return
-        if self.path.startswith(('/api/nasem/jobs/','/api/rufas/jobs/')):
+        if self.path.startswith(('/api/nasem/jobs/','/api/rufas/jobs/','/api/comparacao/jobs/','/api/temporal/jobs/')):
             job = snapshot(self.path.rsplit('/',1)[-1])
             self.send_json(200 if job else 404, job or {'mensagem':'Cálculo não encontrado.'})
             return
@@ -75,12 +75,13 @@ class Handler(SimpleHTTPRequestHandler):
             f,q,p = carregar_dataframe_alimentos()
             self.send_json(200, {"alimentos": f.to_dict("records"), "premix": {"kg_ms": q, "preco": p}})
         elif self.path == "/api/status":
-            self.send_json(200, {"status": "online", "modo": "local", "motor": "RuFaS nativo + SciPy/SLSQP", "padroes": ["NRC", "NASEM"], "raca": "HO", "modelo": "rufas-nativo-holandesa-custo-v4.1"})
+            self.send_json(200, {"status": "online", "modo": "local", "motor": "RuFaS nativo + SciPy/SLSQP", "padroes": ["NASEM"], "comparacao": "RuFaS nativo vs PuLP/CBC", "raca": "HO", "modelo": "comparacao-nasem-nativo-vs-pulp-v1"})
         else:
             super().do_GET()
 
     def do_POST(self):
-        # Reject cross-origin browser writes; server binds only to loopback.
+        # Match the actual browser address, including a Wi-Fi IP in LAN mode.
+        # Never enable wildcard cross-origin writes for remote pages.
         origin = self.headers.get("Origin")
         if origin and origin != "http://" + self.headers.get("Host", ""):
             self.send_json(403, {"sucesso": False, "mensagem": "Origem não autorizada."})
@@ -90,9 +91,19 @@ class Handler(SimpleHTTPRequestHandler):
             if not 0 < size <= 100000:
                 raise ValueError("Tamanho de solicitação inválido.")
             body = json.loads(self.rfile.read(size))
-            if self.path.startswith(('/api/nasem/jobs/','/api/rufas/jobs/')) and self.path.endswith('/cancel'):
+            if self.path.startswith(('/api/nasem/jobs/','/api/rufas/jobs/','/api/comparacao/jobs/','/api/temporal/jobs/')) and self.path.endswith('/cancel'):
                 job=cancel(self.path.split('/')[-2])
                 self.send_json(200 if job else 404,job or {'mensagem':'Cálculo não encontrado.'})
+                return
+            if self.path == '/api/temporal/jobs':
+                from helpful_scripts.interface_rufas.simulacao_temporal import parameters
+                parameters(body)
+                key=submit(body,modo='temporal')
+                self.send_json(202,{'job_id':key})
+                return
+            if self.path == '/api/comparacao/jobs':
+                key=submit(body,modo='comparacao')
+                self.send_json(202,{'job_id':key})
                 return
             if self.path in ('/api/nasem/jobs','/api/rufas/jobs'):
                 key=submit(body)
@@ -122,9 +133,15 @@ class Handler(SimpleHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8080)
+    binding = parser.add_mutually_exclusive_group()
+    binding.add_argument("--lan", action="store_true", help="Permitir acesso pela rede Wi-Fi do notebook.")
+    binding.add_argument("--host", default="127.0.0.1", help="Endereço IPv4 de escuta (padrão: somente este notebook).")
     args = parser.parse_args()
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    host = "0.0.0.0" if args.lan else args.host
+    server = ThreadingHTTPServer((host, args.port), Handler)
     print(f"Estudo de dietas: http://127.0.0.1:{args.port} — Ctrl+C para encerrar", flush=True)
+    if host != "127.0.0.1":
+        print(f"No celular conectado à mesma rede Wi-Fi, abra http://IP_DO_NOTEBOOK:{args.port}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
