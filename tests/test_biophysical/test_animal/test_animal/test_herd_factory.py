@@ -597,6 +597,70 @@ def test_heiferIII_update_cow_stage_false(
     assert [heiferIII.animal_type for heiferIII in mock_herd_factory.pre_animal_population.replacement] == []
 
 
+@pytest.mark.parametrize(
+    "days_in_milk, is_pregnant, expected_cow_num",
+    [
+        (399, False, 1),
+        (400, False, 1),
+        (401, False, 0),
+        (500, False, 0),
+        (399, True, 1),
+        (400, True, 1),
+        (401, True, 1),
+        (500, True, 1),
+    ],
+)
+def test_cows_update_dim_based_culling(
+    days_in_milk: int,
+    is_pregnant: bool,
+    expected_cow_num: int,
+    mock_herd_factory: HerdFactory,
+    mocker: MockerFixture,
+) -> None:
+    """Test DIM-based culling of non-pregnant cows during population generation."""
+    mock_cows = mock_animals(
+        animal_type=AnimalType.LAC_COW,
+        number_of_animals=1,
+        mocker=mocker,
+    )
+    cow = mock_cows[0]
+    cow.reproduction.calves = 1
+    cow.days_in_milk = days_in_milk
+    cow.is_pregnant = is_pregnant
+
+    mock_cow_update = mocker.patch.object(
+        mock_herd_factory,
+        "_cow_update",
+        return_value=DailyRoutinesOutput(
+            animal_status=AnimalStatus.REMAIN,
+            herd_reproduction_statistics=HerdReproductionStatistics(),
+        ),
+    )
+    mock_cow_give_birth = mocker.patch.object(
+        mock_herd_factory,
+        "_cow_give_birth",
+    )
+
+    mock_herd_factory.pre_animal_population = AnimalPopulation(
+        calves=[],
+        heiferIs=[],
+        heiferIIs=[],
+        heiferIIIs=[],
+        cows=mock_cows,
+        replacement=[],
+    )
+
+    mock_herd_factory._cows_update()
+
+    mock_cow_update.assert_called_once_with(cow)
+    mock_cow_give_birth.assert_not_called()
+
+    assert len(mock_herd_factory.pre_animal_population.cows) == expected_cow_num
+    assert mock_herd_factory.pre_animal_population.cows == (
+        [cow] if expected_cow_num else []
+    )
+
+
 @pytest.mark.parametrize("cow_num", [0, 1, 100])
 def test_cow_update_culled_false_new_born_false(
     cow_num: int,
@@ -607,6 +671,8 @@ def test_cow_update_culled_false_new_born_false(
     mock_cows = mock_animals(animal_type=AnimalType.DRY_COW, number_of_animals=cow_num, mocker=mocker)
     for cow in mock_cows:
         cow.reproduction.calves = 1
+        cow.days_in_milk = 200
+        cow.is_pregnant = False
 
     mock_cow_update_update = mocker.patch.object(
         mock_herd_factory,
@@ -643,6 +709,8 @@ def test_cow_update_culled_true(
     mock_cows = mock_animals(animal_type=AnimalType.DRY_COW, number_of_animals=cow_num, mocker=mocker)
     for cow in mock_cows:
         cow.reproduction.calves = 1
+        cow.days_in_milk = 200
+        cow.is_pregnant = False
 
     mock_cow_update_update = mocker.patch.object(
         mock_herd_factory,
@@ -715,6 +783,8 @@ def test_cow_update_culled_false_new_born_true(
     mock_cows = mock_animals(animal_type=AnimalType.DRY_COW, number_of_animals=cow_num, mocker=mocker)
     for cow in mock_cows:
         cow.reproduction.calves = 1
+        cow.days_in_milk = 200
+        cow.is_pregnant = False
 
     mock_cow_update_update = mocker.patch.object(
         mock_herd_factory,
