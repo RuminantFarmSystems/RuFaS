@@ -346,9 +346,7 @@ def test_report_average_genetics(
     om = OutputManager()
     mock_om_add_variable = mocker.patch.object(om, "add_variable")
 
-    AnimalModuleReporter.report_average_genetics(
-        average_genetics, variable_name_prefix, simulation_day
-    )
+    AnimalModuleReporter.report_average_genetics(average_genetics, variable_name_prefix, simulation_day)
 
     mock_om_add_variable.assert_called_once_with(
         f"{variable_name_prefix}_average_genetics",
