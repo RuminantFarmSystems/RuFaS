@@ -2713,7 +2713,7 @@ No additional inputs to consider, constants are below:
 
 **Parameters and Equations**
 
-::: {#eq-an-mlk.9}
+::: {#eq-an-mlk-9}
 [[**AN.MLK.9**]]{.aside .content-visible when-format="html"}
 $$
 \text{Calculated milk production} = l \times t^m \times e^{-nt} 

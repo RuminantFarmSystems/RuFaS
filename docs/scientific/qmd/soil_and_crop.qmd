@@ -4898,8 +4898,8 @@ masses by the surface residue fractions and that mass is added to the soil pools
 
 Then the residue masses added to the subsurface soil layers calculated as the masses multiplied by
 (1-`surface_residue_fraction`). The subsurface residue masses are distributed to different soil layers by calculating
-the distribution of root biomass between the soil layers following a method described by @fan2016root. The work by
-@fan2016root propose a logistic dose response curve for the cumulative distribution of the root biomass up to a
+the distribution of root biomass between the soil layers following a method described by @fan2016. The work by
+@fan2016 propose a logistic dose response curve for the cumulative distribution of the root biomass up to a
 specific depth in the soil profile. We adapt the methods they proposed to estimate the proportion of biomass in each
 soil layer, rather than the cumulative proportion at a given soil depth.
 
@@ -4908,7 +4908,7 @@ Heuristically, the method is executed as follows:
 Starting with the top layer:
 
 * Estimate the proportion of the root biomass distributed to the depth that is equal to the bottom of the soil layer
-using Equation 2 in @fan2016root reproduced in [SC.CRP.79](#eq-sc-crp-79) below.
+using Equation 2 in @fan2016 reproduced in [SC.CRP.79](#eq-sc-crp-79) below.
 * Multiply the proportion of the root biomass distributed up to the depth of the current soil layer from step 1 by
 remaining yield residue masses (total mass, nitrogen mass, and phosphorus mass).
 * Subtract the sum of the yield residue mass for all layers above the current layer from the total yield residue mass
@@ -4916,7 +4916,7 @@ from the surface to the bottom of the soil layer to get the root biomass in that
 sub-surface layer, this sum will be zero).
 * Repeat for each layer going down. 
 
-The equation from @fan2016root that determines the fraction of the root biomass up to a given depth is described below
+The equation from @fan2016 that determines the fraction of the root biomass up to a given depth is described below
 and broken up into 3 parts for clarity:
 
 ::: {#eq-sc-crp-79}
