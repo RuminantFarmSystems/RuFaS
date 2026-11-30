@@ -209,8 +209,8 @@ stream proportion.
 
 The user-defined `minutes_away_for_milking` is used to calculate the stream proportion value for the milking parlor:
 
-::: {#eq-an-pen-1}
-[[AN.PEN.1]]{.aside .content-visible when-format="html"}
+:::{#eq-an-pen-1}
+[[**AN.PEN.1**]]{.aside .content-visible when-format="html"}
 $$
 \text{parlor\_stream\_proportion} = \frac{\text{minutes\_away\_for\_milking}}{1440}
 $$
@@ -232,8 +232,8 @@ ratio) must be calculated according to the parlor stream proportion.
 
 First, we determine the proportion of manure entering any and all general streams vs. the parlor stream.
 
-::: {#eq-an-pen-2}
-[[AN.PEN.2]]{.aside .content-visible when-format="html"}
+:::{#eq-an-pen-2}
+[[**AN.PEN.2**]]{.aside .content-visible when-format="html"}
 $$
 \text{total\_general\_stream\_portion} = 1 - \text{parlor\_stream\_proportion}
 $$
@@ -247,8 +247,8 @@ $$
 Once we have derived the proportion of manure entering any/all general streams, we multiply this proportion by the 
 user-defined general stream proportion(s), to determine the split ratio for each general stream.
 
-::: {#eq-an-pen-3}
-[[AN.PEN.3]]{.aside .content-visible when-format="html"}
+:::{#eq-an-pen-3}
+[[**AN.PEN.3**]]{.aside .content-visible when-format="html"}
 $$
 \text{general\_stream\_portion} = \text{total\_general\_stream\_proportion} \times \text{stream\_proportion}
 $$
@@ -358,8 +358,8 @@ nutrients, and volume are calculated, and how bedding is added to a manure strea
 
 **Calculate total bedding mass** `calc_total_bedding_mass`
 
-::: {#eq-an-pen-7}
-[[AN.PEN.7]]{.aside .content-visible when-format="html"}
+:::{#eq-an-pen-7}
+[[**AN.PEN.7**]]{.aside .content-visible when-format="html"}
 $$
 \text{total\_bedding\_mass (kg)} = \text{bedding\_mass\_per\_day} \times \text{num\_animals} \times \text{sand\_removal\_efficiency}
 $$
@@ -374,8 +374,8 @@ type = sand)
 
 **Calculate total bedding volume** `calc_total_bedding_volume`
 
-::: {#eq-an-pen-8}
-[[AN.PEN.8]]{.aside .content-visible when-format="html"}
+:::{#eq-an-pen-8}
+[[**AN.PEN.8**]]{.aside .content-visible when-format="html"}
 $$
 \text{total\_bedding\_volume} (\text{m}^3) = \frac{\text{total\_bedding\_mass}}{\text{bedding\_density}}
 $$
@@ -386,11 +386,10 @@ $$
 * total_bedding_mass (kg) = calculated in [AN.PEN.7](#eq-an-pen-7)
 * bedding_density (kg/m³) = user‑defined density of the bedding
 
-
 **Calculate total bedding dry solids** `calc_total_bedding_dry_solids`
 
-::: {#eq-an-pen-9}
-[[AN.PEN.9]]{.aside .content-visible when-format="html"}
+:::{#eq-an-pen-9}
+[[**AN.PEN.9**]]{.aside .content-visible when-format="html"}
 $$
 \text{total\_bedding\_dry\_solids (kg)} = \text{total\_bedding\_mass} \times \text{bedding\_dry\_matter\_content}
 $$
@@ -403,8 +402,8 @@ $$
 
 **Calculate total bedding water** `calc_total_bedding_water`
 
-::: {#eq-an-pen-10}
-[[AN.PEN.10]]{.aside .content-visible when-format="html"}
+:::{#eq-an-pen-10}
+[[**AN.PEN.10**]]{.aside .content-visible when-format="html"}
 $$
 \text{total\_bedding\_water (kg)} = \text{total\_bedding\_mass} \times (1 - \text{bedding\_dry\_matter\_content})
 $$

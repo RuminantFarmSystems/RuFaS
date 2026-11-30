@@ -8,13 +8,13 @@
 In v1.1.0 the scientific documents were transfered into a new format (Quarto) and the following changes were made:
 
 * **Animal module**:
-    * Addition of herd dynamics section
-    * Addition of genetics submodule section
-    * Update of ration formulation section
+    * Updates to the herd dynamics scientific documentation describe updates to the methods to maintain herd size by selling low production cows or buying replacement heifers, to the culling logic so that deaths and acute sales are drawn as daily risks and specified by the user as annual probabilities, to the female calf retention method which can be a count or rate method, and to new customization options including calf and heifer mortality, low production cull eligibility, and herd size threshold and assessment intervals.
+    * Added documentation of the new genetics submodule, which simulates the genetics of fat and protein yield, including true and estimated breeding values, environmental effects and phenotypes, inheritance from dam and sire, and a genetic ranking index used to guide semen allocation.
+    * Update of ration formulation section.
 * **Manure module**:
-    * Connections sections were removed to create a new Connections chapter
-    * Corrections to MN.MET.6 and the methane yield unit and citation in the anaerobic digestion section
+    * Connections sections were removed to create a new Connections chapter.
+    * Corrections to MN.MET.6 and the methane yield unit and citation in the anaerobic digestion section.
 * **New chapters**:
-    * Connections - covering the animal-manure and manure-soil and crop module connections
-    * Emissions - covering home grown and purchased feed emissions
-    * Highlighted updates - high level overview of changes made in each version update
+    * Connections - covering the animal-manure and manure-soil and crop module connections (tranferred from the Manure Module).
+    * Emissions - covering home grown and purchased feed emissions.
+    * Highlighted updates - high level overview of changes made in each version update.

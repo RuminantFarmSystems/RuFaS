@@ -315,7 +315,7 @@ The fraction of volatile solids lost from the manure degradable (VSd) and non-de
 :::{#eq-mn-adg-7}
 [[**MN.ADG.7**]]{.aside .content-visible when-format="html"}
 $$
-\text{degradable\_VS\_frac} = \left(\frac{\text{degradable\_VS}}{\text{total\_VS}}\right)
+\text{degradable\_VS\_frac} = \frac{\text{degradable\_VS}}{\text{total\_VS}}
 $$
 :::
 
@@ -811,8 +811,8 @@ We then utilize the value of `total_volatile_solids_destruction` (kg) to update 
 
 To do this, we calculate the ratio of VS<sub>d</sub> to VS (`degradable_volatile_solids_frac`) and manure VS<sub>d</sub> to VS and apply these fractions to the `total_volatile_solids_destruction` value to determine the updated VS fraction values.
 
-::: {#eq-mn-adg-7}
-[[**MN.ADG.7**]]{.aside .content-visible when-format="html"}
+:::{}
+[See [MN.ADG.7](#eq-mn-adg-7)]{.aside .content-visible when-format="html"}
 $$
 \text{degradable\_VS\_frac} = \frac{\text{degradable\_VS}}{\text{total\_VS}}
 $$
@@ -1205,7 +1205,7 @@ $$
 
 *Where*:
 
-* NH$_3$N_rate (kg N/m$^2$) = Rate of NH<sub>3</sub>-N loss (kg/m$^2$) from manure, calculated in [MN.AMM.5](#eq-m-amm-5)
+* NH$_3$N_rate (kg N/m$^2$) = Rate of NH<sub>3</sub>-N loss (kg/m$^2$) from manure, calculated in [MN.AMM.5](#eq-mn-amm-5)
 * surface_area (m$^2$) = Total manure storage surface area
 
 **Calculate Nitrous Oxide Emissions** `_calculate_nitrous_oxide_emissions`
@@ -1911,7 +1911,7 @@ The quantity of volatile solids utilized in determination of CH<sub>4</sub> incl
 :::
 
 ::: {#eq-mn-met-6}
-[[**MN.MET.6**]]{.aside .content-visible when-format="html"}
+[See [MN.MET.6](#eq-mn-met-6)]{.aside .content-visible when-format="html"}
 $$
 \text{methane (kg)} = \text{B}_0 \times \text{MCF} \times \text{tVS} \times \text{METHANE\_FACTOR}
 $$
@@ -2069,8 +2069,8 @@ $$
 
 Manure nitrogen being deposited and accumulating in the bedded pack results in NH<sub>3</sub> emissions. Here we utilize an emission factor based on mixing activity to estimate total kg of ammonia loss based on the daily manure N deposition by animals [@Hanson2024]. 
       
-::: {#eq-mn-amm-8}
-[[**MN.AMM.8**]]{.aside .content-visible when-format="html"}
+::: {}
+[See [MN.AMM.8](#eq-mn-amm-8)]{.aside .content-visible when-format="html"}
 $$
 \text{storage\_ammonia\_N (kg)} = \text{daily\_manure\_N} \times \text{ammonia\_coefficient}
 $$
@@ -2437,7 +2437,7 @@ import_table(
 )
 ```
 
-[See [MN.NIT.1](#eq-mn-NIT-1)]{.aside .content-visible when-format="html"}
+[See [MN.NIT.1](#eq-mn-nit-1)]{.aside .content-visible when-format="html"}
 $$
 \text{storage\_nitrous\_oxide\_N (kg)} = \text{daily\_manure\_N} \times \text{nitrous\_oxide\_coefficient}
 $$

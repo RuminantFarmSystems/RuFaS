@@ -64,7 +64,7 @@ High-moisture grain as a feed must be managed (fed, fermented, or dried) quickly
 
 ### Hay
 
-Hay is forage that has been dried with a safe preservation moisture content of 12-15\%. Bale storage conditions are separated into protected and unprotected storage with a total of four storage categories in order of decreasing protection from the elements: protected-indoor, protected-wrapped, protected-tarped, and unprotected-outdoor. Less protected hay storages experience additional losses as compared to the most protected storage (indoor) due to exposure to increased airflow and weather according to [FS.HAY.1]{#eq-fs-hay-1}. Baled hay loses DM and quality as a function of storage conditions and its moisture content. Bale density plays a role, but is too complex to model directly and is instead estimated as a function of moisture content.
+Hay is forage that has been dried with a safe preservation moisture content of 12-15\%. Bale storage conditions are separated into protected and unprotected storage with a total of four storage categories in order of decreasing protection from the elements: protected-indoor, protected-wrapped, protected-tarped, and unprotected-outdoor. Less protected hay storages experience additional losses as compared to the most protected storage (indoor) due to exposure to increased airflow and weather according to [FS.HAY.1](#eq-fs-hay-1). Baled hay loses DM and quality as a function of storage conditions and its moisture content. Bale density plays a role, but is too complex to model directly and is instead estimated as a function of moisture content.
 
 :::{#eq-fs-hay-1}
 [[**FS.HAY.1**]]{.aside .content-visible when-format="html"}    
@@ -250,8 +250,8 @@ $$
 
 The fraction of dry matter in effluent is a constant defined as: 
 
-:::{#eq-fs-sil-7}
-[[**FS.SIL.5=7**]]{.aside .content-visible when-format="html"}    
+:::{#eq-fs-sil-6}
+[[**FS.SIL.6**]]{.aside .content-visible when-format="html"}    
 $$
 \text{dryfrac}_\text{effluent} = 0.1035 \text{tag}
 $$

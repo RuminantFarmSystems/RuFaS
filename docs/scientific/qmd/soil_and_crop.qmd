@@ -176,7 +176,7 @@ import_table(
 #| label: tbl-sc-field-general-outputs
 #| tbl-cap: Other miscellaneous field management-associated outputs. Here, [FIELD_NAME] indicates the name of the field.
 import_table(
-  "../resources/table_data/soil_and_crop/expected_outputs/tbl-sc-field-general-outputs.csv",
+  "../resources/table_data/soil_and_crop/tbl-sc-field-general-outputs.csv",
 )
 ```
 
@@ -2583,7 +2583,7 @@ $$
             
 * TIP<sub>runoff</sub> = total inorganic P runoff
 * MIP<sub>runoff</sub> = manure inorganic P runoff
-* MDRP<sub>runoff</sub> = manure dissolved reactive P runoff [SC.PSL.55](eq-sc-psl-55)
+* MDRP<sub>runoff</sub> = manure dissolved reactive P runoff [SC.PSL.55](#eq-sc-psl-55)
 * fertP<sub>runoff</sub> = fertilizer P runoff
         
 **Phosphorus Mineralization** `phosphorus_mineralization.py`
@@ -4636,7 +4636,7 @@ $$
 
 *Where*:
 
-* growth_factor = plant growth factor (0.0 - 1.0) calculated in [SC.CRP.47](eq-sc-crp-47)
+* growth_factor = plant growth factor (0.0 - 1.0) calculated in [SC.CRP.47](#eq-sc-crp-47)
 
 **Biomass Allocation**
 
@@ -4653,7 +4653,7 @@ $$
 
 *Where*: 
 
-* root_fraction = fraction of total biomass in the roots calculated in [SC.CRP.26](#eq-crp-26)
+* root_fraction = fraction of total biomass in the roots calculated in [SC.CRP.26](#eq-sc-crp-26)
 * biomass_growth = actual plant biomass added that day (kg hha$^{-1}$)
    
 ::: {#eq-sc-crp-66}
@@ -4931,7 +4931,7 @@ $$
 $$
 :::  
 
-This method relies on two crop-specific, empirically fitted parameters estimated by @fan2016root: `root_dist_param_da`
+This method relies on two crop-specific, empirically fitted parameters estimated by @fan2016 : `root_dist_param_da`
 and `root_dist_param_c`. The default values for these parameters are those reported in the original manuscript but they
 are available for adjustment as user inputs.
 

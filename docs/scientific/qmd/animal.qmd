@@ -568,8 +568,8 @@ $$
 $$
 :::
 
-:::{#eq-an-nrc-36}
-[[**AN.NRC.36**]]{.aside .content-visible when-format="html"}
+:::{}
+[See [AN.NRC.36](#eq-an-nrc.36)]{.aside .content-visible when-format="html"}
 $$
 \text{MPreq} = \text{MPm} + \text{MPg} + \text{MPpreg} + \text{MPlact}
 $$
@@ -868,14 +868,11 @@ $$
 $$
 :::
 
-
-
-
 ##### Nutrient Requirements of Dairy Cattle: NASEM (2021){#NASEMsection}
 
 Jump to:  
 
-* [Energy Requirements](#nasemcenergyreq)
+* [Energy Requirements](#nasemenergyreq)
 * [Protein Requirements](#nasemproteinreq)
 * [Mineral Requirements](#nasemmineralsreq)
 * [Amino Acid Requirements](#nasemAAreqs)
@@ -1968,9 +1965,11 @@ When utilizing the user-defined ration formulation option (`user_input` set to t
 * Note: setting a tolerance of 0.0 collapses the bounds to a single value for each inclusion percentage, meaning that the resultant ration will precisely match the user-defined ingredient inclusion percentages.
 
 ##### Ration formulation failure: overview
+
 Failure of a ration to be formulated successfully indicates that the requirement constraints were violated, and an output (`RationOptimizer.handle_failed_constraints.failed_constraint_summary_for_pen`) will be generated to inform the user which specific constraint(s) are failing. There are multiple possible outcomes following formulation failure, and next steps after failure depend on the user configuration of feed-related inputs.
 
 ##### Ration formulation failure: automated methodology
+
 ![Graphic of automated ration formulation methodology.](../resources/images/ani_ration_auto.png){#fig-ani-auto-ration}
 
 **Non-lactating animals**: if the ration was successfully formulated in the prior ration formulation interval, the previous ration will be used. Otherwise, the simulation will halt.
@@ -2101,9 +2100,9 @@ The processes that determine significant events in each animal’s life cycle oc
 
 Within the Reproduction update methods, there are separate methods to simulate breeding management for heifers and cows. All of the Reproduction update methods use an event-based Monte Carlo model to stochastically simulate the probability that each animal will conceive, the date they conceive, and the success of the pregnancy. In addition to recording success and failures to conceive, the Reproduction update records hormone deliveries and number and success of pregnancy checks. All methods are based on protocols described by the CDCB and are described in more detail in the Reproduction Section. 
 
-Each animal within the RuFaS herd will progress through the 5 main life stages from calf, to Heifer I, to Heifer II, to Heifer III, to Cow followed by a cull stage as illustrated in @fig-ani_animal_class: 
+Each animal within the RuFaS herd will progress through the 5 main life stages from calf, to Heifer I, to Heifer II, to Heifer III, to Cow followed by a cull stage as illustrated in @fig-ani-animal-class: 
 
-![5 life stages from calf to cow and a cull stage.](../resources/images/ani_animal_class.png){#fig-ani_animal_class}
+![5 life stages from calf to cow and a cull stage.](../resources/images/ani_animal_class.png){#fig-ani-animal-class}
 
 **Progression Between Life Stages**
 
@@ -2670,7 +2669,7 @@ The following inputs are used to generate the herd’s values for mean lactation
 
 **Parameters and Equations**
 
-These are comprehensively outlined in the [Lactation Curve Parameters Determination](@sec-an-lac-curve) Section.
+These are comprehensively outlined in the [Lactation Curve Parameters Determination](#sec-an-lac-curve) Section.
 
 `LactationCurve.set_lactation_parameters()` is called by:
 
@@ -3012,7 +3011,7 @@ are generated in RuFaS. Please see the Milk Production section for more details 
 
 **Wood's Lactation Curve**
 
-[See [AN.MLK-9](#eq-an-mlk-9)]{.aside .content-visible when-format="html"}
+[See [AN.MLK.9](#eq-an-mlk-9)]{.aside .content-visible when-format="html"}
 $$
 \text{Y}_\text{t} = \text{l} \times \text{t}^\text{m} \times e^{\text{-nt}}
 $$
@@ -3075,6 +3074,7 @@ An acute sale represents the immediately necessary (involuntary) sale of a cow, 
 The user-defined `annual_sale_prob` represents all cow sales in a year. Only a fraction of those sales are assumed to be acute; this fraction is set by the model constant `ACUTE_SALE_FRACTION` (default 0.3) in `animal_constants.py` and is not a user input. The whole-herd annual acute-sale risk is therefore:
 
 :::{#eq-an-cul-1}
+[[**AN.CUL.1**]]{.aside .content-visible when-format="html"}
 $$
 \text{herd\_annual\_acute\_sale\_risk} = \text{ACUTE\_SALE\_FRACTION} \times \text{annual\_sale\_prob}
 $$
@@ -3091,6 +3091,7 @@ Cow mortality represents removal of a cow from the herd because of death. The wh
 Each cow is assigned to one of three parity groups: 1st lactation, 2nd lactation, or 3rd and later lactations. The fraction of the cow herd in each parity group is recalculated daily from the current cow population. The annual risk for a cow in parity group p is calculated by spreading the expected events from that group over the cows currently in that group:
 
 :::{#eq-an-cul-2}
+[[**AN.CUL.2**]]{.aside .content-visible when-format="html"}
 $$
 \text{annual\_risk}_\text{p} = \frac{\text{herd\_annual\_risk} \times \text{event\_fraction}_\text{p}}{\text{parity\_group\_fraction}_\text{p}}
 $$
@@ -3101,6 +3102,7 @@ Where `herd_annual_risk` is `annual_death_prob` for mortality or the result of f
 The annual risk for the cow's parity group is first converted to an average daily risk:
 
 :::{#eq-an-cul-3}
+[[**AN.CUL.3**]]{.aside .content-visible when-format="html"}
 $$
 \text{average\_daily\_risk} = \frac{\text{annual\_risk}_p}{365}
 $$
@@ -3109,12 +3111,14 @@ $$
 The average daily risk is then redistributed between fresh and non-fresh cows, where `percent_fresh` is the fraction of the current cow herd with DIM < 50:
 
 :::{#eq-an-cul-4}
+[[**AN.CUL.4**]]{.aside .content-visible when-format="html"}
 $$
 \text{daily\_risk\_non\_fresh} = \frac{\text{average\_daily\_risk}}{(2.55 \times \text{percent\_fresh}) + (1 - \text{percent\_fresh})}
 $$
 :::
 
 :::{#eq-an-cul-5}
+[[**AN.CUL.5**]]{.aside .content-visible when-format="html"}
 $$
 \text{daily\_risk\_fresh} = 2.55 \times \text{daily\_risk\_non\_fresh}
 $$
@@ -3188,8 +3192,7 @@ The previous cull reasons (`culled for lameness`, `culled for injury`, `culled f
 
 **Reproduction Culls (Heifer II sales)**
 
-If the heifer does not have a successful conception or pregnancy and age (days born) exceeds the user-specified `heifer_repro_cull_ time`, this heifer is culled
-
+If the heifer does not have a successful conception or pregnancy and age (days born) exceeds the user-specified `heifer_repro_cull_ time`, this heifer is culled.
 
 **Newborn Calf Sales**
 
@@ -3492,7 +3495,7 @@ $$
 $$
 :::
 
-*Step 2: phenotypic variance.* From the definition of heritability [AN.GEN.3](#an-gen-3):
+*Step 2: phenotypic variance.* From the definition of heritability [AN.GEN.3](#eq-an-gen-3):
 
 ::: {#eq-an-gen-9}
 [[**AN.GEN.9**]]{.aside .content-visible when-format="html"}
@@ -3501,7 +3504,7 @@ $$
 $$
 :::
 
-*Step 3: environmental variances.* From the definition of repeatability [AN.GEN.4](#an-gen-4) and the sum of the components [AN.GEN.2](#an-gen-2):
+*Step 3: environmental variances.* From the definition of repeatability [AN.GEN.4](#eq-an-gen-4) and the sum of the components [AN.GEN.2](#eq-an-gen-2):
 
 ::: {#eq-an-gen-10}
 [[**AN.GEN.10**]]{.aside .content-visible when-format="html"}
@@ -3633,7 +3636,7 @@ The deviation is taken from the group mean and not from zero, because selection 
 
 *Statistical properties*
 
-[AN.GEN.18](#an-gen-18) and [AN.GEN.19](#an-gen-19) follow from two requirements: that EBV and TBV are bivariate normal, and that the EBV behaves as an unbiased prediction with reliability REL ([AN.GEN.6](#an-gen-6) and [AN.GEN.7](#an-gen-7)). Writing $\sigma^2% for the national (base-population) TBV variance, the same population to which the reliabilities in @tbl-an-gen-ebv refer. The variance of the EBVs is
+[AN.GEN.18](#eq-an-gen-18) and [AN.GEN.19](#eq-an-gen-19) follow from two requirements: that EBV and TBV are bivariate normal, and that the EBV behaves as an unbiased prediction with reliability REL ([AN.GEN.6](#eq-an-gen-6) and [AN.GEN.7](#eq-an-gen-7)). Writing $\sigma^2% for the national (base-population) TBV variance, the same population to which the reliabilities in @tbl-an-gen-ebv refer. The variance of the EBVs is
 
 ::: {#eq-an-gen-20}
 [[**AN.GEN.20**]]{.aside .content-visible when-format="html"}
@@ -3642,7 +3645,7 @@ Var(\text{EBV}) = \text{REL}^2 \sigma^2 + \text{REL}(1 - \text{REL}) \sigma^2 = 
 $$
 :::
 
-which reproduces [AN.GEN.7](#an-gen-7), and the correlation between EBV and TBV is
+which reproduces [AN.GEN.7](#eq-an-gen-7), and the correlation between EBV and TBV is
 
 ::: {#eq-an-gen-21}
 [[**AN.GEN.21**]]{.aside .content-visible when-format="html"}
@@ -3651,7 +3654,7 @@ corr(\text{EBV,TBV}) = \frac{\text{REL} \times \sigma^2}{\sqrt{\text{REL} \times
 $$
 :::
 
-which reproduces [AN.GEN.6](#an-gen-6). 
+which reproduces [AN.GEN.6](#eq-an-gen-6). 
 
 *Reliability by life stage*
 
@@ -3976,7 +3979,7 @@ $$
 Because the equations that predict total manure excreted and total solids excreted rely on different inputs, in some 
 extreme cases, the total mass of manure excreted can be predicted to be very close to the predicted total solids 
 excreted which is unrealistically dry. For this reason, we set a maximum manure dry matter content of 20\% for heifers 
-and dry cows. If the mass predicted by equation [AN.EXC.11](#eq-an-ex-11) is not greater than (total solids/minimum 
+and dry cows. If the mass predicted by equation [AN.EXC.11](#eq-an-exc-11) is not greater than (total solids/minimum 
 dry matter) then: 
 
 ::: {#eq-an-exc-11ALT}
@@ -4230,7 +4233,7 @@ $$
 Because the equations that predict total manure excreted and total solids excreted rely on different inputs, in some 
 extreme cases, the total mass of manure excreted can be predicted to be very close to the predicted total solids 
 excreted which is unrealistically dry. For this reason, we set a maximum manure dry content of 20% for heifers and 
-dry cows. If the mass predicted by equation [AN.EXC.11](#eq-an-ex-11) is not great than (total solids/maximum manure 
+dry cows. If the mass predicted by equation [AN.EXC.11](#eq-an-exc-11) is not greater than (total solids/maximum manure 
 dry matter content) then:
 
 $$
@@ -4456,7 +4459,7 @@ apply here. [@Pattanaik2003] reported no difference in calf methane production i
 by calves are estimated from mean values observed in that study.
 
 ::: {#eq-an-met-4}
-[[**AN.MET.1**]]{.aside .content-visible when-format="html"}
+[[**AN.MET.4**]]{.aside .content-visible when-format="html"}
 $$
 \text{methane\_emission} = \frac{0.013 \times \text{body\_weight}^{0.75} \times 4.184 \text{J/Mcal}}{0.05565}
 $$
