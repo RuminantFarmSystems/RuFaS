@@ -203,7 +203,7 @@ class AnimalConfig:
     calving_interval: int = 400
     dry_off_day_of_pregnancy: int = 218
     heifer_reproduction_cull_day: int = 500
-    do_not_breed_time: int = 185
+    do_not_breed_time: int = 300
     calf_mortality_rate: float = 0.0
     heifer_mortality_rate: float = 0.0
 
