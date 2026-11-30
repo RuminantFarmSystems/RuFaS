@@ -115,7 +115,7 @@ class FileManager:
                     )
                 logger.info(
                     f"Successfully saved to {path}.",
-                    extra={"rufas_log_name": "Save Dict To Json Success"},
+                    extra={"rufas_log_name": "Save Dict To JSON Success"},
                 )
         except Exception as e:
             raise type(e)(f"An error occurred while saving to {path}: {str(e)}") from e
@@ -546,11 +546,10 @@ class FileManager:
         -------
         .. code-block:: python
 
-            output_manager = OutputManager()
+            file_manager = FileManager(lambda: "prefix", {})
             import io
             file_like_string = io.StringIO()
-            output_manager._write_disclaimer(file_like_string)
-            assert file_like_string.getvalue() == DISCLAIMER_MESSAGE + "\\n"
+            file_manager._write_disclaimer(file_like_string)
 
         """
         file_pointer.write(DISCLAIMER_MESSAGE + "\n")
@@ -706,7 +705,7 @@ class FileManager:
     def read_variables_pool_file(
         self,
         file_path: Path,
-    ) -> dict[str, list[Any]]:
+    ) -> dict[str, list[POOL_ELEMENT_TYPE]]:
         """Reads a ``variables_pool`` JSON file and returns its contents."""
         logger.info(
             f"Attempting to open {str(file_path)}.",
@@ -714,7 +713,7 @@ class FileManager:
         )
         try:
             with open(file_path) as file:
-                loaded_pool: dict[str, list[Any]] = json.load(file)
+                loaded_pool: dict[str, list[POOL_ELEMENT_TYPE]] = json.load(file)
                 loaded_pool.pop("DISCLAIMER", None)
                 logger.info(
                     f"Successfully loaded pool data from {str(file_path)}.",
