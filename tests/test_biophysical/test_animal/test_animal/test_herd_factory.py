@@ -656,9 +656,7 @@ def test_cows_update_dim_based_culling(
     mock_cow_give_birth.assert_not_called()
 
     assert len(mock_herd_factory.pre_animal_population.cows) == expected_cow_num
-    assert mock_herd_factory.pre_animal_population.cows == (
-        [cow] if expected_cow_num else []
-    )
+    assert mock_herd_factory.pre_animal_population.cows == ([cow] if expected_cow_num else [])
 
 
 @pytest.mark.parametrize("cow_num", [0, 1, 100])
