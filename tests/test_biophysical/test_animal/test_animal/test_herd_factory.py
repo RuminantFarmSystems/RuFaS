@@ -626,7 +626,7 @@ def test_cows_update_dim_based_culling(
     cow = mock_cows[0]
     cow.reproduction.calves = 1
     cow.days_in_milk = days_in_milk
-    cow.is_pregnant = is_pregnant
+    setattr(cow, "is_pregnant", is_pregnant)
 
     mock_cow_update = mocker.patch.object(
         mock_herd_factory,
@@ -670,7 +670,7 @@ def test_cow_update_culled_false_new_born_false(
     for cow in mock_cows:
         cow.reproduction.calves = 1
         cow.days_in_milk = 200
-        cow.is_pregnant = False
+        setattr(cow, "is_pregnant", False)
 
     mock_cow_update_update = mocker.patch.object(
         mock_herd_factory,
@@ -708,7 +708,7 @@ def test_cow_update_culled_true(
     for cow in mock_cows:
         cow.reproduction.calves = 1
         cow.days_in_milk = 200
-        cow.is_pregnant = False
+        setattr(cow, "is_pregnant", False)
 
     mock_cow_update_update = mocker.patch.object(
         mock_herd_factory,
@@ -782,7 +782,7 @@ def test_cow_update_culled_false_new_born_true(
     for cow in mock_cows:
         cow.reproduction.calves = 1
         cow.days_in_milk = 200
-        cow.is_pregnant = False
+        setattr(cow, "is_pregnant", False)
 
     mock_cow_update_update = mocker.patch.object(
         mock_herd_factory,
