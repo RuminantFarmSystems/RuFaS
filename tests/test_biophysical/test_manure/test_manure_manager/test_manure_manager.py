@@ -810,6 +810,30 @@ def test_run_daily_update_missing_first_processor_raises_keyerror(
     mock_add_error.assert_called_once()
 
 
+@pytest.mark.parametrize("pen_manure_data", [None, MagicMock(first_processor=None)])
+def test_run_daily_update_no_first_processor_raises_valueerror(
+    pen_manure_data: MagicMock | None, mocker: MockerFixture, manure_manager: ManureManager
+) -> None:
+    """Test that run_daily_update raises ValueError when a stream has no first processor."""
+    mock_stream = MagicMock(spec=ManureStream)
+    mock_stream.pen_manure_data = pen_manure_data
+
+    manure_streams = cast(dict[str, ManureStream], {"stream1": mock_stream})
+    manure_manager.all_processors = {}
+    manure_manager._processing_order = []
+    manure_manager._adjacency_matrix = {}
+
+    mock_add_error = mocker.patch.object(manure_manager._om, "add_error")
+
+    time = MagicMock(spec=RufasTime)
+    day_conditions = MagicMock(spec=CurrentDayConditions)
+
+    with pytest.raises(ValueError, match="Manure stream 'stream1' has no first processor."):
+        manure_manager.run_daily_update(manure_streams, time, day_conditions)
+
+    mock_add_error.assert_called_once()
+
+
 @pytest.fixture
 def storage(mocker: MockerFixture) -> Storage:
     """Storage fixture for testing."""
@@ -1128,6 +1152,23 @@ def test_handle_spread_all_available_manure_returns_none_when_empty(mocker: Mock
 
     assert result is None
     empty_storage.set_available_for_field_application.assert_called_once()
+
+
+def test_handle_spread_all_available_manure_raises_for_non_daily_spread_storage(mocker: MockerFixture) -> None:
+    """_handle_spread_all_available_manure raises TypeError when a pooled storage is not a DailySpread."""
+    mocker.patch("RUFAS.biophysical.manure.manure_manager.ManureManager.__init__", return_value=None)
+    manure_manager = ManureManager(0.5, 0.5, 0.5)
+    manure_manager._om = OutputManager()
+
+    composting_storage = MagicMock(spec=Composting)
+    composting_storage.name = "composting"
+    mocker.patch.object(manure_manager, "_split_storages_by_daily_spread", return_value=([composting_storage], []))
+    mock_add_error = mocker.patch.object(manure_manager._om, "add_error")
+
+    with pytest.raises(TypeError, match="Storage 'composting' is not a daily spread storage."):
+        manure_manager._handle_spread_all_available_manure()
+
+    mock_add_error.assert_called_once()
 
 
 def test_request_nutrients_daily_spread_with_supplement(mocker: MockerFixture) -> None:

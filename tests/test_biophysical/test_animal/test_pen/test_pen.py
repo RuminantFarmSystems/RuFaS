@@ -1061,7 +1061,7 @@ def test_split_general_manure_stream(
 
 
 @pytest.mark.parametrize(
-    "general_stream_proportion, parlor_stream_proportion, parlor_stream, assertion_error_expected",
+    "general_stream_proportion, parlor_stream_proportion, parlor_stream, value_error_expected",
     [
         (1.0, None, None, False),
         (0.5, None, None, True),
@@ -1075,15 +1075,19 @@ def test_validate_parlor_stream_proportion(
     general_stream_proportion: float,
     parlor_stream_proportion: Any | None,
     parlor_stream: ManureStream,
-    assertion_error_expected: bool,
+    value_error_expected: bool,
     pen: Pen,
+    mocker: MockerFixture,
 ) -> None:
     """Tests the validate_parlor_stream_proportion method."""
-    if assertion_error_expected:
-        with pytest.raises(AssertionError):
+    mock_add_error = mocker.patch.object(pen.om, "add_error")
+    if value_error_expected:
+        with pytest.raises(ValueError, match="should not be None"):
             pen._validate_parlor_stream_proportion(general_stream_proportion, parlor_stream, parlor_stream_proportion)
+        mock_add_error.assert_called_once()
     else:
         pen._validate_parlor_stream_proportion(general_stream_proportion, parlor_stream, parlor_stream_proportion)
+        mock_add_error.assert_not_called()
 
 
 def test_calculate_total_pen_manure_stream(pen: Pen, mocker: MockerFixture) -> None:

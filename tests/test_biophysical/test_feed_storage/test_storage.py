@@ -10,6 +10,7 @@ from RUFAS.current_day_conditions import CurrentDayConditions
 from RUFAS.general_constants import GeneralConstants
 from RUFAS.data_structures.crop_soil_to_feed_storage_connection import HarvestedCrop
 from RUFAS.biophysical.feed_storage.storage import HIGH_MOISTURE_LOSS_COEFFICIENT, Storage
+from RUFAS.output_manager import OutputManager
 from RUFAS.rufas_time import RufasTime
 from RUFAS.units import MeasurementUnits
 from RUFAS.weather import Weather
@@ -69,6 +70,36 @@ def weather(mocker: MockerFixture, time: RufasTime) -> Weather:
     """Creates a Weather instance for testing."""
     mocker.patch.object(Weather, "__init__", return_value=None)
     return Weather({}, time)
+
+
+@pytest.mark.parametrize(
+    "config_key, invalid_value, expected_type",
+    [
+        ("capacity", "1000000.0", "a number"),
+        ("field_names", "Test Field", "a list"),
+        ("rufas_id", 1.5, "an integer"),
+        ("initial_storage_dry_matter", "50.0", "a number"),
+    ],
+)
+def test_init_invalid_config_value(
+    config_key: str, invalid_value: str | float, expected_type: str, mocker: MockerFixture
+) -> None:
+    """Tests that a storage configuration value of the wrong type raises an error."""
+    storage_config: dict[str, str | float | list[str]] = {
+        "name": "Test Storage",
+        "field_names": ["Test Field"],
+        "crop_name": "corn_silage",
+        "rufas_id": 1,
+        "initial_storage_dry_matter": 50.0,
+        "capacity": 1_000_000.0,
+    }
+    storage_config[config_key] = invalid_value
+    mock_add_error = mocker.patch.object(OutputManager, "add_error")
+
+    with pytest.raises(TypeError, match=f"'{config_key}' must be {expected_type}"):
+        Storage(storage_config=storage_config)
+
+    mock_add_error.assert_called_once()
 
 
 def test_stored_mass(storage: Storage, harvested_crop: HarvestedCrop) -> None:

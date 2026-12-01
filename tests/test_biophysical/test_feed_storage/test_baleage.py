@@ -8,6 +8,7 @@ from pytest_mock import MockerFixture
 
 from RUFAS.biophysical.feed_storage.baleage import Baleage, INITIAL_LOSS_PERIOD
 from RUFAS.data_structures.crop_soil_to_feed_storage_connection import HarvestedCrop
+from RUFAS.output_manager import OutputManager
 from RUFAS.rufas_time import RufasTime
 from RUFAS.weather import Weather
 
@@ -83,6 +84,18 @@ def harvested_crop() -> HarvestedCrop:
         An instance of the HarvestedCrop class.
     """
     return HarvestedCrop(**sample_crop_data)
+
+
+@pytest.mark.parametrize("config_key", ["post_wilting_moisture_percentage", "bale_density"])
+def test_init_invalid_config_value(config_key: str, mock_baleage_config: dict[str, Any], mocker: MockerFixture) -> None:
+    """Tests that a baleage configuration value that is not a number raises an error."""
+    mock_baleage_config[config_key] = "not a number"
+    mock_add_error = mocker.patch.object(OutputManager, "add_error")
+
+    with pytest.raises(TypeError, match=f"'{config_key}' must be a number"):
+        Baleage(config=mock_baleage_config)
+
+    mock_add_error.assert_called_once()
 
 
 def test_process_degradations(
