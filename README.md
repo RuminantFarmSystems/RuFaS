@@ -10,7 +10,7 @@
 >     escrito com PuLP.
 > - **Interface atual:** comparação exclusivamente NASEM entre `RationOptimizer.attempt_optimization()` original do RuFaS (SLSQP) e o modelo linear iterativo adaptado do estudo PuLP/CBC. Mostra dietas, custos, consumo, tempo, convergência e conferência cruzada. Consulte `helpful_scripts/interface_rufas/README.md` para hipóteses e dependência PuLP.
 > - **Comparabilidade:** os dois caminhos recebem o mesmo perfil, catálogo, preços e disponibilidade, mas suas equações e restrições diferem. A comparação não isola apenas o algoritmo. O núcleo e os estudos originais são preservados; suas limitações são expostas.
-> - **Objetivo:** custo mínimo para uma meta fixa de leite. A comparação é por vaca/dia no DEL inicial; não executa a simulação completa da fazenda. A seção adicional de evolução executa o motor temporal original ANIMALS_ONLY, com fazenda de exemplo independente, gráficos diários e exportação CSV/JSON. O planejamento anterior permanece no código como referência.
+> - **Objetivo:** custo mínimo para uma meta fixa de leite. A comparação é por vaca/dia no DEL inicial; não executa a simulação completa da fazenda. A seção adicional de evolução executa o motor temporal original ANIMALS_ONLY, com duas trajetórias independentes (nativo e PuLP/CBC nas lactantes), rebanho inicial multíparo e preços comuns. Mostra curvas, indicadores comparativos e exportação CSV/JSON. O planejamento anterior permanece no código como referência.
 > - Este fork não é uma versão oficial nem endossada pelo projeto RuFaS. Assim como o original, é distribuído
 >   sob a licença GPLv3.
 

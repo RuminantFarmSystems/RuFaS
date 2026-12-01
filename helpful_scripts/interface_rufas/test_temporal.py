@@ -16,7 +16,7 @@ class TemporalTests(unittest.TestCase):
         self.assertEqual(parameters({'inicio':'2016-02-28','dias':3})[2].isoformat(),'2016-03-01')
 
     def run_worker(self,body):
-        completed=subprocess.run([sys.executable,str(ROOT/'helpful_scripts/interface_rufas/worker_temporal.py')],
+        completed=subprocess.run([sys.executable,str(ROOT/'helpful_scripts/interface_rufas/worker_temporal.py'),'--trajetoria','nativo'],
             input=json.dumps(body),text=True,capture_output=True,cwd=ROOT,timeout=180,
             env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1'})
         events=[json.loads(line) for line in completed.stdout.splitlines()]

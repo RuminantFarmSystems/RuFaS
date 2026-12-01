@@ -147,46 +147,77 @@ forem diferentes. Os resultados anteriores não são certificados científicos.
 
 ## Evolução temporal na página
 
-A seção **Simulação do rebanho · RuFaS NASEM** executa um worker novo por ensaio,
-com `SimulationEngine.simulate()` e modo `ANIMALS_ONLY`. A subclasse de observação
-chama o registro diário original e coleta as séries antes de avançar a data.
-Não substitui o motor nem o otimizador. `HerdFactory(init_herd=False)` usa a população
-existente; não gera milhares de animais novos. Entradas e núcleo permanecem intactos.
+A seção temporal executa duas trajetórias NASEM, conforme descrito abaixo. A
+comparação pontual continua independente e utiliza os campos do seu próprio
+formulário. Gráficos SVG são locais, sem Metabase obrigatório. CSV e JSON podem
+ser usados em análises externas.
 
-É um cenário separado da comparação pontual: usa
-`input/metadata/example_animals_only_metadata.json`, manejo e catálogo/preços
-Midwest originais. Não aplica os preços, estoques, orçamento, perfil individual
-ou meta fixa da tela comparativa. PuLP não alimenta a trajetória temporal.
-Assim, os gráficos não medem o efeito de trocar SLSQP por CBC no rebanho.
+POST `/api/temporal/jobs`; GET `/api/temporal/jobs/<id>`; POST
+`/api/temporal/jobs/<id>/cancel`. A fila usa os mesmos limites e encerramento de
+processos dos demais ensaios. Parâmetros: data entre 2013 e 2019 (clima disponível),
+1–365 dias, 20–300 vacas iniciais solicitadas, intervalo 1–60 dias, semente positiva,
+preço do leite entre 0 e 30 R$/kg. Duração permitida não garante viabilidade nutricional.
+Resultados ficam em `output/estudo_dieta/temporal_<id>.json`.
 
-Controles: data (período coberto pelo clima 2013–2019), duração 1–365 dias,
-vacas iniciais solicitadas 20–300, intervalo de dieta 1–60 dias e semente positiva.
-A população jovem/de reposição e limites de compra/venda são escalados a partir
-do exemplo de 100 vacas; a amostragem por paridade pode alterar a contagem efetiva.
-HO e NASEM são fixados. Dieta automática (`user_input=False`). O manejo original
-inclui reprodução, descarte, secagem e ajuste do rebanho. Não se força leite constante.
+A comparação é em R$ da tabela de preços do projeto; a versão temporal antiga
+com preços Midwest em UM foi substituída. Não se representa o custo econômico
+completo da fazenda. O código original de simulação e os arquivos de entrada não
+são alterados. Configurações específicas do ensaio são aplicadas em memória.
 
-Gráficos locais SVG, sem CDN ou Metabase obrigatório: leite total, leite/lactante,
-MS fornecida às vacas, custo formulado das vacas, peso e número de lactantes.
-MS é oferta nutricional; custo é soma da dieta de cada lote multiplicada pelo
-número de vacas e pelo preço de compra por kg MS. **UM** significa unidades
-monetárias da tabela original: não há conversão para R$, nem inclusão de recria,
-perdas, estoque ou demais custos econômicos. Não é um balanço de compras.
+## Atualização: duas trajetórias NASEM
 
-`simulacao_temporal.py` integra e coleta; `worker_temporal.py` isola estado e
-protocolo; `interface/temporal.js` desenha e exporta CSV/JSON. POST
-`/api/temporal/jobs`, GET e cancelamento seguem a fila existente, com limite de
-10 minutos, inclusive encerramento dos processos filhos. Cancelar não produz
-uma trajetória final aprovada. O arquivo `output/estudo_dieta/temporal_<id>.json`
-preserva parâmetros, configuração efetiva, séries, resumos de diagnósticos e
-hashes das fontes. Concluir uma simulação não certifica ótimo ou adequação das dietas.
+A seção temporal agora executa o ensaio pareado (`temporal_pareado.py`). Cada
+trajetória usa um interpretador novo para isolar singletons do RuFaS. Mesmas
+datas, clima, semente e população inicial verificada por ID, peso, DEL e paridade.
+A configuração efetiva é salva no JSON. Os lotes em lactação usam respectivamente
+RationOptimizer original e a **mesma LinearFormulation** do comparador, através
+de `temporal_linear.py`. A dieta LP é aplicada com o procedimento nativo de oferta
+e avaliação nutricional. Os demais grupos permanecem no otimizador nativo.
+Falha do LP interrompe a trajetória, sem fallback para o nativo.
 
-O CSV separa campos por ponto e vírgula, usa vírgula decimal e uma linha por dia.
-Pode servir de entrada a uma análise externa/Metabase após importação para sua
-fonte de dados; nenhuma instalação ou publicação de Metabase é exigida.
+Este ensaio substitui a versão temporal anterior da tela: usa catálogo comum e
+preços de Goiás convertidos para R$/kg MS em ambos os caminhos. Não utiliza os
+estoques/valores editados na comparação pontual. Não inclui premix fixo (q=0 nos
+dois caminhos), nem restrição de estoque. População inicial multípara: frações
+0/0,5/0,3/0,2/0 para paridades 1/2/3/4/5; a coorte é fechada, conforme a seção de correção abaixo.
+Se novas primíparas entrarem em lactação, o LP é interrompido, porque o estudo
+original é multíparo. Portanto, uma duração anual não garante execução aprovada.
 
-Validação real, incluindo repetibilidade e virada de ano:
+Perfil LP: médias do lote, composição do leite do módulo RuFaS, reservas zero,
+consumo da equação do estudo. Os modelos diferem em exigências e restrições;
+não se isola apenas o algoritmo. Há também arredondamento das dietas na aplicação
+nativa. Mesma semente assegura início reprodutível, mas não eventos idênticos após
+a divergência de trajetórias, inclusive consumo diferente de números aleatórios.
+Auditoria dos LPs guarda dia, lote, perfil, rodadas e restrições finais.
 
-```bash
-python -m unittest discover -s helpful_scripts/interface_rufas -p test_temporal.py -v
-```
+A tabela e os gráficos apresentam custo/kg leite, eficiência leite/MS, custo e
+leite por lactante/dia e totais acumulados. Custo e MS são apenas das lactantes,
+incluindo custo formulado nas baias segundo a população do registro diário.
+Indicadores do período usam razões de somas; custo/kg não é média simples dos
+valores diários. Zero no denominador é indisponível, não zero nem infinito.
+Diferenças são LP menos nativo; percentuais usam o nativo como base. CSV tem
+coluna solver. JSON contém as duas trajetórias, hipóteses, diagnósticos e hashes.
+Os PDFs antigos que dizem que PuLP não controla a trajetória ficaram desatualizados.
+
+### Correção do ensaio com reformulação periódica e margem
+
+A coorte comparativa passou a ser adulta fechada: heiferI/II/III iniciais e mercado
+de reposição zerados, limiar de compra zero, nos dois caminhos. A rotina nativa de
+nascimento e descarte continua ativa. Isso impede que o estudo multíparo seja
+aplicado a novas primíparas vindas de novilhas/reposição. A população pode cair;
+não se representa uma fazenda aberta com reposição. A proteção de paridade do LP
+continua ativa. Esta mudança altera as condições e os números dos ensaios anteriores.
+
+Na camada adaptadora de ambas as trajetórias, uma lista vazia de alimentos no
+caminho nativo de entrada em baia nova é reconstruída pelo mapeamento do grupo
+(`get_ration_feeds`), evitando erro de dimensão em bounds; nenhum solver é trocado.
+O núcleo permanece intacto. O defeito original usa chaves do dicionário de grupos
+como se fossem IDs de alimentos naquele caminho de `_add_animal_to_pen_and_id_map`.
+
+Preço do leite é configurável em R$/kg, padrão 2,75, tanto na comparação pontual
+como no ensaio temporal. É um parâmetro econômico de relatório, sem alterar o
+objetivo de menor custo. Receita estimada = leite produzido × preço, supondo venda
+integral. Margem alimentar = receita estimada − dieta das lactantes; não é lucro
+líquido. Não desconta leite destinado aos bezerros, qualidade, mão de obra, recria
+ou outros custos. CSV/JSON incluem receitas e margens diárias e acumuladas.
+Alimento disponível não é alimento obrigatório: quantidade zero é admissível.

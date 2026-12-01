@@ -284,6 +284,10 @@ def compare(scenario,progress=None):
     except (ValueError,ArithmeticError,pulp.PulpSolverError) as exc:
         lx=None
         linear=dict(sucesso=False,status='falha_linear',mensagem=str(exc),rodadas=0,tempo_segundos=time.perf_counter()-linear_started,historico=[],restricoes=[],ingredientes=[])
+    for outcome in (native,linear):
+        if outcome["sucesso"]:
+            outcome["receita_leite_dia"]=s["leite_kg"]*s["preco_leite_kg"]
+            outcome["margem_alimentar_dia"]=outcome["receita_leite_dia"]-outcome["custo_total_dia"]
     cross={}
     for label,values in [('dieta_nativa',nx),('dieta_linear',lx)]:
         if values is None:continue

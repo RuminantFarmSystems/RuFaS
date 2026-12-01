@@ -29,6 +29,8 @@ function renderComparison(data){
  const valid=r=>r.sucesso?'Convergido e conferido':'Resultado não aprovado';
  row($('comparison-metrics'),['Situação',valid(n),valid(l)]);
  row($('comparison-metrics'),['Custo R$/vaca/dia',n.sucesso?money(n.custo_total_dia):'—',l.sucesso?money(l.custo_total_dia):'—']);
+ row($('comparison-metrics'),['Receita do leite R$/vaca/dia',n.sucesso?money(data.cenario.leite_kg*(data.cenario.preco_leite_kg??2.75)):'—',l.sucesso?money(data.cenario.leite_kg*(data.cenario.preco_leite_kg??2.75)):'—']);
+ row($('comparison-metrics'),['Margem alimentar R$/vaca/dia',n.sucesso?money(data.cenario.leite_kg*(data.cenario.preco_leite_kg??2.75)-n.custo_total_dia):'—',l.sucesso?money(data.cenario.leite_kg*(data.cenario.preco_leite_kg??2.75)-l.custo_total_dia):'—']);
  row($('comparison-metrics'),['Consumo kg MS/vaca/dia',n.metricas?fmt(n.metricas.consumo_ms,4):'—',l.metricas?fmt(l.metricas.consumo_ms,4):'—']);
  row($('comparison-metrics'),['Tempo de resolução',fmt(n.tempo_segundos,3)+' s',fmt(l.tempo_segundos,3)+' s']);
  row($('comparison-metrics'),['Iterações / rodadas',(n.iteracoes??'—')+' iterações SLSQP',(l.rodadas??'—')+' LPs']);

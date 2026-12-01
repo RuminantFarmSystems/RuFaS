@@ -18,7 +18,11 @@ if __name__=='__main__':
         from simulacao_temporal import simulate
         scenario=json.load(sys.stdin)
         with redirect_stdout(sys.stderr):
-            result=simulate(scenario,progress=lambda message:emit({'progresso':message}))
+            if '--trajetoria' in sys.argv:
+                result=simulate(scenario,progress=lambda message:emit({'progresso':message}),solver=sys.argv[-1])
+            else:
+                from temporal_pareado import paired
+                result=paired(scenario,lambda message:emit({'progresso':message}))
         emit({'resultado':result})
     except Exception as exc:
         import traceback
