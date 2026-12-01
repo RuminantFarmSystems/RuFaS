@@ -2100,7 +2100,7 @@ The processes that determine significant events in each animal’s life cycle oc
 
 Within the Reproduction update methods, there are separate methods to simulate breeding management for heifers and cows. All of the Reproduction update methods use an event-based Monte Carlo model to stochastically simulate the probability that each animal will conceive, the date they conceive, and the success of the pregnancy. In addition to recording success and failures to conceive, the Reproduction update records hormone deliveries and number and success of pregnancy checks. All methods are based on protocols described by the CDCB and are described in more detail in the Reproduction Section. 
 
-Each animal within the RuFaS herd will progress through the 5 main life stages from calf, to Heifer I, to Heifer II, to Heifer III, to Cow followed by a cull stage as illustrated in @fig-ani-animal-class: 
+Each animal within the RuFaS herd will progress through the 5 main life stages from calf, to Heifer I, to Heifer II, to Heifer III, to Cow followed by a cull stage as illustrated in @fig-ani-animal-class : 
 
 ![5 life stages from calf to cow and a cull stage.](../resources/images/ani_animal_class.png){#fig-ani-animal-class}
 
@@ -3011,10 +3011,12 @@ are generated in RuFaS. Please see the Milk Production section for more details 
 
 **Wood's Lactation Curve**
 
-[See [AN.MLK.9](#eq-an-mlk-9)]{.aside .content-visible when-format="html"}
+::: {#eq-an-mlk-9}
+[[**AN.MLK.9**]]{.aside .content-visible when-format="html"}
 $$
 \text{Y}_\text{t} = \text{l} \times \text{t}^\text{m} \times e^{\text{-nt}}
 $$
+:::
         
 *Where*:
 
