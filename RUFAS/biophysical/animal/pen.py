@@ -790,12 +790,34 @@ class Pen:
         parlor_stream : ManureStream | None
             The resulting parlor stream, or None if not applicable.
 
+        Raises
+        ------
+        ValueError
+            If part of the pen's manure goes to the parlor but the parlor stream or its proportion is missing.
+
         """
         if parlor_stream_proportion is not None or general_stream_proportion < 1.0 or parlor_stream is not None:
-            assert parlor_stream is not None, "Parlor stream should not be None if parlor stream proportion is not None"
-            assert (
-                parlor_stream_proportion is not None
-            ), "Parlor stream proportion should not be None if parlor stream is not None"
+            info_map = {
+                "class": self.__class__.__name__,
+                "function": self._validate_parlor_stream_proportion.__name__,
+            }
+            if parlor_stream is None:
+                self.om.add_error(
+                    "Missing parlor stream",
+                    f"Pen {self.id} sends part of its manure to the milking parlor ({general_stream_proportion=}, "
+                    f"{parlor_stream_proportion=}) but has no parlor manure stream. The parlor stream and its "
+                    "proportion must both be set, or both be left out.",
+                    info_map,
+                )
+                raise ValueError("Parlor stream should not be None if parlor stream proportion is not None")
+            if parlor_stream_proportion is None:
+                self.om.add_error(
+                    "Missing parlor stream proportion",
+                    f"Pen {self.id} has a parlor manure stream but no parlor stream proportion. The parlor stream "
+                    "and its proportion must both be set, or both be left out.",
+                    info_map,
+                )
+                raise ValueError("Parlor stream proportion should not be None if parlor stream is not None")
 
     def _calculate_methane_production_potential(self) -> float:
         """

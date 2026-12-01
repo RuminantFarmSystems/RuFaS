@@ -101,12 +101,20 @@ class Genetics:
     ) -> None:
         """Initialize genetic attributes."""
         if initialize_new_born_calf:
-            assert (
-                animal_type == AnimalType.CALF
-                and dam_tbv_fat is not None
-                and dam_tbv_protein is not None
-                and birth_month is not None
-            )
+            if animal_type != AnimalType.CALF or dam_tbv_fat is None or dam_tbv_protein is None or birth_month is None:
+                self.om.add_error(
+                    "Invalid newborn calf genetics initialization",
+                    "Initializing genetics for a newborn calf needs the calf animal type, the dam's true breeding "
+                    f"values for fat and protein, and the birth month, received {animal_type=}, {dam_tbv_fat=}, "
+                    f"{dam_tbv_protein=}, and {birth_month=}. Provide all of these values, or set "
+                    "initialize_new_born_calf to False to draw the true breeding values from the herd-level "
+                    "distribution.",
+                    info_map={"class": self.__class__.__name__, "function": "__init__"},
+                )
+                raise ValueError(
+                    "Newborn calf genetics require the calf animal type, both dam true breeding values, and the "
+                    "birth month."
+                )
             self.TBV_fat, self.TBV_protein = self._calculate_newborn_calf_tbv_values(
                 dam_tbv_fat, dam_tbv_protein, f"{birth_year}-{birth_month:02d}"
             )

@@ -2,6 +2,7 @@ from typing import Any
 from .tractor_implement import TractorImplement
 from RUFAS.util import Utility
 from RUFAS.input_manager import InputManager
+from RUFAS.output_manager import OutputManager
 from RUFAS.data_structures.tillage_implements import FieldOperationEvent, TillageImplement, TractorSize, OperationType
 from RUFAS.biophysical.field.crop.harvest_operations import HarvestOperation
 
@@ -173,10 +174,24 @@ class Tractor:
         -------
         list[OperationType]
             A list of operation types required for the fertilizer application.
+
+        Raises
+        ------
+        ValueError
+            If ``application_depth`` is not provided or is negative.
         """
-        assert (
-            application_depth is not None and application_depth >= 0
-        ), "Application depth must be provided and non-negative for fertilizer application."
+        if application_depth is None or application_depth < 0:
+            OutputManager().add_error(
+                "Invalid fertilizer application depth",
+                "A fertilizer application needs an application depth of 0 mm or greater to determine the tractor "
+                f"operation, received {application_depth}. Check the 'application_depths' in the fertilizer schedule "
+                "of the field.",
+                info_map={
+                    "class": self.__class__.__name__,
+                    "function": self._determine_fertilizer_application_operation_types.__name__,
+                },
+            )
+            raise ValueError("Application depth must be provided and non-negative for fertilizer application.")
         if application_depth > 0:
             return [OperationType.FERTILIZER_APPLICATION_BELOW_SURFACE]
         else:
@@ -195,10 +210,24 @@ class Tractor:
         -------
         list[OperationType]
             A list of operation types required for the manure application.
+
+        Raises
+        ------
+        ValueError
+            If ``application_depth`` is not provided or is negative.
         """
-        assert (
-            application_depth is not None and application_depth >= 0
-        ), "Application depth must be provided and non-negative for manure application."
+        if application_depth is None or application_depth < 0:
+            OutputManager().add_error(
+                "Invalid manure application depth",
+                "A manure application needs an application depth of 0 mm or greater to determine the tractor "
+                f"operation, received {application_depth}. Check the 'application_depths' in the manure schedule of "
+                "the field.",
+                info_map={
+                    "class": self.__class__.__name__,
+                    "function": self._determine_manure_application_operation_types.__name__,
+                },
+            )
+            raise ValueError("Application depth must be provided and non-negative for manure application.")
         if application_depth > 0:
             return [OperationType.LIQUID_MANURE_APPLICATION_BELOW_SURFACE]
         else:
