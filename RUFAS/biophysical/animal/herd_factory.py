@@ -49,7 +49,11 @@ class HerdFactory:
 
     Attributes
     ----------
-    breed : str
+    HERD_GENERATION_MAX_NON_PREGNANT_COW_DIM : int
+        Maximum days in milk for non-pregnant cows during herd population
+        generation, (days). Cows exceeding this threshold are removed from
+        the generated population. Does not apply to the mainstream simulation.
+    breed : Breed
         The breed of the animals in the simulation, retrieved from input data.
     CI : int
         Calving interval from the animal configuration, retrieved from input data.
@@ -60,11 +64,12 @@ class HerdFactory:
     pre_animal_population : AnimalPopulation
         An instance of AnimalPopulation representing the animal population
         before random sampling with replacement.
-    post_animal_population : AnimalPopulation
+    post_animal_population : AnimalPopulation | None
         An instance of AnimalPopulation representing the animal population
         after random sampling with replacement.
     """
 
+    HERD_GENERATION_MAX_NON_PREGNANT_COW_DIM = 400
     post_animal_population: AnimalPopulation | None = None
 
     def __init__(
@@ -382,10 +387,10 @@ class HerdFactory:
             if (
                 cow_daily_routines_output.animal_status in [AnimalStatus.SOLD, AnimalStatus.DEAD]
                 or cow.reproduction.calves > 5
+                or (cow.days_in_milk > self.HERD_GENERATION_MAX_NON_PREGNANT_COW_DIM and not cow.is_pregnant)
             ):
                 continue
-            else:
-                remaining_cows.append(cow)
+            remaining_cows.append(cow)
             if cow_daily_routines_output.newborn_calf_config:
                 self._cow_give_birth(cow)
         self.pre_animal_population.cows = remaining_cows
