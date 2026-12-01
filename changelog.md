@@ -25,7 +25,7 @@ v1.0.0
 
 ### Next Version Updates
 
-- [2923](https://github.com/RuminantFarmSystems/RuFaS/pull/2923) - [minor change] [Documentation] [NoInputChange] [NoOutputChange] Updates to Quarto documentation, auditing, and table creation.
+- [3010](https://github.com/RuminantFarmSystems/RuFaS/pull/3010) - [minor change] [Documentation] [NoInputChange] [NoOutputChange] Conversion to quarto scientific documentation, removal of old scientific documentation files, and restructuring of scientific documentation folder.
 - [2835](https://github.com/RuminantFarmSystems/RuFaS/pull/2835) - [minor change] [Documentation] [Animal Module] [NoInputChange] [NoOutputChange] Document the minimum DMI (7.1 kg/d per cow) used for manure volatile solids excretion per Appuhamy et al. 2018.
 - [2727](https://github.com/RuminantFarmSystems/RuFaS/pull/2727) - [minor change] [NoInputChange] [NoOutputChange] Update the TaskType in Wiki, and fix the broken Sphinx action.
 - [2728](https://github.com/RuminantFarmSystems/MASM/pull/2728) - [minor change] [InputManager] [NoInputChange] [NoOutputChange] Enforces the required file blobs.
