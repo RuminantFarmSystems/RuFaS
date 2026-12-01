@@ -84,10 +84,7 @@ def dataframe_to_grid_table(
         # Sensible defaults based on content length, capped for readability.
         widths = []
         for col in df.columns:
-            max_len = max(
-                [len(str(col))]
-                + [len(normalize_cell(v)) for v in df[col].tolist()]
-            )
+            max_len = max([len(str(col))] + [len(normalize_cell(v)) for v in df[col].tolist()])
             widths.append(min(max(max_len, 8), 40))
 
     if len(widths) != len(headers):
@@ -120,9 +117,7 @@ def parse_widths(raw: str | None, ncols: int) -> list[int] | None:
         return None
     widths = [int(x.strip()) for x in raw.split(",")]
     if len(widths) != ncols:
-        raise ValueError(
-            f"Expected {ncols} widths, but got {len(widths)}: {widths}"
-        )
+        raise ValueError(f"Expected {ncols} widths, but got {len(widths)}: {widths}")
     return widths
 
 
@@ -154,6 +149,7 @@ def load_table(path: Path, sheet_name: str | None = None) -> pd.DataFrame:
 
     raise ValueError("Input must be a .csv, .xlsx, or .xls file.")
 
+
 def make_markdown_table(
     input_file: str,
     sheet: str | None = None,
@@ -175,10 +171,9 @@ def make_markdown_table(
         maxcolwidths=maxcolwidths,
     )
 
+
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Generate a Quarto/Pandoc grid table from CSV or Excel."
-    )
+    parser = argparse.ArgumentParser(description="Generate a Quarto/Pandoc grid table from CSV or Excel.")
     parser.add_argument("input_file", help="Path to CSV or Excel file")
     parser.add_argument(
         "--sheet",

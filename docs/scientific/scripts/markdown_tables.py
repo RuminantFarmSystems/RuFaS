@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Any
 
 import pandas as pd
-import tabulate # required for pd._to_markdown
+import tabulate  # required for pd._to_markdown
 from IPython.display import Markdown, display
 from pandas import DataFrame
 
@@ -48,7 +48,7 @@ def read_tbl(path: str | Path, **kwargs) -> pd.DataFrame:
 
     # Determine which reader function to call
     reader: Callable
-    if path.suffix == ".csv" :
+    if path.suffix == ".csv":
         reader = pd.read_csv
     elif path.suffix in {".xlsx", ".xls"}:
         reader = pd.read_excel
@@ -58,7 +58,7 @@ def read_tbl(path: str | Path, **kwargs) -> pd.DataFrame:
     # Try to use the read the table into a data frame
     try:
         return reader(path, **kwargs)
-    except Exception as e :
+    except Exception as e:
         print(f"error reading table with '{reader.__module__}.{reader.__name__}':", e)
         raise
 
@@ -149,7 +149,7 @@ def _insert_lines(tbl: pd.DataFrame, lines_after: Iterable[int] | None) -> DataF
         blank_row = [tabulate.SEPARATING_LINE for i in range(tbl.shape[1])]
         blank_row = pd.DataFrame([blank_row], columns=tbl.columns)
         for split in lines_after:
-            this_slice = tbl[start_split:split + 1]
+            this_slice = tbl[start_split : split + 1]
             tbl_slices.append(this_slice)
             start_split = split + 1
         tbl_slices.append(tbl[start_split:])
@@ -212,14 +212,12 @@ def import_table(path: str | Path, read_opts: dict | None = None, **display_opts
     # display the table
     display_md_tbl(tbl, **display_opts)
 
-    
+
 def display_mdtab(tab: pd.DataFrame, **kwargs) -> None:
     """
     display a markdown table (deprecated: use display_md_tbl instead)
     """
     tab = tab.fillna("")
-    tab = tab.map(
-        lambda x: str(x).replace("\n", "<br>") if pd.notna(x) else ""
-    )
+    tab = tab.map(lambda x: str(x).replace("\n", "<br>") if pd.notna(x) else "")
 
     print(tab.to_markdown(index=False, **kwargs))

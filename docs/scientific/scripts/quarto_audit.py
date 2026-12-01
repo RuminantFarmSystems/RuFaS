@@ -36,9 +36,7 @@ BIB_FILE_SUFFIXES = {".bib"}
 # ------------------------------------------------------------
 # Patterns
 # ------------------------------------------------------------
-ATTRIBUTE_ID_RE = re.compile(
-    r"\{[^{}]*#([A-Za-z0-9][A-Za-z0-9:_-]*)[^{}]*\}"
-)
+ATTRIBUTE_ID_RE = re.compile(r"\{[^{}]*#([A-Za-z0-9][A-Za-z0-9:_-]*)[^{}]*\}")
 CELL_LABEL_RE = re.compile(
     r"^\s*#\|\s*label\s*:\s*([A-Za-z0-9][A-Za-z0-9:_-]*)\s*$",
     re.MULTILINE,
@@ -47,26 +45,14 @@ AT_REF_RE = re.compile(r"(?<![A-Za-z0-9_])@([A-Za-z0-9][A-Za-z0-9:_-]*)")
 ANCHOR_REF_RE = re.compile(r"\]\(#([A-Za-z0-9][A-Za-z0-9:_-]*)\)")
 MARKDOWN_LINK_RE = re.compile(r"\[([^\]]*)\]\(([^)]+)\)")
 AUTOLINK_RE = re.compile(r"<(https?://[^>\s]+)>")
-BIBLIOGRAPHY_LINE_RE = re.compile(
-    r"^\s*bibliography\s*:\s*(.+?)\s*$", re.MULTILINE
-)
-BIB_ENTRY_RE = re.compile(
-    r"^\s*@\s*([A-Za-z]+)\s*\{\s*([^,\s]+)\s*,", re.MULTILINE
-)
+BIBLIOGRAPHY_LINE_RE = re.compile(r"^\s*bibliography\s*:\s*(.+?)\s*$", re.MULTILINE)
+BIB_ENTRY_RE = re.compile(r"^\s*@\s*([A-Za-z]+)\s*\{\s*([^,\s]+)\s*,", re.MULTILINE)
 DISPLAY_EQUATION_RE = re.compile(
-    r":::\s*\{#(?P<eq_id>eq-[A-Za-z0-9][A-Za-z0-9:_-]*)\}\s*"
-    r"(?P<pre_body>.*?)"
-    r"\$\$(?P<body>.*?)\$\$\s*"
-    r":::",
+    r":::\s*\{#(?P<eq_id>eq-[A-Za-z0-9][A-Za-z0-9:_-]*)\}\s*" r"(?P<pre_body>.*?)" r"\$\$(?P<body>.*?)\$\$\s*" r":::",
     re.DOTALL,
 )
-EQ_CUSTOM_ASIDE_RE = re.compile(
-    r"\[\[\s*\*\*(?P<custom_id>[A-Za-z0-9.:-]+)\*\*\s*\]\]\s*"
-    r"\{[^}]*\.aside[^}]*\}"
-)
-EQ_CUSTOM_HTML_RE = re.compile(
-    r"<p[^>]*>\s*\[?(?P<custom_id>[A-Za-z0-9.:-]+)\]?\s*</p>"
-)
+EQ_CUSTOM_ASIDE_RE = re.compile(r"\[\[\s*\*\*(?P<custom_id>[A-Za-z0-9.:-]+)\*\*\s*\]\]\s*" r"\{[^}]*\.aside[^}]*\}")
+EQ_CUSTOM_HTML_RE = re.compile(r"<p[^>]*>\s*\[?(?P<custom_id>[A-Za-z0-9.:-]+)\]?\s*</p>")
 EQ_CUSTOM_TEXT_RE = re.compile(r"\\text\s*\{\s*\(([^(){}]+)\)\s*\}")
 EQ_CUSTOM_TAG_RE = re.compile(r"\\tag\s*\{\s*([^{}]+?)\s*\}")
 
@@ -120,22 +106,22 @@ SHEET_SPECS = [
         None,
     ),
     (
-    "crossref_health",
-    [
-        "label",
-        "type",
-        "referenced",
-        "reference_count",
-        "defined",
-        "definition_count",
-        "duplicate_definition",
-        "definition_file",
-        "definition_source",
-        "status",
-        "likely_issue",
-    ],
-    "crossref_health",
-    None,
+        "crossref_health",
+        [
+            "label",
+            "type",
+            "referenced",
+            "reference_count",
+            "defined",
+            "definition_count",
+            "duplicate_definition",
+            "definition_file",
+            "definition_source",
+            "status",
+            "likely_issue",
+        ],
+        "crossref_health",
+        None,
     ),
     (
         "duplicate_label_groups",
@@ -281,9 +267,7 @@ SHEET_SPECS = [
 # "description" column of the summary sheet. "Rows" metrics count every
 # occurrence; "groups" metrics count each distinct label/key/ID once.
 METRIC_DESCRIPTIONS = {
-    "project_root": (
-        "Folder that was scanned (the folder above the one this script sits in)."
-    ),
+    "project_root": ("Folder that was scanned (the folder above the one this script sits in)."),
     "qmd_files_scanned": (
         "Number of .qmd / .md / .Rmd files read. Build and cache folders "
         "(.quarto, _site, _book, _freeze, .git, venv, etc.) are skipped."
@@ -378,8 +362,7 @@ METRIC_DESCRIPTIONS = {
     ),
     "output_file": "Where this workbook was saved.",
     "equations_found": (
-        "Number of display equations written as a ::: {#eq-...} block containing "
-        "$$ ... $$. See sheet: equations."
+        "Number of display equations written as a ::: {#eq-...} block containing " "$$ ... $$. See sheet: equations."
     ),
     "missing_equation_custom_ids": (
         "ACTION NEEDED if > 0. Equations with no visible equation number, i.e. no "
@@ -422,6 +405,7 @@ PRINT_METRICS = [
     ("Workbook written to", "output_file"),
 ]
 
+
 # ------------------------------------------------------------
 # General helpers
 # ------------------------------------------------------------
@@ -439,11 +423,7 @@ def should_skip(path: Path) -> bool:
 
 
 def iter_files(root: Path, suffixes: set[str]) -> list[Path]:
-    return sorted(
-        p
-        for p in root.rglob("*")
-        if p.is_file() and p.suffix in suffixes and not should_skip(p)
-    )
+    return sorted(p for p in root.rglob("*") if p.is_file() and p.suffix in suffixes and not should_skip(p))
 
 
 def relative_str(path: Path, root: Path = PROJECT_ROOT) -> str:
@@ -558,6 +538,7 @@ def normalize_custom_equation_id(raw: str) -> str:
 def expected_custom_equation_id(eq_id: str) -> str:
     core = eq_id[3:] if eq_id.startswith("eq-") else eq_id
     return core.replace("-", ".").upper()
+
 
 # ------------------------------------------------------------
 # Extractors
@@ -744,6 +725,7 @@ def extract_equation_registry(text: str, relpath: str) -> list[dict]:
 
     return rows
 
+
 # ------------------------------------------------------------
 # Collection and analysis
 # ------------------------------------------------------------
@@ -874,9 +856,7 @@ def find_broken_internal_links(internal_links: list[dict]) -> list[dict]:
 
 
 def analyze_equations(equations: list[dict]) -> dict:
-    custom_id_to_rows = group_by(
-        (row for row in equations if row["custom_id"]), "custom_id"
-    )
+    custom_id_to_rows = group_by((row for row in equations if row["custom_id"]), "custom_id")
 
     missing_custom_ids = []
     mismatches = []
@@ -971,6 +951,7 @@ def build_duplicate_equation_summary(custom_id: str, rows: list[dict]) -> dict:
         "files": "; ".join(sorted({row["file"] for row in rows})),
     }
 
+
 def analyze_crossrefs(audit: dict) -> list[dict]:
     label_to_rows = group_by(audit["labels"], "label")
     ref_to_rows = group_by(audit["label_refs"], "reference")
@@ -1029,6 +1010,7 @@ def analyze_crossrefs(audit: dict) -> list[dict]:
 
     return crossref_health
 
+
 def analyze_audit(audit: dict) -> dict:
     label_to_rows = group_by(audit["labels"], "label")
     ref_to_rows = group_by(audit["label_refs"], "reference")
@@ -1050,15 +1032,11 @@ def analyze_audit(audit: dict) -> dict:
     analysis = {
         "duplicate_labels": duplicate_labels,
         "duplicate_label_summary": duplicate_label_summary,
-        "missing_label_refs": find_missing_references(
-            ref_to_rows, set(label_to_rows), "reference"
-        ),
+        "missing_label_refs": find_missing_references(ref_to_rows, set(label_to_rows), "reference"),
         "unused_labels": find_unused_labels(label_to_rows, set(ref_to_rows)),
         "duplicate_bib_keys": duplicate_bib_keys,
         "duplicate_bib_summary": duplicate_bib_summary,
-        "missing_bib_citations": find_missing_references(
-            citation_to_rows, set(bibkey_to_rows), "citation_key"
-        ),
+        "missing_bib_citations": find_missing_references(citation_to_rows, set(bibkey_to_rows), "citation_key"),
         "missing_bib_files": [
             {"declared_bib_file": str(path), "status": "missing on disk"}
             for path in sorted(audit["declared_bib_paths"])
@@ -1066,13 +1044,12 @@ def analyze_audit(audit: dict) -> dict:
         ],
         **links,
     }
-    analysis["broken_internal_links"] = find_broken_internal_links(
-        analysis["internal_links"]
-    )
+    analysis["broken_internal_links"] = find_broken_internal_links(analysis["internal_links"])
     analysis["crossref_health"] = analyze_crossrefs(audit)
 
     analysis.update(analyze_equations(audit["equations"]))
     return analysis
+
 
 # ------------------------------------------------------------
 # Excel writer and reporting
@@ -1082,10 +1059,7 @@ def autofit_worksheet(ws) -> None:
     ws.auto_filter.ref = ws.dimensions
     for column_cells in ws.columns:
         letter = get_column_letter(column_cells[0].column)
-        max_len = max(
-            len("" if cell.value is None else str(cell.value))
-            for cell in list(column_cells)[:200]
-        )
+        max_len = max(len("" if cell.value is None else str(cell.value)) for cell in list(column_cells)[:200])
         ws.column_dimensions[letter].width = min(max_len + 2, 80)
     for cell in ws[1]:
         cell.font = Font(bold=True)
@@ -1146,12 +1120,8 @@ def build_summary_rows(
         "equations_found": len(audit["equations"]),
         "missing_equation_custom_ids": len(analysis["missing_equation_custom_ids"]),
         "equation_id_mismatches": len(analysis["equation_id_mismatches"]),
-        "duplicate_equation_custom_rows": len(
-            analysis["duplicate_equation_custom_ids"]
-        ),
-        "duplicate_equation_custom_groups": len(
-            analysis["duplicate_equation_custom_groups"]
-        ),
+        "duplicate_equation_custom_rows": len(analysis["duplicate_equation_custom_ids"]),
+        "duplicate_equation_custom_groups": len(analysis["duplicate_equation_custom_groups"]),
     }
     return [
         {
@@ -1171,9 +1141,7 @@ def write_workbook(
 ) -> tuple[Path, list[dict]]:
     output_path = PROJECT_ROOT / OUTPUT_FILE
     workbook_data = {**audit, **analysis}
-    summary_rows = build_summary_rows(
-        qmd_files, bib_files, audit, analysis, output_path
-    )
+    summary_rows = build_summary_rows(qmd_files, bib_files, audit, analysis, output_path)
 
     wb = Workbook()
     wb.remove(wb.active)
@@ -1193,6 +1161,7 @@ def print_summary(summary_rows: list[dict]) -> None:
     for label, metric in PRINT_METRICS:
         print(f"{label}: {summary[metric]}")
     print()
+
 
 # ------------------------------------------------------------
 # Main
