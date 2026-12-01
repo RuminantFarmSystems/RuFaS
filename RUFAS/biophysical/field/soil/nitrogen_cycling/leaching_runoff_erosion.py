@@ -1,5 +1,4 @@
 from math import exp, log
-from typing import Optional
 
 from RUFAS.biophysical.field.soil.layer_data import LayerData
 from RUFAS.biophysical.field.soil.soil_data import SoilData
@@ -19,12 +18,8 @@ class LeachingRunoffErosion:
 
     Parameters
     ----------
-    soil_data : SoilData, optional
-        The SoilData object used by this module to track nitrogen leaching and runoff in the soil profile, creates
-        new one if one is not provided.
-    field_size : float, optional
-        Used to initialize a SoilData object for this module to work with, if a pre-configured SoilData object is
-        not provided (ha).
+    soil_data : SoilData
+        The SoilData object used by this module to track nitrogen leaching and runoff in the soil profile.
 
     Attributes
     ----------
@@ -45,8 +40,8 @@ class LeachingRunoffErosion:
 
     """
 
-    def __init__(self, soil_data: Optional[SoilData], field_size: Optional[float] = None):
-        self.data = soil_data or SoilData(field_size=field_size)
+    def __init__(self, soil_data: SoilData):
+        self.data = soil_data
 
     def leach_runoff_and_erode_nitrogen(self, field_size: float) -> None:
         """This is the main routine for updating nitrogen leaching, runoff, and erosion within the soil profile.
@@ -54,7 +49,7 @@ class LeachingRunoffErosion:
         Parameters
         ----------
         field_size : float
-            Size of the field (ha)
+            Size of the field (ha).
 
         Notes
         -----
@@ -161,9 +156,9 @@ class LeachingRunoffErosion:
         -----
         This method determines how much nitrogen will be leached out of each layer without being influenced at all by
         the amount of nitrogen leaching into that layer. It achieves this by calculating the amounts leached out of each
-        layer, storing those amounts in a dictionary, appending that dictionary to a list (`percolated_nitrogen`), then
-        iterating through the soil profile a second time and adding the leached nitrogen into the appropriate layer. The
-        bottom soil layer leaches into the vadose zone.
+        layer, storing those amounts in a dictionary, appending that dictionary to a list (``percolated_nitrogen``),
+        then iterating through the soil profile a second time and adding the leached nitrogen into the appropriate
+        layer. The bottom soil layer leaches into the vadose zone.
 
         """
         percolated_nitrogen = []

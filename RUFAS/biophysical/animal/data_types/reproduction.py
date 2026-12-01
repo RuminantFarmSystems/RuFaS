@@ -25,8 +25,10 @@ class ReproductionInputs:
         The number of days the animal has been in pregnancy, (simulation days).
     days_in_milk : int
         The number of days the animal has been lactating, (simulation days).
-    net_merit : float
-        The genetic merit score of the animal, (lifetime USD).
+    dam_tbv_fat : float
+        The True Breeding Value for fat of the animal, (kg).
+    dam_tbv_protein : float
+        The True Breeding Value for protein of the animal, (kg).
     phosphorus_for_gestation_required_for_calf : float
         The amount of phosphorus required for fetal development during the
         gestation period in the animal.
@@ -38,8 +40,11 @@ class ReproductionInputs:
     days_born: int
     days_in_pregnancy: int
     days_in_milk: int
-    net_merit: float
     phosphorus_for_gestation_required_for_calf: float
+    population_ranking_indexes: list[float] | None = None
+    animal_ranking_index: float | None = None
+    dam_tbv_fat: float | None = None
+    dam_tbv_protein: float | None = None
 
     @property
     def is_pregnant(self) -> bool:
@@ -59,23 +64,23 @@ class AnimalReproductionStatistics:
 
     Attributes
     ----------
-     ED_days: int
+    ED_days : int
         The number of days the animal has been in the ED program.
-    estrus_count: int
+    estrus_count : int
         The number of estrus during the ED program.
-    GnRH_injections: int
+    GnRH_injections : int
         The number of GnRH injections.
-    PGF_injections: int
+    PGF_injections : int
         The number of PGF injections.
-    CIDR_injections: int
+    CIDR_injections : int
         The number of CIDR injections.
-    semen_number: int
+    semen_number : int
         number of straws of semen used
-    AI_times: int
+    AI_times : int
         The number of times that artificial injections are performed.
-    pregnancy_diagnoses: int
+    pregnancy_diagnoses : int
         The number of pregnancy diagnoses.
-    calving_to_pregnancy_time: int
+    calving_to_pregnancy_time : int
         The time between calving to pregnant for a call in days.
 
     """
@@ -106,22 +111,24 @@ class HerdReproductionStatistics:
 
     Attributes
     ----------
-    num_ai_performed: int
+    num_ai_performed : int
         The number of times AI was performed across all heiferIIs.
-    num_successful_conceptions: int
+    num_successful_conceptions : int
         The number of successful conceptions out of all AI performed.
-    num_ai_performed_in_ED: int
+    num_ai_performed_in_ED : int
         The number of times AI was performed in the ED protocol.
-    num_successful_conceptions_in_ED: int
+    num_successful_conceptions_in_ED : int
         The number of successful conceptions out of all AI performed in the ED.
-    num_ai_performed_in_TAI: int
+    num_ai_performed_in_TAI : int
         The number of times AI was performed in the TAI protocol.
-    num_successful_conceptions_in_TAI: int
+    num_successful_conceptions_in_TAI : int
         The number of successful conceptions out of all AI performed in the TAI.
-    num_ai_performed_in_SynchED: int
+    num_ai_performed_in_SynchED : int
         The number of times AI was performed in the SynchED protocol.
-    num_successful_conceptions_in_SynchED: int
+    num_successful_conceptions_in_SynchED : int
         The number of successful conceptions out of all AI performed in the SynchED.
+    num_do_not_breed_cows : int
+        The number of do not breed cows.
 
     """
 
@@ -145,6 +152,8 @@ class HerdReproductionStatistics:
     cow_num_successful_conceptions_in_ED: int = 0
     cow_num_successful_conceptions_in_TAI: int = 0
     cow_num_successful_conceptions_in_ED_TAI: int = 0
+
+    num_do_not_breed_cows: int = 0
 
     @property
     def overall_conception_rate(self) -> float:
@@ -291,8 +300,10 @@ class ReproductionDataStream:
         The current number of days the animal has been milking, (simulation days).
     events : AnimalEvents
         Associated events relevant to the animal’s lifecycle and reproduction.
-    net_merit : float
-        Net merit value, representing the economic value of the animal, (lifetime USD).
+    dam_tbv_fat : float or None
+        The True Breeding Value for fat of the animal, (kg). Defaults to None.
+    dam_tbv_protein : float or None
+        The True Breeding Value for protein of the animal, (kg). Defaults to None.
     phosphorus_for_gestation_required_for_calf : float
         The phosphorus needed for gestation, specifically for the growth of the calf, (kg).
         individual animal.
@@ -310,11 +321,14 @@ class ReproductionDataStream:
     days_in_pregnancy: int
     days_in_milk: int
     events: AnimalEvents
-    net_merit: float
     phosphorus_for_gestation_required_for_calf: float
 
     herd_reproduction_statistics: HerdReproductionStatistics
+    population_ranking_indexes: list[float] | None = None
+    animal_ranking_index: float | None = None
     newborn_calf_config: NewBornCalfValuesTypedDict | None = None
+    dam_tbv_fat: float | None = None
+    dam_tbv_protein: float | None = None
 
     @property
     def is_pregnant(self) -> bool:

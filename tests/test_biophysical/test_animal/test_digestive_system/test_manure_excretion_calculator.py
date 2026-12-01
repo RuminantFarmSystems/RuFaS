@@ -6,6 +6,7 @@ from RUFAS.biophysical.animal.data_types.nutrition_data_structures import Nutrit
 from RUFAS.biophysical.animal.digestive_system.manure_excretion_calculator import ManureExcretionCalculator
 from RUFAS.biophysical.animal.data_types.animal_manure_excretions import AnimalManureExcretions
 from RUFAS.general_constants import GeneralConstants
+from RUFAS.output_manager import OutputManager
 from RUFAS.user_constants import UserConstants
 
 
@@ -17,8 +18,9 @@ def test_calculate_calf_manure(mocker: MockerFixture) -> None:
     mock_nutrition = mocker.MagicMock(spec=NutritionSupply)
     mock_nutrition.dry_matter = 10.0
     mock_nutrition.crude_protein_percentage = 15.0
+    mock_nutrition.lignin_supply = 0.4
 
-    mock_phosphorus_values = (5.0, 0.2, 0.3, 4.5, 0.5)
+    mock_phosphorus_values = (5.0, 4.5, 0.5)
 
     mock_phosphorus_excretion = mocker.patch.object(
         ManureExcretionCalculator, "_calculate_phosphorus_excretion_values", return_value=mock_phosphorus_values
@@ -39,6 +41,7 @@ def test_calculate_calf_manure(mocker: MockerFixture) -> None:
     assert isinstance(manure_excretion, AnimalManureExcretions)
     assert manure_excretion.urine == 2.0
     assert manure_excretion.manure_nitrogen > 0
+    assert manure_excretion.manure_lignin == 0.4
 
     mock_phosphorus_excretion.assert_called_once()
 
@@ -65,8 +68,9 @@ def test_calculate_heifer_manure(
     mock_nutrition.dry_matter = dry_matter
     mock_nutrition.crude_protein_percentage = crude_protein
     mock_nutrition.potassium_percentage = potassium
+    mock_nutrition.lignin_supply = 0.6
 
-    mock_phosphorus_values = (expected_phosphorus, 0.2, 0.3, 4.5, 0.5)
+    mock_phosphorus_values = (expected_phosphorus, 4.5, 0.5)
 
     mock_phosphorus_excretion = mocker.patch.object(
         ManureExcretionCalculator, "_calculate_phosphorus_excretion_values", return_value=mock_phosphorus_values
@@ -91,6 +95,7 @@ def test_calculate_heifer_manure(
     assert manure_excretion.urine > 0
     assert manure_excretion.manure_nitrogen > 0
     assert manure_excretion.potassium > 0
+    assert manure_excretion.manure_lignin == 0.6
 
     mock_phosphorus_excretion.assert_called_once()
 
@@ -177,8 +182,9 @@ def test_calculate_lactating_cow_manure(
     mock_nutrition.crude_protein_percentage = crude_protein
     mock_nutrition.potassium_percentage = potassium
     mock_nutrition.ash_supply = ash_supply
+    mock_nutrition.lignin_supply = 0.8
 
-    mock_phosphorus_values = (expected_phosphorus, 0.2, 0.3, 4.5, 0.5)
+    mock_phosphorus_values = (expected_phosphorus, 4.5, 0.5)
 
     mock_phosphorus_excretion = mocker.patch.object(
         ManureExcretionCalculator, "_calculate_phosphorus_excretion_values", return_value=mock_phosphorus_values
@@ -206,6 +212,7 @@ def test_calculate_lactating_cow_manure(
     assert manure_excretion.urine > 0
     assert manure_excretion.manure_nitrogen > 0
     assert manure_excretion.potassium > 0
+    assert manure_excretion.manure_lignin == 0.8
 
     mock_phosphorus_excretion.assert_called_once()
 
@@ -236,8 +243,9 @@ def test_calculate_dry_cow_manure(
     mock_nutrition.potassium_percentage = potassium
     mock_nutrition.ash_percentage = ash_percentage
     mock_nutrition.ndf_percentage = 1.0
+    mock_nutrition.lignin_supply = 0.7
 
-    mock_phosphorus_values = (expected_phosphorus, 0.2, 0.3, 4.5, 0.5)
+    mock_phosphorus_values = (expected_phosphorus, 4.5, 0.5)
 
     mock_phosphorus_excretion = mocker.patch.object(
         ManureExcretionCalculator, "_calculate_phosphorus_excretion_values", return_value=mock_phosphorus_values
@@ -265,6 +273,7 @@ def test_calculate_dry_cow_manure(
     assert manure_excretion.urine > 0
     assert manure_excretion.manure_nitrogen > 0
     assert manure_excretion.potassium > 0
+    assert manure_excretion.manure_lignin == 0.7
 
     mock_phosphorus_excretion.assert_called_once()
 
@@ -279,14 +288,12 @@ def test_calculate_dry_cow_manure(
             3.0,
             (
                 32.5,
-                pytest.approx(0.0001375, abs=1.4e-07),
-                pytest.approx(1.37500000000e-05, abs=1.4e-08),
                 5.5,
                 pytest.approx(0.000275, abs=2.8e-07),
             ),
         ),
-        (0.0, 15.0, 2.0, 2.5, (4.5, 0.00015, 0.000015, 4.5, pytest.approx(0.0003, abs=3.0e-07))),
-        (25.0, 0.0, 2.0, 3.0, (pytest.approx(27.5, abs=2.8e-02), 0.0, 0.0, 5.0, 0.0)),
+        (0.0, 15.0, 2.0, 2.5, (4.5, 4.5, pytest.approx(0.0003, abs=3.0e-07))),
+        (25.0, 0.0, 2.0, 3.0, (pytest.approx(27.5, abs=2.8e-02), 5.0, 0.0)),
     ],
 )
 def test_calculate_phosphorus_excretion_values(
@@ -307,7 +314,66 @@ def test_calculate_phosphorus_excretion_values(
     )
 
     assert isinstance(result, tuple)
-    assert len(result) == 5
+    assert len(result) == 3
 
     for res, expected in zip(result, expected_values):
         assert pytest.approx(res, rel=1e-3) == expected
+
+
+def test_track_and_warn_dmi_threshold_tracks_below_min_counts(mocker: MockerFixture) -> None:
+    mocker.patch.object(
+        ManureExcretionCalculator,
+        "_dmi_below_min_stats",
+        {
+            "lact": {"n_total": 0, "n_below_min": 0},
+            "dry": {"n_total": 0, "n_below_min": 0},
+        },
+    )
+
+    mocker.patch.object(AnimalModuleConstants, "MINIMUM_DMI_LACT_FOR_MANURE_VS", 7.1)
+    mocker.patch.object(AnimalModuleConstants, "MINIMUM_DMI_DRY_FOR_MANURE_VS", 6.5)
+
+    ManureExcretionCalculator._track_and_warn_dmi_threshold(
+        dmi_kind="lact",
+        dmi_effective=6.0,
+    )
+    ManureExcretionCalculator._track_and_warn_dmi_threshold(
+        dmi_kind="lact",
+        dmi_effective=8.0,
+    )
+    ManureExcretionCalculator._track_and_warn_dmi_threshold(
+        dmi_kind="dry",
+        dmi_effective=6.0,
+    )
+
+    lact_stats = ManureExcretionCalculator._dmi_below_min_stats["lact"]
+    dry_stats = ManureExcretionCalculator._dmi_below_min_stats["dry"]
+
+    assert lact_stats["n_total"] == 2
+    assert lact_stats["n_below_min"] == 1
+    assert dry_stats["n_total"] == 1
+    assert dry_stats["n_below_min"] == 1
+
+
+def test_emit_dmi_below_min_summary_emits_only_when_below_min(mocker: MockerFixture) -> None:
+    mocker.patch.object(
+        ManureExcretionCalculator,
+        "_dmi_below_min_stats",
+        {
+            "lact": {"n_total": 10, "n_below_min": 2},
+            "dry": {"n_total": 5, "n_below_min": 0},
+        },
+    )
+
+    mocker.patch.object(AnimalModuleConstants, "MINIMUM_DMI_LACT_FOR_MANURE_VS", 7.1)
+    mocker.patch.object(AnimalModuleConstants, "MINIMUM_DMI_DRY_FOR_MANURE_VS", 6.5)
+
+    add_warning = mocker.patch.object(OutputManager, "add_warning")
+
+    ManureExcretionCalculator.emit_dmi_below_min_summary({"class": "test", "function": "emit"})
+
+    add_warning.assert_called_once()
+    args, _kwargs = add_warning.call_args
+    assert args[0] == "DMI minimum summary (manure excretion)"
+    assert "2/10" in args[1]
+    assert "7.100" in args[1]

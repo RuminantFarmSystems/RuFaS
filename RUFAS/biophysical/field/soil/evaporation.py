@@ -1,7 +1,7 @@
 from math import exp
-from typing import Optional
 
 from RUFAS.biophysical.field.soil.soil_data import SoilData
+from RUFAS.output_manager import OutputManager
 
 
 class Evaporation:
@@ -11,11 +11,8 @@ class Evaporation:
 
     Parameters
     ----------
-    soil_data : SoilData, optional
-        An instance of SoilData for tracking the evaporation and transpiration from the soil profile. If not provided, a
-        new instance will be created with the specified field size.
-    field_size : float, optional
-        The size of the field (ha).
+    soil_data : SoilData
+        An instance of SoilData for tracking the evaporation and transpiration from the soil profile.
 
     Attributes
     ----------
@@ -24,8 +21,8 @@ class Evaporation:
 
     """
 
-    def __init__(self, soil_data: Optional[SoilData], field_size: Optional[float] = None):
-        self.data = soil_data or SoilData(field_size=field_size)
+    def __init__(self, soil_data: SoilData):
+        self.data = soil_data
 
     def evaporate(self, maximum_soil_water_evaporation: float) -> None:
         """
@@ -126,12 +123,16 @@ class Evaporation:
         float
             Evaporative demand for given layer of soil (mm).
 
+        Raises
+        ------
+        ValueError
+            If invalid bottom or top layer depths are found.
+
         References
         ----------
         SWAT Theoretical documentation 2:2.3.16, 17
 
         """
-        # Check layer integrity
         if (
             top_depth is None
             or top_depth < 0
@@ -139,6 +140,14 @@ class Evaporation:
             or bottom_depth < 0
             or (bottom_depth <= top_depth)
         ):
+            OutputManager().add_error(
+                "Invalid layer depths",
+                "Missing or illegal values for top or bottom depths",
+                info_map={
+                    "class": Evaporation.__name__,
+                    "function": Evaporation._determine_layer_evaporative_demand.__name__,
+                },
+            )
             raise ValueError("Missing or illegal values for top or bottom depths")
 
         # Calculate evaporative demand at top of layer
@@ -178,23 +187,21 @@ class Evaporation:
         References
         ----------
         SWAT Theoretical documentation 2:2.3.18, 19
+
         """
-        # calculate adjusted evaporative demand
         if soil_water_content < field_water_content:
-            # 2:2.3.18
             quotient = (2.5 * (soil_water_content - field_water_content)) / (
                 field_water_content - wilting_water_content
             )
             evaporative_demand_reduced = evaporative_demand * exp(quotient)
         else:
-            # 2:2.3.19
             evaporative_demand_reduced = evaporative_demand
 
         return evaporative_demand_reduced
 
     @staticmethod
     def _determine_amount_water_removed(
-        reduced_evaporative_demand,
+        reduced_evaporative_demand: float,
         soil_water_content: float,
         wilting_water_content: float,
     ) -> float:

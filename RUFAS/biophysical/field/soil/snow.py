@@ -1,8 +1,8 @@
 import math
-from typing import Optional
 
 from RUFAS.current_day_conditions import CurrentDayConditions
 from RUFAS.biophysical.field.soil.soil_data import SoilData
+from RUFAS.output_manager import OutputManager
 
 
 class Snow:
@@ -12,12 +12,15 @@ class Snow:
     This class provides methods for calculating snow pack temperature, snow melting, and
     updating snow-related data based on the Soil and Water Assessment Tool (SWAT) documentation.
 
+    Parameters
+    ----------
+    soil_data : SoilData
+        The object that tracks all soil variables throughout the simulation.
+
     Attributes
     ----------
-    soil_data : Optional[SoilData]
+    soil_data : SoilData
         The object that tracks all soil variables throughout the simulation.
-    field_size : Optional[float]
-        The field size (ha).
 
     Methods
     -------
@@ -37,9 +40,9 @@ class Snow:
         Update snow-related data including snow content and temperatures.
     """
 
-    def __init__(self, soil_data: Optional[SoilData] = None, field_size: Optional[float] = None):
+    def __init__(self, soil_data: SoilData):
         """object that tracks all soil variable throughout the simulation"""
-        self.soil_data = soil_data or SoilData(field_size=field_size)
+        self.soil_data = soil_data
 
     @staticmethod
     def _calc_snow_temp(soil_data: SoilData, current_day_conditions: CurrentDayConditions) -> float:
@@ -58,11 +61,24 @@ class Snow:
         float
             The calculated snow pack temperature for the current day (Celsius).
 
+        Raises
+        ------
+        ValueError
+            If the previous day's snow temperature is not set.
+
         References
         ----------
         Equation 1:2.5.1 in SWAT 2009 Theoretical Documentation.
 
         """
+        if soil_data.previous_day_snow_temperature is None:
+            OutputManager().add_error(
+                "Missing previous day snow temperature",
+                "The previous day's snow temperature is not set, so the snow pack temperature cannot be calculated. "
+                "It is set by update_snow when there is snow on the field.",
+                info_map={"class": Snow.__name__, "function": Snow._calc_snow_temp.__name__},
+            )
+            raise ValueError("previous_day_snow_temperature must be set to calculate the snow pack temperature")
         return (soil_data.previous_day_snow_temperature * (1 - soil_data.snow_lag_factor)) + (
             current_day_conditions.mean_air_temperature * soil_data.snow_lag_factor
         )
@@ -86,6 +102,11 @@ class Snow:
         float
             The amount of snow melting for the current day.
 
+        Raises
+        ------
+        ValueError
+            If the current day's snow temperature is not set.
+
         References
         ----------
         Equation 1:2.5.2 in SWAT 2009 Theoretical Documentation.
@@ -95,6 +116,14 @@ class Snow:
         melt_factor = Snow._melt_factor(soil_data=soil_data, day=day)
         snow_coverage_fraction = soil_data.snow_coverage_fraction
         snow_temperature = soil_data.current_day_snow_temperature
+        if snow_temperature is None:
+            OutputManager().add_error(
+                "Missing current day snow temperature",
+                "The current day's snow temperature is not set, so the snow melt cannot be calculated. It is set by "
+                "update_snow when there is snow on the field.",
+                info_map={"class": Snow.__name__, "function": Snow._melt_snow.__name__},
+            )
+            raise ValueError("current_day_snow_temperature must be set to calculate the snow melt")
         max_air_temperature = current_day_conditions.max_air_temperature
         snow_melt_base_temperature = soil_data.snow_melt_base_temperature
 
@@ -141,16 +170,6 @@ class Snow:
         temperatures, and snow melting, based on the provided current day weather data
         and day of the simulation.
 
-        Notes
-        -----
-        - If the current snow content is negative, a ValueError is raised.
-        - If the snow content is 0.0, 'previous_day_snow_temperature' and 'current_day_snow_temperature' are set to None
-          and 'snow_content' and 'snow_melt_amount' is set to 0.0.
-        - Before calculating the current day snow temperature, 'previous_day_snow_temperature' is set to the value of
-          'current_day_snow_temperature' from the last iteration. If 'current_day_snow_temperature' is None,
-          'previous_day_snow_temperature' is set to the average air temperature of the current day.
-
-
         Parameters
         ----------
         current_day_conditions : CurrentDayConditions
@@ -167,8 +186,22 @@ class Snow:
         ValueError
             If the snow_content is < 0.0.
 
+        Notes
+        -----
+        - If the current snow content is negative, a ValueError is raised.
+        - If the snow content is 0.0, 'previous_day_snow_temperature' and 'current_day_snow_temperature' are set to None
+          and 'snow_content' and 'snow_melt_amount' is set to 0.0.
+        - Before calculating the current day snow temperature, 'previous_day_snow_temperature' is set to the value of
+          'current_day_snow_temperature' from the last iteration. If 'current_day_snow_temperature' is None,
+          'previous_day_snow_temperature' is set to the average air temperature of the current day.
+
         """
         if self.soil_data.snow_content < 0.0:
+            OutputManager().add_error(
+                "Negative snow content",
+                f"Snow Content should not be a negative number and got {self.soil_data.snow_content}.",
+                info_map={"class": self.__class__.__name__, "function": self.update_snow.__name__},
+            )
             raise ValueError("Snow Content should not be a negative number.")
 
         self.soil_data.snow_content += current_day_conditions.snowfall

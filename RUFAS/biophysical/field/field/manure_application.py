@@ -1,8 +1,7 @@
-from typing import Dict, Optional
-
 from RUFAS.general_constants import GeneralConstants
 from RUFAS.biophysical.field.field.fertilizer_application import FertilizerApplication
 from RUFAS.biophysical.field.soil.soil_data import SoilData
+from RUFAS.output_manager import OutputManager
 
 FRESH_FRACTION_OF_ORGANIC_NITROGEN = 0.9286
 """This fraction was used in the evaluation of RuFaS Soil Nitrogen cycling, and was validated empirically."""
@@ -18,12 +17,8 @@ class ManureApplication:
 
     Parameters
     ----------
-    soil_data : SoilData, optional
-        The SoilData object used by this module to track manure phosphorus activity, creates new one if one is not
-        provided.
-    field_size : float, optional
-        Used to initialize a SoilData object for this module to work with, if a pre-configured SoilData object is
-        not provided (ha).
+    soil_data : SoilData
+        The SoilData object used by this module to track manure phosphorus activity.
 
     Attributes
     ----------
@@ -48,8 +43,8 @@ class ManureApplication:
         be tracked.
     """
 
-    def __init__(self, soil_data: Optional[SoilData] = None, field_size: Optional[float] = None) -> None:
-        self.data = soil_data or SoilData(field_size=field_size)
+    def __init__(self, soil_data: SoilData) -> None:
+        self.data = soil_data
 
     def apply_grazing_manure(
         self,
@@ -130,6 +125,9 @@ class ManureApplication:
         organic_nitrogen_fraction: float,
         water_extractable_inorganic_phosphorus_fraction: float | None = None,
         source_animal: str | None = None,
+        carbon_mass: float = 0.0,
+        lignin_mass: float = 0.0,
+        total_nitrogen_mass: float = 0.0,
     ) -> None:
         """This method takes a new application of machine-applied manure phosphorus and adds it to the existing pool to
             be tracked.
@@ -156,11 +154,17 @@ class ManureApplication:
             Fraction of inorganic nitrogen that is ammonium (unitless).
         organic_nitrogen_fraction : float
             Fraction of dry manure mass that is organic nitrogen (unitless).
-        water_extractable_inorganic_phosphorus_fraction : float, default=None
+        water_extractable_inorganic_phosphorus_fraction : float, optional
             Fraction of total phosphorus in this application of manure that is water extractable inorganic phosphorus,
             in the range [0.0, 1.0] (unitless).
-        source_animal : str, default=None
+        source_animal : str, optional
             Type of animal that produced this manure (options are "CATTLE", "SWINE", or "POULTRY") (unitless).
+        carbon_mass : float, default 0.0
+            Mass of organic carbon in this application of manure (kg).
+        lignin_mass : float, default 0.0
+            Mass of lignin in this application of manure (kg).
+        total_nitrogen_mass : float, default 0.0
+            Total mass of nitrogen in this application of manure (kg).
 
         Raises
         ------
@@ -173,11 +177,22 @@ class ManureApplication:
         SurPhos theoretical documentation states that "the model assumes slurry liquid immediately infiltrates into soil
         and adds 60% of all manure P to corresponding soil P pools".
 
+        The manure organic carbon is added to the manure carbon residue pools of the soil layers, distributed the
+        same way as manure nitrogen. The lignin and total nitrogen of the application are accumulated so the manure
+        carbon residue can be partitioned between the metabolic and structural litter pools by its lignin to
+        nitrogen ratio.
+
         """
         if water_extractable_inorganic_phosphorus_fraction is not None:
             if not 0.0 <= water_extractable_inorganic_phosphorus_fraction <= 0.95:
+                OutputManager().add_error(
+                    "Invalid water extractable inorganic phos fraction",
+                    "Water extractable inorganic phosphorus fraction must be in the range [0.0, 0.95], "
+                    f"received '{water_extractable_inorganic_phosphorus_fraction}'.",
+                    info_map={"class": self.__class__.__name__, "function": self.apply_machine_manure.__name__},
+                )
                 raise ValueError(
-                    f"Water extractable inorganic phosphorus fraction must be in the range [0.0, 0.95], "
+                    "Water extractable inorganic phosphorus fraction must be in the range [0.0, 0.95], "
                     f"received '{water_extractable_inorganic_phosphorus_fraction}'."
                 )
         else:
@@ -263,10 +278,15 @@ class ManureApplication:
         self.data.machine_manure.manure_moisture_factor = new_vals.get("new_moisture_factor", 0.0)
         self.data.machine_manure.manure_field_coverage = new_vals.get("new_field_coverage", 0.0)
 
+        self._track_manure_residue_composition(carbon_mass, lignin_mass, total_nitrogen_mass, field_size)
+        surface_carbon_mass = carbon_mass * surface_remainder_fraction
+
         if is_liquid_manure:
             top_layer_mass = surface_retention * surface_dry_matter_mass
+            top_layer_carbon_mass = surface_retention * surface_carbon_mass
         else:
             top_layer_mass = surface_dry_matter_mass
+            top_layer_carbon_mass = surface_carbon_mass
 
         self._add_nitrogen_to_soil_layer(
             0,
@@ -276,6 +296,7 @@ class ManureApplication:
             organic_nitrogen_fraction,
             field_size,
         )
+        self._add_manure_carbon_to_soil_layer(0, top_layer_carbon_mass, field_size)
 
         if is_liquid_manure:
             second_layer_mass = SOIL_INFILTRATION * surface_dry_matter_mass
@@ -287,6 +308,7 @@ class ManureApplication:
                 organic_nitrogen_fraction,
                 field_size,
             )
+            self._add_manure_carbon_to_soil_layer(1, SOIL_INFILTRATION * surface_carbon_mass, field_size)
 
         self.data.machine_manure.manure_applied_mass = dry_matter_mass
 
@@ -308,6 +330,7 @@ class ManureApplication:
             application_depth,
             subsurface_fraction,
             field_size,
+            carbon_mass,
         )
 
     def _add_nitrogen_to_soil_layer(
@@ -365,6 +388,61 @@ class ManureApplication:
         self.data.soil_layers[layer_index].stable_organic_nitrogen_content += stable_organic_nitrogen_added
         self.data.soil_layers[layer_index].fresh_organic_nitrogen_content += fresh_organic_nitrogen_added
 
+    def _add_manure_carbon_to_soil_layer(self, layer_index: int, carbon_mass: float, field_size: float) -> None:
+        """
+        Adds manure organic carbon to the manure carbon residue pool of a soil layer.
+
+        Parameters
+        ----------
+        layer_index : int
+            Index of the soil layer to be added to (unitless).
+        carbon_mass : float
+            Mass of manure organic carbon added to the layer (kg).
+        field_size : float
+            Size of the field (ha).
+
+        Notes
+        -----
+        The manure carbon residue pool is analogous to the plant residue pool: carbon accumulates here at each
+        manure application and is transferred to the metabolic and structural litter pools by the daily carbon
+        cycling routine (``ResiduePartition.partition_manure_residue``).
+
+        """
+        self.data.soil_layers[layer_index].manure_carbon_residue += carbon_mass / field_size
+
+    def _track_manure_residue_composition(
+        self, carbon_mass: float, lignin_mass: float, total_nitrogen_mass: float, field_size: float
+    ) -> None:
+        """
+        Accumulates the lignin and nitrogen of a manure application for manure carbon residue partitioning.
+
+        Parameters
+        ----------
+        carbon_mass : float
+            Mass of organic carbon in the manure application (kg).
+        lignin_mass : float
+            Mass of lignin in the manure application (kg).
+        total_nitrogen_mass : float
+            Total mass of nitrogen in the manure application (kg).
+        field_size : float
+            Size of the field (ha).
+
+        Notes
+        -----
+        The lignin and nitrogen accumulate until the daily carbon cycling routine partitions the manure carbon
+        residue pools, at which point they define the lignin to nitrogen ratio of the partitioned residue and
+        are reset. The annual total of applied manure carbon is also tracked here for reporting.
+
+        Applications without carbon (e.g. supplemental manure, which carries no carbon estimate) are skipped so
+        their nitrogen does not influence the lignin to nitrogen ratio of the manure carbon that is partitioned.
+
+        """
+        if carbon_mass <= 0.0:
+            return
+        self.data.manure_residue_lignin += lignin_mass / field_size
+        self.data.manure_residue_nitrogen += total_nitrogen_mass / field_size
+        self.data.annual_manure_carbon_applied_total += carbon_mass / field_size
+
     def _apply_subsurface_manure(
         self,
         total_phosphorus_mass: float,
@@ -379,6 +457,7 @@ class ManureApplication:
         application_depth: float,
         subsurface_fraction: float,
         field_size: float,
+        carbon_mass: float = 0.0,
     ) -> None:
         """
         Applies subsurface nutrients to the soil profile.
@@ -413,6 +492,9 @@ class ManureApplication:
             Fraction of total manure application that is applied below the soil surface (unitless).
         field_size : float
             Size of the field (ha).
+        carbon_mass : float, default 0.0
+            Mass of organic carbon in the total manure application (kg). The subsurface portion is distributed
+            among the manure carbon residue pools of the soil layers by the same depth factors as nitrogen.
 
         Notes
         -----
@@ -421,8 +503,9 @@ class ManureApplication:
         practice will be changed when issue #444 is addressed.
 
         """
+        top_depths = self.data.get_vectorized_layer_attribute("top_depth")
         bottom_depths = self.data.get_vectorized_layer_attribute("bottom_depth")
-        depth_factors = FertilizerApplication.generate_depth_factors(application_depth, bottom_depths)
+        depth_factors = FertilizerApplication.generate_depth_factors(application_depth, top_depths, bottom_depths)
         water_extractable_inorganic_phosphorus = total_phosphorus_mass * water_extractable_inorganic_phosphorus_fraction
         water_extractable_organic_phosphorus = (
             total_phosphorus_mass * water_extractable_organic_phosphorus_fraction * 0.95
@@ -448,6 +531,7 @@ class ManureApplication:
                 organic_nitrogen_fraction,
                 field_size,
             )
+            self._add_manure_carbon_to_soil_layer(index, carbon_mass * subsurface_fraction * depth_factor, field_size)
 
     # --- Static Methods ---
     @staticmethod
@@ -457,14 +541,14 @@ class ManureApplication:
         Parameters
         ----------
         field_size : float
-            Size of the field (ha)
+            Size of the field (ha).
         total_manure_applied : float
-            Total mass of the manure application (kg)
+            Total mass of the manure application (kg).
 
         Returns
         -------
         float
-            The fraction of the field covered by manure (unitless)
+            The fraction of the field covered by manure (unitless).
 
         Notes
         -----
@@ -493,17 +577,17 @@ class ManureApplication:
         Parameters
         ----------
         dry_matter_fraction : float
-            Fraction of this manure application that is dry matter, in the range (0.0, 1.0] (unitless)
+            Fraction of this manure application that is dry matter, in the range (0.0, 1.0] (unitless).
 
         Returns
         -------
         float
-            The moisture factor of this application of manure (unitless)
+            The moisture factor of this application of manure (unitless).
 
         Raises
         ------
         ValueError
-            If the dry matter content is not inside the range (0.0, 1.0]
+            If the dry matter content is not inside the range (0.0, 1.0].
 
         Notes
         -----
@@ -514,6 +598,14 @@ class ManureApplication:
 
         """
         if not 0.0 < dry_matter_fraction <= 1.0:
+            OutputManager().add_error(
+                "Invalid dry matter content",
+                f"Dry matter content must be in the range (0.0, 1.0], received: '{dry_matter_fraction}'.",
+                info_map={
+                    "class": ManureApplication.__name__,
+                    "function": ManureApplication._determine_moisture_factor.__name__,
+                },
+            )
             raise ValueError(f"Dry matter content must be in the range (0.0, 1.0], received: '{dry_matter_fraction}'.")
         return min(0.9, (1 - dry_matter_fraction))
 
@@ -525,32 +617,28 @@ class ManureApplication:
         application_dry_mass: float,
         application_dry_fraction: float,
         application_field_coverage: float,
-    ) -> Dict:
+    ) -> dict[str, float]:
         """Recalculates the manure pool attributes that use a weighted average to find their new values.
 
         Parameters
         ----------
         old_total_dry_mass : float
-            Dry weight equivalent of the manure that was already on the field (kg)
+            Dry weight equivalent of the manure that was already on the field (kg).
         old_moisture_factor : float
-            Moisture factor of the manure that was already on the field, between [0, 0.9] (unitless)
+            Moisture factor of the manure that was already on the field, between [0, 0.9] (unitless).
         old_field_coverage : float
-            The fraction of the area of the field that was already covered by old manure, between [0, 1] (unitless)
+            The fraction of the area of the field that was already covered by old manure, between [0, 1] (unitless).
         application_dry_mass : float
-            Dry weight equivalent of manure application (kg)
+            Dry weight equivalent of manure application (kg).
         application_dry_fraction : float
-            Fraction of this manure application that is dry matter, in the range (0.0, 1.0] (unitless)
+            Fraction of this manure application that is dry matter, in the range (0.0, 1.0] (unitless).
         application_field_coverage : float
-            Fraction of the field covered by the manure application (unitless)
+            Fraction of the field covered by the manure application (unitless).
 
         Returns
         -------
-        new_dry_matter_mass : float
-            The new dry weight equivalent of manure on the field (kg)
-        new_moisture_factor : float
-            The new moisture factor of the manure on the field, in the range [0, 0.9] (unitless)
-        new_field_coverage : float
-            The new fraction of field area that is covered by manure, in the range [0, 1] (unitless)
+        dict[str, float]
+            The mapping of manure attributes to their values.
 
         Notes
         -----
@@ -591,12 +679,12 @@ class ManureApplication:
         Parameters
         ----------
         animal_type : str
-            Type of animal that produced the manure (can be either "CATTLE", "SWINE", or "POULTRY")
+            Type of animal that produced the manure (can be either "CATTLE", "SWINE", or "POULTRY").
 
         Returns
         -------
         float
-            Fraction of manure that is water-extractable inorganic phosphorus (unitless)
+            Fraction of manure that is water-extractable inorganic phosphorus (unitless).
 
         Raises
         ------
@@ -605,7 +693,7 @@ class ManureApplication:
 
         Notes
         -----
-        These are reasonable defaults provided Pete Vadas.
+        These are reasonable defaults provided by Pete Vadas.
 
         """
         if animal_type == "CATTLE":
@@ -615,4 +703,13 @@ class ManureApplication:
         elif animal_type == "POULTRY":
             return 0.20
         else:
+            fun_name = ManureApplication._determine_water_extractable_inorganic_phosphorus_fraction_by_animal.__name__
+            OutputManager().add_error(
+                "Invalid animal type",
+                f'Expected "CATTLE", "SWINE", or "POULTRY", received \'{animal_type}\'.',
+                info_map={
+                    "class": ManureApplication.__name__,
+                    "function": fun_name,
+                },
+            )
             raise ValueError(f'Expected "CATTLE", "SWINE", or "POULTRY", received \'{animal_type}\'.')

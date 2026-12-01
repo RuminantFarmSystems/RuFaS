@@ -1,5 +1,3 @@
-from typing import Optional
-
 from RUFAS.biophysical.field.soil.soil_data import SoilData
 
 
@@ -9,12 +7,8 @@ class Manure:
 
     Parameters
     ----------
-    soil_data : SoilData, optional
-        The SoilData object used by this module to track manure phosphorus activity, creates new one if one is not
-        provided.
-    field_size : float, optional
-        Used to initialize a SoilData object for this module to work with, if a pre-configured SoilData object is
-        not provided (ha).
+    soil_data : SoilData
+        The SoilData object used by this module to track manure phosphorus activity.
     Attributes
     ----------
     data : SoilData
@@ -23,8 +17,8 @@ class Manure:
 
     """
 
-    def __init__(self, soil_data: Optional[SoilData], field_size: Optional[float] = None):
-        self.data = soil_data or SoilData(field_size=field_size)
+    def __init__(self, soil_data: SoilData):
+        self.data = soil_data
 
     def daily_manure_update(
         self,
@@ -45,7 +39,7 @@ class Manure:
         field_size : float
             The size of the field (ha).
         mean_air_temperature : float
-            Mean air temperature on the current day (degrees C).
+            Mean air temperature on the current day (Celsius).
 
         Notes
         -----

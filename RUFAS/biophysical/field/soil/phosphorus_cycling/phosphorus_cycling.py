@@ -1,5 +1,3 @@
-from typing import Optional
-
 from RUFAS.biophysical.field.soil.phosphorus_cycling.fertilizer import Fertilizer
 from RUFAS.biophysical.field.soil.phosphorus_cycling.manure import Manure
 from RUFAS.biophysical.field.soil.phosphorus_cycling.phosphorus_mineralization import PhosphorusMineralization
@@ -14,11 +12,8 @@ class PhosphorusCycling:
 
     Parameters
     ----------
-    soil_data : SoilData, optional
-        An instance of SoilData to be used for tracking phosphorus cycling. If not provided, a new instance
-        will be created with the given field size.
-    field_size : float, optional
-        The size of the field (ha).
+    soil_data : SoilData
+        An instance of SoilData to be used for tracking phosphorus cycling.
 
     Attributes
     ----------
@@ -35,8 +30,8 @@ class PhosphorusCycling:
 
     """
 
-    def __init__(self, soil_data: Optional[SoilData] = None, field_size: Optional[float] = None):
-        self.data = soil_data or SoilData(field_size=field_size)
+    def __init__(self, soil_data: SoilData):
+        self.data = soil_data
 
         self.manure = Manure(self.data)
         self.fertilizer = Fertilizer(self.data)
