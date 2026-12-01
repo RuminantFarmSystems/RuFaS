@@ -99,7 +99,7 @@ def test_dict_to_file_json_origin(file_manager: FileManager, tmp_path: Path, moc
     assert json.loads(path.read_text())["report"]["detailed_values"] == ["[Cow.update]: 3 (kg)"]
 
 
-@pytest.mark.parametrize("method, data", [("dict_to_file_json", {}), ("_list_to_file_txt", [])])
+@pytest.mark.parametrize("method, data", [("dict_to_file_json", {}), ("list_to_file_txt", [])])
 @pytest.mark.parametrize("error_type", [PermissionError, OSError])
 def test_write_failure(
     file_manager: FileManager,
@@ -327,7 +327,7 @@ def test_write_disclaimer(file_manager: FileManager) -> None:
 def test_list_to_file_txt(file_manager: FileManager, tmp_path: Path, lines: list[str]) -> None:
     """Test writing text lines and the disclaimer to a file."""
     path = tmp_path / "output.txt"
-    file_manager._list_to_file_txt(lines, path)
+    file_manager.list_to_file_txt(lines, path)
     assert path.read_text() == DISCLAIMER_MESSAGE + "\n" + "".join(lines)
 
 

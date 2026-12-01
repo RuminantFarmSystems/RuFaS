@@ -500,7 +500,7 @@ class FileManager:
             extra={"rufas_log_name": "Save Dict To CSV Success"},
         )
 
-    def _list_to_file_txt(self, data_list: list[str], path: Path) -> None:
+    def list_to_file_txt(self, data_list: list[str], path: Path) -> None:
         """
         Saves a list into a text file
 
