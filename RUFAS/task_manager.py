@@ -221,10 +221,7 @@ class TaskManager:
 
         parsed_single_run_args, parsed_multi_run_args = self._parse_input_tasks()
 
-        is_e2e_execution = any(
-            task["task_type"] in EXCLUSIVE_TASK_TYPES
-            for task in parsed_multi_run_args
-        )
+        is_e2e_execution = any(task["task_type"] in EXCLUSIVE_TASK_TYPES for task in parsed_multi_run_args)
 
         if is_e2e_execution:
             output_directory = self._prepare_e2e_output_directory(output_directory)
@@ -825,13 +822,8 @@ class TaskManager:
         """
         e2e_output_directory = output_directory / E2E_OUTPUT_DIRECTORY_NAME
 
-        if (
-            e2e_output_directory.is_symlink()
-            or e2e_output_directory.resolve().parent != output_directory.resolve()
-        ):
-            raise ValueError(
-                f"Invalid end-to-end testing output directory: {e2e_output_directory}"
-            )
+        if e2e_output_directory.is_symlink() or e2e_output_directory.resolve().parent != output_directory.resolve():
+            raise ValueError(f"Invalid end-to-end testing output directory: {e2e_output_directory}")
 
         e2e_output_directory.mkdir(parents=True, exist_ok=True)
         Utility.empty_dir(e2e_output_directory)
