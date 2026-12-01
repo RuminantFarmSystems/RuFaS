@@ -3316,8 +3316,8 @@ active C (kg ha$^{-1}$)
 * BG<sub>struct</sub>:C<sub>active act</sub> = below ground structural C decomposed to active C after accounting for CO$_2$
 loss (kg ha$^{-1}$)
         
-::: {#eq-sc-car-38}
-[[**SC.CAR.38**]]{.aside .content-visible when-format="html"}        
+::: {#eq-sc-car-39}
+[[**SC.CAR.39**]]{.aside .content-visible when-format="html"}        
 $$
 \begin{aligned}
 & \text{BG}_\text{struct}:\text{C}_\text{slow loss} = \text{BG}_\text{struct}:\text{C}_\text{slow} \times \text{frac\_CO2}_\text{struct\_to\_slow} \\[8pt]
