@@ -4,7 +4,7 @@ import sys
 from copy import deepcopy
 from math import inf
 from pathlib import Path
-from typing import Any, Counter, Sequence, Union
+from typing import Any, Callable, Counter, Sequence, Union
 
 import psutil
 
@@ -27,6 +27,10 @@ class PoolManager:
     ----------
     file_manager : FileManager
         The ``FileManager`` used to create the directory for saved pool chunks and to save and load pools.
+    time_getter : Callable[[], RufasTime | None]
+        Returns the current ``RufasTime`` object of the ``OutputManager``.
+    exclude_info_maps_getter : Callable[[], bool]
+        Returns the current ``exclude_info_maps`` flag of the ``OutputManager``.
 
     Attributes
     ----------
@@ -59,17 +63,23 @@ class PoolManager:
     file_manager : FileManager
         The ``FileManager`` used to create the directory for saved pool chunks and to save and load pools.
     time : RufasTime | None
-        A ``RufasTime`` object used to track the simulation time. Set by ``OutputManager``.
+        A ``RufasTime`` object used to track the simulation time. Read from ``OutputManager`` through
+        ``time_getter``.
     exclude_info_maps : bool
-        Set to ``True`` to exclude ``info_maps`` when adding variables to the ``variables_pool``. Set by
-        ``OutputManager``.
+        ``True`` to exclude ``info_maps`` when adding variables to the ``variables_pool``. Read from
+        ``OutputManager`` through ``exclude_info_maps_getter``.
     """
 
     _VARIABLE_DUMP_KEYS_TO_IGNORE = frozenset(
         ["units", "timestep", "info_maps", "prefix", "suffix", "data_origin", "number_animals_in_pen", "simulation_day"]
     )
 
-    def __init__(self, file_manager: FileManager) -> None:
+    def __init__(
+        self,
+        file_manager: FileManager,
+        time_getter: Callable[[], RufasTime | None],
+        exclude_info_maps_getter: Callable[[], bool],
+    ) -> None:
         self.variables_pool: dict[str, POOL_ELEMENT_TYPE] = {}
         self.chunkification: bool = False
         self.saved_pool_chunks_num: int = 0
@@ -82,9 +92,18 @@ class PoolManager:
         self.maximum_pool_size: float = inf
         self._variables_usage_counter: Counter[str] = collections.Counter()
         self.file_manager = file_manager
-        self.time: RufasTime | None = None
-        self.exclude_info_maps: bool = False
-        self._logger = get_logger(self.__class__.__name__)
+        self._time_getter = time_getter
+        self._exclude_info_maps_getter = exclude_info_maps_getter
+
+    @property
+    def time(self) -> RufasTime | None:
+        """Returns the current ``RufasTime`` object."""
+        return self._time_getter()
+
+    @property
+    def exclude_info_maps(self) -> bool:
+        """Returns the current ``exclude_info_maps`` flag."""
+        return self._exclude_info_maps_getter()
 
     def setup_pool_overflow_control(
         self,
@@ -237,7 +256,6 @@ class PoolManager:
 
         day_to_use = simulation_day if simulation_day is not None else time_day
 
-        # Don't overwrite a valid simulation_day with None
         if day_to_use is None and map_has_valid_day:
             return info_map_copy
 
@@ -410,7 +428,7 @@ class PoolManager:
         self.file_manager.dict_to_file_json(
             data_dict=self.variables_pool, path=saved_pool_file_path, minify_output_file=True
         )
-        self._logger.info(
+        logger.info(
             f"Saved the current variable pool to {saved_pool_file_path}",
             extra={
                 "rufas_log_name": "save_current_variable_pool",

@@ -26,7 +26,7 @@ def mock_file_manager(mocker: MockerFixture) -> MagicMock:
 
 @pytest.fixture
 def pool_manager(mock_file_manager: MagicMock) -> PoolManager:
-    return PoolManager(mock_file_manager)
+    return PoolManager(mock_file_manager, time_getter=lambda: None, exclude_info_maps_getter=lambda: False)
 
 
 def assert_logged_once(mock_log_function: MagicMock, expected_name: str, expected_message: str) -> None:
@@ -39,7 +39,7 @@ def assert_logged_once(mock_log_function: MagicMock, expected_name: str, expecte
 
 def test_pool_manager_init(mock_file_manager: MagicMock) -> None:
     """Unit test for the __init__ method of PoolManager."""
-    pool_manager = PoolManager(mock_file_manager)
+    pool_manager = PoolManager(mock_file_manager, time_getter=lambda: None, exclude_info_maps_getter=lambda: False)
 
     assert pool_manager.variables_pool == {}
     assert pool_manager.chunkification is False
@@ -55,7 +55,33 @@ def test_pool_manager_init(mock_file_manager: MagicMock) -> None:
     assert pool_manager.file_manager is mock_file_manager
     assert pool_manager.time is None
     assert pool_manager.exclude_info_maps is False
-    assert pool_manager._logger.name == "RUFAS.PoolManager"
+
+
+def test_time_getter(mock_file_manager: MagicMock, mocker: MockerFixture) -> None:
+    """Test that the time reflects changes to its source."""
+    getter = mocker.Mock(return_value=None)
+    pool_manager = PoolManager(mock_file_manager, time_getter=getter, exclude_info_maps_getter=lambda: False)
+
+    assert pool_manager.time is None
+
+    mock_time = mocker.MagicMock(spec=RufasTime)
+    getter.return_value = mock_time
+
+    assert pool_manager.time is mock_time
+    assert getter.call_count == 2
+
+
+def test_exclude_info_maps_getter(mock_file_manager: MagicMock, mocker: MockerFixture) -> None:
+    """Test that the exclude_info_maps flag reflects changes to its source."""
+    getter = mocker.Mock(return_value=False)
+    pool_manager = PoolManager(mock_file_manager, time_getter=lambda: None, exclude_info_maps_getter=getter)
+
+    assert pool_manager.exclude_info_maps is False
+
+    getter.return_value = True
+
+    assert pool_manager.exclude_info_maps is True
+    assert getter.call_count == 2
 
 
 @pytest.mark.parametrize(
@@ -154,7 +180,7 @@ def test_add_to_pool(
     }
     key = "dummy_key"
     pool: dict[str, POOL_ELEMENT_TYPE] = {}
-    pool_manager.exclude_info_maps = exclude_info_maps
+    pool_manager._exclude_info_maps_getter = lambda: exclude_info_maps
 
     pool_manager._add_to_pool(pool, key, dummy_value, info_map, first_map_only)
 
@@ -289,7 +315,7 @@ def test_add_simulation_day_to_info_map(
     """Unit test for the _add_simulation_day_to_info_map method of PoolManager."""
     mock_logger = mocker.patch("RUFAS.post_processing.pool_manager.logger")
     if time_day is not None:
-        pool_manager.time = mocker.MagicMock(spec=RufasTime, simulation_day=time_day)
+        pool_manager._time_getter = mocker.Mock(return_value=mocker.MagicMock(spec=RufasTime, simulation_day=time_day))
     info_map: dict[str, Any] = {"class": "test", "function": "test_map_simulation_day"}
     if map_day is not None:
         info_map["simulation_day"] = map_day
@@ -317,7 +343,7 @@ def test_add_simulation_day_to_info_map_time_without_simulation_day(
 ) -> None:
     """A ``time`` object that has no ``simulation_day`` is treated the same as having no ``time``."""
     mock_logger = mocker.patch("RUFAS.post_processing.pool_manager.logger")
-    pool_manager.time = mocker.MagicMock(spec=[])
+    pool_manager._time_getter = mocker.Mock(return_value=mocker.MagicMock(spec=[]))
     info_map = {"class": "test", "function": "test_map_simulation_day"}
 
     actual = pool_manager._add_simulation_day_to_info_map(info_map)
@@ -463,7 +489,7 @@ def test_add_variable_info_map_simulation_day(
     """
     mocker.patch("RUFAS.post_processing.pool_manager.logger")
     if time_day is not None:
-        pool_manager.time = mocker.MagicMock(spec=RufasTime, simulation_day=time_day)
+        pool_manager._time_getter = mocker.Mock(return_value=mocker.MagicMock(spec=RufasTime, simulation_day=time_day))
     info_map: dict[str, Any] = {
         "class": "test",
         "function": "test_map_simulation_day",
@@ -633,7 +659,7 @@ def test_add_variable_bulk_info_map_simulation_day(
     mocker: MockerFixture,
 ) -> None:
     """Test that add_variable_bulk adds the recording day to info maps, overwriting provided days only when asked."""
-    pool_manager.time = mocker.MagicMock(spec=RufasTime, simulation_day=record_day)
+    pool_manager._time_getter = mocker.Mock(return_value=mocker.MagicMock(spec=RufasTime, simulation_day=record_day))
     variables: list[tuple[dict[str, Any], dict[str, Any]]] = []
     for index, (value, day) in enumerate(values_and_days):
         info_map: dict[str, Any] = {
@@ -661,7 +687,7 @@ def test_save_current_variable_pool(
     pool_manager: PoolManager, mock_file_manager: MagicMock, mocker: MockerFixture
 ) -> None:
     """Unit test for the save_current_variable_pool method of PoolManager."""
-    mock_logger = mocker.patch.object(pool_manager, "_logger")
+    mock_logger = mocker.patch("RUFAS.post_processing.pool_manager.logger")
     dummy_variable_pool: dict[str, POOL_ELEMENT_TYPE] = {
         "a": {"values": [1]},
         "b": {"values": ["B"]},
