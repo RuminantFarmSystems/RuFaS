@@ -48,14 +48,14 @@ def reset_animal_config_state() -> Generator[None, None, None]:
 def _make_genetics() -> dict[str, Any]:
     """Builds the ``genetics`` blob that ``AnimalConfig.initialize_animal_config()`` reads."""
     return {
-        "tbv_fat_variance": 25.8,
-        "tbv_protein_variance": 13.4,
+        "tbv_fat_variance": 575.8,
+        "tbv_protein_variance": 281.4,
         "tbv_correlation": 0.59,
-        "permanent_environment_fat_variance": 38.8,
-        "permanent_environment_protein_variance": 20.1,
+        "permanent_environment_fat_variance": 836.6,
+        "permanent_environment_protein_variance": 422.0,
         "permanent_environment_correlation": 0.95,
-        "temporary_environment_fat_variance": 64.5,
-        "temporary_environment_protein_variance": 33.4,
+        "temporary_environment_fat_variance": 1439.4,
+        "temporary_environment_protein_variance": 703.4,
         "temporary_environment_correlation": 0.78,
     }
 
@@ -72,7 +72,7 @@ def _make_base_animal_config(repro_sub_protocol: str, heifer_repro_method: str) 
             "heifer_repro_cull_time": 500,
             "calf_mortality_rate": 0,
             "heifer_mortality_rate": 0,
-            "do_not_breed_time": 185,
+            "do_not_breed_time": 300,
             "cull_milk_production": 30,
             "cow_times_milked_per_day": 3,
             "milk_fat_percent": 4,
@@ -376,7 +376,7 @@ def test_initialize_animal_config_adds_warning_when_third_check_after_or_on_dryo
             "heifer_repro_cull_time": 500,
             "calf_mortality_rate": 0,
             "heifer_mortality_rate": 0,
-            "do_not_breed_time": 185,
+            "do_not_breed_time": 300,
             "cull_milk_production": 30,
             "cow_times_milked_per_day": 3,
             "milk_fat_percent": 4,
