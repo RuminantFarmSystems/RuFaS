@@ -37,11 +37,11 @@ class AnimalModuleConstants:
     DEFAULT_NET_ENERGY_DIET_CONCENTRATION: float = 1.0
     """Default metabolizable energy density of a ration when this value is not known for an animal."""
 
-    DEFAULT_NDF_PERCENTAGE: float = 0.3
-    """Percentage of neutral detergent fiber in a ration when this value is not known for an animal."""
+    DEFAULT_NDF_FRACTION: float = 0.3
+    """Fraction of neutral detergent fiber in a ration when this value is not known for an animal."""
 
-    DEFAULT_TDN_PERCENTAGE: float = 0.7
-    """Percentage of total digestible nutrition in a ration when this value is not known for an animal."""
+    DEFAULT_TDN_FRACTION: float = 0.7
+    """Fraction of total digestible nutrients in a ration when this value is not known for an animal."""
 
     VERTICAL_DIST_TO_MILKING_PARLOR: float = 0.1
     """The default vertical distance from the animal pens to the milking parlor."""
@@ -84,10 +84,6 @@ class AnimalModuleConstants:
 
     DMI_CONSTRAINT_FRACTION: float = 0.30
     """The +/- fraction of DMI estimated allowed for ration formulation."""
-
-    DMI_REQUIREMENT_BOOST: float = 1.1
-    """The fraction of the dry matter intake requirement used as the basis for
-    the inclusion rate bounds in user defined ration formulation method."""
 
     DMI_RETRY_INCREASE_FACTOR: float = 1.1
     """Multiplier applied to the dry matter intake when a lactating-cow ration retry is warranted."""
