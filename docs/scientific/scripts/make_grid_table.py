@@ -1,10 +1,8 @@
 from __future__ import annotations
 
 import argparse
-import math
 import textwrap
 from pathlib import Path
-from typing import Iterable
 
 import pandas as pd
 
