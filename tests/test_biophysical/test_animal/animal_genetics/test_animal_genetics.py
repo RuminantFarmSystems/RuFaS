@@ -427,9 +427,7 @@ def test_calculate_ebv_values(
     genetics.TBV_fat = tbv_fat
     genetics.TBV_protein = tbv_protein
 
-    mock_np_random_normal = mocker.patch.object(
-        numpy.random, "normal", side_effect=[0.1, 0.1]
-    )
+    mock_np_random_normal = mocker.patch.object(numpy.random, "normal", side_effect=[0.1, 0.1])
 
     ebv_fat, ebv_protein = genetics._calculate_ebv_values(
         animal_type=animal_type,
