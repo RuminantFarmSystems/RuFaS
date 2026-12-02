@@ -1,7 +1,6 @@
 import copy
 from unittest.mock import call, MagicMock
 
-from numba import np
 import numpy
 import pytest
 from RUFAS.util import Utility
@@ -261,8 +260,15 @@ def test_calculate_newborn_calf_tbv_values(
 def test_calculate_newborn_calf_tbv_values_uses_farm_specific_tbv_inputs(
     genetics: Genetics, mocker: MockerFixture
 ) -> None:
-    """The newborn calf TBV spread is half of the user-input TBV variances."""
-    AnimalConfig.top_listing_semen["estimated_protein"] = {"2020-01": 18.0}
+    """The newborn calf TBV variances are half of the user-input TBV variances."""
+    mocker.patch.object(
+        AnimalConfig,
+        "top_listing_semen",
+        {
+            "estimated_fat": {"2020-01": 13.0},
+            "estimated_protein": {"2020-01": 18.0},
+        },
+    )
     mocker.patch.object(AnimalConfig, "tbv_fat_variance", 100.0)
     mocker.patch.object(AnimalConfig, "tbv_protein_variance", 25.0)
     mocker.patch.object(AnimalConfig, "tbv_correlation", 0.25)
@@ -270,7 +276,7 @@ def test_calculate_newborn_calf_tbv_values_uses_farm_specific_tbv_inputs(
         Utility, "generate_bivariate_random_numbers", return_value=(10.0, 20.0)
     )
 
-    genetics._calculate_newborn_calf_tbv_values(10.0, 20.0, "2020-01")
+    result = genetics._calculate_newborn_calf_tbv_values(10.0, 20.0, "2020-01")
 
     mock_generate_bivariate_random_numbers.assert_called_once_with(
         11.5,
@@ -279,6 +285,7 @@ def test_calculate_newborn_calf_tbv_values_uses_farm_specific_tbv_inputs(
         pytest.approx(3.5355339059327378),
         0.25,
     )
+    assert result == (10.0, 20.0)
 
 
 def test_calculate_newborn_calf_tbv_values_key_error(genetics: Genetics, mocker: MockerFixture) -> None:
