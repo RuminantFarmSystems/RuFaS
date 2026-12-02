@@ -7,7 +7,6 @@ from RUFAS.biophysical.animal import animal_constants
 from RUFAS.biophysical.animal.data_types.animal_types import AnimalType
 from RUFAS.biophysical.animal.data_types.herd_statistics import HerdStatistics
 
-
 # Explicit expectations: do not derive these from the production class.
 DAILY_SCALAR_DEFAULTS: dict[str, int | float | None] = {
     "calf_num": 0,
@@ -168,9 +167,7 @@ def herd_statistics() -> HerdStatistics:
 
 
 @pytest.mark.parametrize("attribute, expected", DAILY_SCALAR_DEFAULTS.items(), ids=DAILY_SCALAR_DEFAULTS)
-def test_scalar_initialization(
-    herd_statistics: HerdStatistics, attribute: str, expected: int | float | None
-) -> None:
+def test_scalar_initialization(herd_statistics: HerdStatistics, attribute: str, expected: int | float | None) -> None:
     """Check the default value of each daily scalar statistic."""
     assert getattr(herd_statistics, attribute) == expected
 
@@ -193,9 +190,7 @@ def test_mutable_attributes_are_independent(herd_statistics: HerdStatistics, att
 
 
 @pytest.mark.parametrize("attribute, expected", DAILY_SCALAR_DEFAULTS.items(), ids=DAILY_SCALAR_DEFAULTS)
-def test_reset_daily_scalar(
-    herd_statistics: HerdStatistics, attribute: str, expected: int | float | None
-) -> None:
+def test_reset_daily_scalar(herd_statistics: HerdStatistics, attribute: str, expected: int | float | None) -> None:
     """Reset a populated daily statistic to its expected default."""
     setattr(herd_statistics, attribute, 7 if isinstance(expected, int) else 7.5)
     herd_statistics.reset_daily_stats()
@@ -272,8 +267,7 @@ def test_reset_preserves_non_target_statistics(herd_statistics: HerdStatistics, 
             setattr(herd_statistics, attribute, 7)
 
     preserved = {
-        name: deepcopy(getattr(herd_statistics, name))
-        for name in all_attributes - reset_attributes[reset_method]
+        name: deepcopy(getattr(herd_statistics, name)) for name in all_attributes - reset_attributes[reset_method]
     }
     getattr(herd_statistics, reset_method)()
     for attribute, expected in preserved.items():
