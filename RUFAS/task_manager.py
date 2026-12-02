@@ -113,6 +113,10 @@ EXCLUSIVE_TASK_TYPES = [
     TaskType.END_TO_END_TESTING,
     TaskType.UPDATE_E2E_TEST_RESULTS,
 ]
+END_TO_END_TESTING_TASK_TYPES = [
+    TaskType.END_TO_END_TESTING,
+    TaskType.UPDATE_E2E_TEST_RESULTS,
+]
 
 
 class TaskManager:
@@ -221,7 +225,7 @@ class TaskManager:
 
         parsed_single_run_args, parsed_multi_run_args = self._parse_input_tasks()
 
-        is_e2e_execution = any(task["task_type"] in EXCLUSIVE_TASK_TYPES for task in parsed_multi_run_args)
+        is_e2e_execution = any(task["task_type"] in END_TO_END_TESTING_TASK_TYPES for task in parsed_multi_run_args)
 
         if is_e2e_execution:
             output_directory = self._prepare_e2e_output_directory(output_directory)
@@ -1040,10 +1044,10 @@ class TaskManager:
         try:
             task_type: TaskType = args["task_type"]
             is_end_to_end_test = (
-                True if task_type in [TaskType.END_TO_END_TESTING, TaskType.UPDATE_E2E_TEST_RESULTS] else False
+                True if task_type in END_TO_END_TESTING_TASK_TYPES else False
             )
             should_flush_im_pool = (
-                False if task_type in [TaskType.END_TO_END_TESTING, TaskType.UPDATE_E2E_TEST_RESULTS] else True
+                False if task_type in END_TO_END_TESTING_TASK_TYPES else True
             )
             output_manager.run_startup_sequence(
                 verbosity=LogVerbosity(args["log_verbosity"]) if verbosity is None else verbosity,
@@ -1195,7 +1199,7 @@ class TaskManager:
         """Helper function to group together end to end testing runs by simulation type."""
         e2e_groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
         for args in runnable_args:
-            if args["task_type"] in [TaskType.END_TO_END_TESTING, TaskType.UPDATE_E2E_TEST_RESULTS]:
+            if args["task_type"] in END_TO_END_TESTING_TASK_TYPES:
                 e2e_groups[args["e2e_group"]].append(args)
         return e2e_groups
 
