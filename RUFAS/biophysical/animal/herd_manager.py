@@ -2403,9 +2403,6 @@ class HerdManager:
         ]
 
         low_production_cow_count = len(low_production_cows)
-        total_low_production_cow_count = self.herd_statistics.sold_cow_low_production_num
-
-        low_production_cow_count = len(low_production_cows)
         previous_count = self.herd_statistics.sold_cow_low_production_num
         total_low_production_cow_count = previous_count + low_production_cow_count
 
