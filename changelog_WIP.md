@@ -167,3 +167,4 @@ This **WIP Changelog** records development changes in progress and not yet inclu
 - [3400](https://github.com/RuminantFarmSystems/RuFaS/pull/3400) - [minor change] [Animal] [NoInputChange] [OutputChange] Defines a fresh cow as a lactating cow under 50 days in milk so dry cows no longer count toward the herd fresh fraction, the 2.55x fresh-cow removal risk, or `fresh_cow_num`.
 - [3393](https://github.com/RuminantFarmSystems/RuFaS/pull/3393) - [minor change] [Animal] [NoInputChange] [OutputChange] Removed dry matter intake boost method.
 - [3405](https://github.com/RuminantFarmSystems/RuFaS/pull/3405) - [minor change] [Animal] [NoInputChange] [OutputChange] Implements DIM-based cull threshold for cows that are not pregnant.
+- [3321](https://github.com/RuminantFarmSystems/RuFaS/pull/3321) - [minor change] [E2E Testing] [InputChange] [NoOutputChange] Adds a selectable tolerance type and per-variable tolerance overrides to the end-to-end testing comparison.
