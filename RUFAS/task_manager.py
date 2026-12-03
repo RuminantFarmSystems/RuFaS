@@ -842,13 +842,8 @@ class TaskManager:
 
         e2e_output_directory = output_directory / subdirectory
 
-        if (
-            e2e_output_directory.is_symlink()
-            or e2e_output_directory.resolve().parent != output_directory.resolve()
-        ):
-            raise ValueError(
-                f"Invalid end-to-end testing output directory: {e2e_output_directory}"
-            )
+        if e2e_output_directory.is_symlink() or e2e_output_directory.resolve().parent != output_directory.resolve():
+            raise ValueError(f"Invalid end-to-end testing output directory: {e2e_output_directory}")
 
         e2e_output_directory.mkdir(parents=True, exist_ok=True)
         Utility.empty_dir(e2e_output_directory)
@@ -1032,12 +1027,8 @@ class TaskManager:
         }
         try:
             task_type: TaskType = args["task_type"]
-            is_end_to_end_test = (
-                True if task_type in END_TO_END_TESTING_TASK_TYPES else False
-            )
-            should_flush_im_pool = (
-                False if task_type in END_TO_END_TESTING_TASK_TYPES else True
-            )
+            is_end_to_end_test = True if task_type in END_TO_END_TESTING_TASK_TYPES else False
+            should_flush_im_pool = False if task_type in END_TO_END_TESTING_TASK_TYPES else True
             output_manager.run_startup_sequence(
                 verbosity=LogVerbosity(args["log_verbosity"]) if verbosity is None else verbosity,
                 exclude_info_maps=args["exclude_info_maps"],
