@@ -522,7 +522,7 @@ class FileManager:
         )
 
         try:
-            with open(path, "w") as var_names_file:
+            with open(path, "w", encoding="utf-8") as var_names_file:
                 self._write_disclaimer(var_names_file)
                 var_names_file.writelines(data_list)
                 logger.info(
