@@ -1600,7 +1600,7 @@ def test_update_genetic_values_missing_genetics(mock_herd_factory: HerdFactory, 
     mocker.patch.object(Genetics, "calculate_average_tbv", return_value=(10.0, 20.0))
     mock_add_error = mocker.patch.object(OutputManager, "add_error")
 
-    with pytest.raises(ValueError, match="Animal genetics must be set"):
+    with pytest.raises(ValueError, match="Animal 1 has no genetics"):
         mock_herd_factory._update_genetic_values(animals)
 
     mock_add_error.assert_called_once()

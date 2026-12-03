@@ -503,7 +503,7 @@ def test_add_nutrients_without_nutrient_pool(mocker: MockerFixture) -> None:
     del manager.nutrients_by_manure_category[ManureType.SOLID]
     mock_add_error = mocker.patch.object(OutputManager, "add_error")
 
-    with pytest.raises(ValueError, match="No nutrient pool for manure type ManureType.SOLID"):
+    with pytest.raises(ValueError, match="There is no nutrient pool for manure type ManureType.SOLID"):
         manager.add_nutrients(ManureNutrients(manure_type=ManureType.SOLID, nitrogen=10))
 
     mock_add_error.assert_called_once()

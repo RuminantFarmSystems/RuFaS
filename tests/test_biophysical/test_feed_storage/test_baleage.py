@@ -92,7 +92,7 @@ def test_init_invalid_config_value(config_key: str, mock_baleage_config: dict[st
     mock_baleage_config[config_key] = "not a number"
     mock_add_error = mocker.patch.object(OutputManager, "add_error")
 
-    with pytest.raises(TypeError, match=f"'{config_key}' must be a number"):
+    with pytest.raises(TypeError, match=f"needs '{config_key}' to be a number"):
         Baleage(config=mock_baleage_config)
 
     mock_add_error.assert_called_once()

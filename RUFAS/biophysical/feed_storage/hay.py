@@ -50,15 +50,15 @@ class Hay(Storage):
         super().__init__(config)
         bale_size = config["bale_size"]
         if not isinstance(bale_size, (float, int)):
-            raise self._create_invalid_config_value_error("bale_size", bale_size, "a number")
+            raise self._log_invalid_config_value_error("bale_size", bale_size, "a number")
         self.bale_size: float = bale_size
         target_dry_matter = config["target_dry_matter"]
         if not isinstance(target_dry_matter, (float, int)):
-            raise self._create_invalid_config_value_error("target_dry_matter", target_dry_matter, "a number")
+            raise self._log_invalid_config_value_error("target_dry_matter", target_dry_matter, "a number")
         self.target_dry_matter: float = target_dry_matter
         additional_dry_matter_loss_coefficient = config["additional_dry_matter_loss_coefficient"]
         if not isinstance(additional_dry_matter_loss_coefficient, (float, int)):
-            raise self._create_invalid_config_value_error(
+            raise self._log_invalid_config_value_error(
                 "additional_dry_matter_loss_coefficient", additional_dry_matter_loss_coefficient, "a number"
             )
         self.additional_dry_matter_loss_coefficient: float = additional_dry_matter_loss_coefficient

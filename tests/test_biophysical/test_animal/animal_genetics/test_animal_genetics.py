@@ -163,7 +163,7 @@ def test_animal_genetics_init_invalid_newborn_calf(
     mock_calculate_newborn_calf_tbv_values = mocker.patch.object(Genetics, "_calculate_newborn_calf_tbv_values")
     mock_add_error = mocker.patch.object(Genetics.om, "add_error")
 
-    with pytest.raises(ValueError, match="Newborn calf genetics require"):
+    with pytest.raises(ValueError, match="Initializing genetics for a newborn calf needs"):
         Genetics(
             animal_type=animal_type,
             birth_year=2020,

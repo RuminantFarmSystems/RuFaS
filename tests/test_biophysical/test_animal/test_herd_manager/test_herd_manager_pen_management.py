@@ -154,7 +154,7 @@ def test_plan_animal_allocation_incomplete_allocation(herd_manager: HerdManager,
     mocker.patch("RUFAS.biophysical.animal.herd_manager.sum", create=True, return_value=100)
     mock_add_error = mocker.patch.object(herd_manager.om, "add_error")
 
-    with pytest.raises(ValueError, match="Sanity check failed: allocated 100 animals, expected 90"):
+    with pytest.raises(RuntimeError, match="Sanity check failed: allocated 100 animals across 3 pens, expected 90"):
         herd_manager._plan_animal_allocation(90, [50, 30, 20])
 
     mock_add_error.assert_called_once()

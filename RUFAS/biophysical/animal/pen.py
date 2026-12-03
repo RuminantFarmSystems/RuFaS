@@ -802,22 +802,20 @@ class Pen:
                 "function": self._validate_parlor_stream_proportion.__name__,
             }
             if parlor_stream is None:
-                self.om.add_error(
-                    "Missing parlor stream",
+                error_message = (
                     f"Pen {self.id} sends part of its manure to the milking parlor ({general_stream_proportion=}, "
                     f"{parlor_stream_proportion=}) but has no parlor manure stream. The parlor stream and its "
-                    "proportion must both be set, or both be left out.",
-                    info_map,
+                    "proportion must both be set, or both be left out."
                 )
-                raise ValueError("Parlor stream should not be None if parlor stream proportion is not None")
+                self.om.add_error("Missing parlor stream", error_message, info_map)
+                raise ValueError(error_message)
             if parlor_stream_proportion is None:
-                self.om.add_error(
-                    "Missing parlor stream proportion",
+                error_message = (
                     f"Pen {self.id} has a parlor manure stream but no parlor stream proportion. The parlor stream "
-                    "and its proportion must both be set, or both be left out.",
-                    info_map,
+                    "and its proportion must both be set, or both be left out."
                 )
-                raise ValueError("Parlor stream proportion should not be None if parlor stream is not None")
+                self.om.add_error("Missing parlor stream proportion", error_message, info_map)
+                raise ValueError(error_message)
 
     def _calculate_methane_production_potential(self) -> float:
         """

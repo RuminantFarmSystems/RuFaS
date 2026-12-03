@@ -104,21 +104,21 @@ class Storage:
         self.storage_name: str = str(storage_config["name"])
         capacity = storage_config["capacity"]
         if not isinstance(capacity, (float, int)):
-            raise self._create_invalid_config_value_error("capacity", capacity, "a number")
+            raise self._log_invalid_config_value_error("capacity", capacity, "a number")
         self.capacity: float = capacity
         self.stored: list[HarvestedCrop] = []
         field_names = storage_config["field_names"]
         if not isinstance(field_names, list):
-            raise self._create_invalid_config_value_error("field_names", field_names, "a list")
+            raise self._log_invalid_config_value_error("field_names", field_names, "a list")
         self.field_names: list[str] = field_names
         self.crop_name: str = str(storage_config["crop_name"])
         rufas_feed_id = storage_config["rufas_id"]
         if not isinstance(rufas_feed_id, int):
-            raise self._create_invalid_config_value_error("rufas_id", rufas_feed_id, "an integer")
+            raise self._log_invalid_config_value_error("rufas_id", rufas_feed_id, "an integer")
         self.rufas_feed_id: int = rufas_feed_id
         initial_storage_dry_matter = storage_config["initial_storage_dry_matter"]
         if not isinstance(initial_storage_dry_matter, (float, int)):
-            raise self._create_invalid_config_value_error(
+            raise self._log_invalid_config_value_error(
                 "initial_storage_dry_matter", initial_storage_dry_matter, "a number"
             )
         self.initial_storage_dry_matter: float = initial_storage_dry_matter
@@ -132,7 +132,7 @@ class Storage:
         self._prefix = f"Feed.{base_class_name}.{self.__class__.__name__}.{self.storage_name}"
         self.om: OutputManager = OutputManager()
 
-    def _create_invalid_config_value_error(self, key: str, value: object, expected_type: str) -> TypeError:
+    def _log_invalid_config_value_error(self, key: str, value: object, expected_type: str) -> TypeError:
         """
         Reports a storage configuration value of the wrong type to the ``OutputManager``.
 
@@ -151,15 +151,16 @@ class Storage:
             The error for the caller to raise.
 
         """
+        error_message = (
+            f"Feed storage '{self.storage_name}' needs '{key}' to be {expected_type}, received {value!r} of type "
+            f"{type(value).__name__}. Correct this value in the feed storage configurations input."
+        )
         OutputManager().add_error(
             "Invalid feed storage configuration value",
-            f"Feed storage '{self.storage_name}' needs '{key}' to be {expected_type}, received {value!r} of type "
-            f"{type(value).__name__}. Correct this value in the feed storage configurations input.",
+            error_message,
             info_map={"class": self.__class__.__name__, "function": "__init__"},
         )
-        return TypeError(
-            f"Feed storage '{self.storage_name}': '{key}' must be {expected_type}, not {type(value).__name__}."
-        )
+        return TypeError(error_message)
 
     @property
     def stored_mass(self) -> float:

@@ -2568,17 +2568,17 @@ class CrossValidator:
                 comparison_value = [comparison_value]
             return lambda _entry: comparison_value
         if field_to_compare is None:
+            error_message = (
+                "Neither 'value_to_compare' nor 'field_to_compare' has a value in for_each block. Set exactly one "
+                "of them to a non-null value."
+            )
             self._log_cross_validation_error(
                 "Invalid comparison target in for_each block",
-                "Neither 'value_to_compare' nor 'field_to_compare' has a value in for_each block. Set exactly one "
-                "of them to a non-null value.",
+                error_message,
                 self._build_comparand_getter.__name__,
             )
             if eager_termination:
-                raise ValueError(
-                    "Cross-validation error: Neither 'value_to_compare' nor 'field_to_compare' has a value in "
-                    "for_each block."
-                )
+                raise ValueError(f"Cross-validation error: {error_message}")
             return None
         return lambda entry: [entry.get(field_to_compare)]
 

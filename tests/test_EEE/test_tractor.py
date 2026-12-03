@@ -179,7 +179,7 @@ def test_fertilizer_application_invalid_depth_raises(
         application_depth=10.0,
     )
     mock_add_error = mocker.patch.object(OutputManager, "add_error")
-    with pytest.raises(ValueError, match="non-negative for fertilizer application"):
+    with pytest.raises(ValueError, match="A fertilizer application needs an application depth of 0 mm or greater"):
         tractor._determine_fertilizer_application_operation_types(application_depth)
     mock_add_error.assert_called_once()
 
@@ -205,7 +205,7 @@ def test_manure_application_invalid_depth_raises(
         application_depth=10.0,
     )
     mock_add_error = mocker.patch.object(OutputManager, "add_error")
-    with pytest.raises(ValueError, match="non-negative for manure application"):
+    with pytest.raises(ValueError, match="A manure application needs an application depth of 0 mm or greater"):
         tractor._determine_manure_application_operation_types(application_depth)
     mock_add_error.assert_called_once()
 

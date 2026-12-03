@@ -96,7 +96,7 @@ def test_init_invalid_config_value(
     storage_config[config_key] = invalid_value
     mock_add_error = mocker.patch.object(OutputManager, "add_error")
 
-    with pytest.raises(TypeError, match=f"'{config_key}' must be {expected_type}"):
+    with pytest.raises(TypeError, match=f"needs '{config_key}' to be {expected_type}"):
         Storage(storage_config=storage_config)
 
     mock_add_error.assert_called_once()

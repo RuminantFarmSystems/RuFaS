@@ -1082,7 +1082,7 @@ def test_validate_parlor_stream_proportion(
     """Tests the validate_parlor_stream_proportion method."""
     mock_add_error = mocker.patch.object(pen.om, "add_error")
     if value_error_expected:
-        with pytest.raises(ValueError, match="should not be None"):
+        with pytest.raises(ValueError, match="must both be set, or both be left out"):
             pen._validate_parlor_stream_proportion(general_stream_proportion, parlor_stream, parlor_stream_proportion)
         mock_add_error.assert_called_once()
     else:

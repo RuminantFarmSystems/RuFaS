@@ -518,13 +518,16 @@ class HerdFactory:
         )
         for animal in animals:
             if animal.genetics is None:
+                error_message = (
+                    f"Animal {animal.id} has no genetics, so its estimated breeding values and ranking index cannot "
+                    "be updated. Every animal needs genetics when genetics are simulated."
+                )
                 om.add_error(
                     "Missing animal genetics",
-                    f"Animal {animal.id} has no genetics, so its estimated breeding values and ranking index cannot "
-                    "be updated. Every animal needs genetics when genetics are simulated.",
+                    error_message,
                     info_map={"class": self.__class__.__name__, "function": self._update_genetic_values.__name__},
                 )
-                raise ValueError("Animal genetics must be set to update genetic values when genetics are simulated.")
+                raise ValueError(error_message)
             animal.genetics.calculate_ebv_and_ranking_index(
                 animal.animal_type, mean_tbv_fat, mean_tbv_protein, animal.calves
             )

@@ -45,13 +45,16 @@ class ManureNutrientManager:
         current_nutrients = self.nutrients_by_manure_category.get(nutrients.manure_type)
         if current_nutrients is None:
             available_manure_types = [manure_type.value for manure_type in self.nutrients_by_manure_category]
+            error_message = (
+                f"There is no nutrient pool for manure type {nutrients.manure_type}, so the nutrients cannot be "
+                f"added. Set the manure type of the nutrients to one of {available_manure_types}."
+            )
             self.om.add_error(
                 "Unknown manure type",
-                f"There is no nutrient pool for manure type {nutrients.manure_type}, so the nutrients cannot be "
-                f"added. Set the manure type of the nutrients to one of {available_manure_types}.",
+                error_message,
                 info_map={"class": self.__class__.__name__, "function": self.add_nutrients.__name__},
             )
-            raise ValueError(f"No nutrient pool for manure type {nutrients.manure_type}.")
+            raise ValueError(error_message)
 
         updated_categorical_nutrients = ManureNutrients(
             nitrogen=current_nutrients.nitrogen + nutrients.nitrogen,
