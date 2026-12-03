@@ -33,6 +33,20 @@ jobs:
           make clean
           make html
 
+      - name: Set up Quarto
+        uses: quarto-dev/quarto-actions/setup@v2
+
+      - name: Install scientific docs dependencies
+        run: pip install jupyter "tabulate>=0.10.0"
+
+      - name: Render scientific docs
+        run: quarto render docs/scientific
+
+      # The deploy step replaces everything on the gh-pages branch, so the scientific docs are
+      # published together with the Sphinx site, under scientific/.
+      - name: Add scientific docs to the site
+        run: cp -r docs/scientific/_book docs/_build/html/scientific
+
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v3
         with:
