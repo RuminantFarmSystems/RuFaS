@@ -1767,10 +1767,9 @@ class DataValidator:
             )
             return False
 
-        if type(variable_parent) is list:
+        if isinstance(variable_parent, list):
             original_invalid_value = variable_parent[int(element_hierarchy[-1])]
         else:
-            assert type(variable_parent) is dict
             original_invalid_value = variable_parent.get(str(element_hierarchy[-1]))
 
         warning_message = (
@@ -1780,10 +1779,9 @@ class DataValidator:
         self.event_logs.append(
             {"warning": "Validation: invalid data found", "message": warning_message, "info_map": info_map}
         )
-        if type(variable_parent) is list:
+        if isinstance(variable_parent, list):
             variable_parent[int(element_hierarchy[-1])] = variable_properties["default"]
         else:
-            assert type(variable_parent) is dict
             variable_parent[str(element_hierarchy[-1])] = variable_properties["default"]
 
         warning_message = (
@@ -2553,7 +2551,13 @@ class CrossValidator:
         Returns
         -------
         Callable[[dict[str, Any]], list[Any]] or None
-            A callable ``(entry) -> list`` on success, or ``None`` if alias resolution fails.
+            A callable ``(entry) -> list`` on success, or ``None`` if alias resolution fails or neither
+            comparison target is given.
+
+        Raises
+        ------
+        ValueError
+            If ``eager_termination`` is ``True`` and neither comparison target is given.
 
         """
         if value_to_compare_alias is not None:
@@ -2563,7 +2567,19 @@ class CrossValidator:
             if not isinstance(comparison_value, list):
                 comparison_value = [comparison_value]
             return lambda _entry: comparison_value
-        assert field_to_compare is not None
+        if field_to_compare is None:
+            self._log_cross_validation_error(
+                "Invalid comparison target in for_each block",
+                "Neither 'value_to_compare' nor 'field_to_compare' has a value in for_each block. Set exactly one "
+                "of them to a non-null value.",
+                self._build_comparand_getter.__name__,
+            )
+            if eager_termination:
+                raise ValueError(
+                    "Cross-validation error: Neither 'value_to_compare' nor 'field_to_compare' has a value in "
+                    "for_each block."
+                )
+            return None
         return lambda entry: [entry.get(field_to_compare)]
 
     def _evaluate_for_each_block(
