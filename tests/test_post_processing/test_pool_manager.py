@@ -925,9 +925,7 @@ def test_load_variables_pool_from_file(pool_manager: PoolManager, mock_file_mana
 
     pool_manager.load_variables_pool_from_file(Path("path/to/file"))
 
-    mock_file_manager.read_variables_pool_file.assert_called_once_with(
-        Path("path/to/file"), {"class": "PoolManager", "function": "load_variables_pool_from_file"}
-    )
+    mock_file_manager.read_variables_pool_file.assert_called_once_with(Path("path/to/file"))
     assert pool_manager.variables_pool is dummy_data
     assert pool_manager.current_pool_size == sys.getsizeof(dummy_data.__repr__())
 
@@ -955,7 +953,7 @@ def test_load_variables_pool_from_file_raises_exception(
 def test_load_multiple_variables_pools_from_files_mixed_descriptors(
     pool_manager: PoolManager, mock_file_manager: MagicMock, mocker: MockerFixture
 ) -> None:
-    """Loads pools from a tuple(Path) and a dict(str path), passes correct info_map, and namespaces results."""
+    """Loads pools from a tuple(Path) and a dict(str path), and namespaces results."""
     pools_input: Sequence[tuple[str | None, Path] | dict[str, Any]] = [
         ("poolA", Path("a.json")),
         {"prefix": "poolB", "path": "b.json"},
@@ -967,10 +965,9 @@ def test_load_multiple_variables_pools_from_files_mixed_descriptors(
 
     pool_manager.load_multiple_variables_pools_from_files(pools_input)
 
-    expected_info_map = {"class": "PoolManager", "function": "load_multiple_variables_pools_from_files"}
     assert mock_file_manager.read_variables_pool_file.call_args_list == [
-        mocker.call(Path("a.json"), {**expected_info_map, "pool_name": "poolA"}),
-        mocker.call(Path("b.json"), {**expected_info_map, "pool_name": "poolB"}),
+        mocker.call(Path("a.json")),
+        mocker.call(Path("b.json")),
     ]
     set_pool_mock.assert_called_once_with({"poolA": loaded_pool_a, "poolB": loaded_pool_b})
 
@@ -1044,11 +1041,10 @@ def test_load_multiple_variables_pools_from_files_without_prefix_loaded_at_top_l
 
     pool_manager.load_multiple_variables_pools_from_files(pools_input)
 
-    expected_info_map = {"class": "PoolManager", "function": "load_multiple_variables_pools_from_files"}
     assert mock_file_manager.read_variables_pool_file.call_args_list == [
-        mocker.call(Path("a.json"), {**expected_info_map, "pool_name": None}),
-        mocker.call(Path("b.json"), {**expected_info_map, "pool_name": None}),
-        mocker.call(Path("c.json"), {**expected_info_map, "pool_name": "named"}),
+        mocker.call(Path("a.json")),
+        mocker.call(Path("b.json")),
+        mocker.call(Path("c.json")),
     ]
     assert pool_manager.variables_pool == {
         "v1": {"values": [1]},
@@ -1420,7 +1416,7 @@ def test_dump_variable_names_and_contexts(
     pool_manager.dump_variable_names_and_contexts(Path("dummy_path"), exclude_info_maps, format_option)
 
     mock_file_manager.generate_file_name.assert_called_once_with("variable_names", "txt")
-    mock_file_manager._list_to_file_txt.assert_called_once_with(expected_result, Path("dummy_path", "dummy_name"))
+    mock_file_manager.list_to_file_txt.assert_called_once_with(expected_result, Path("dummy_path", "dummy_name"))
 
 
 def test_dump_variable_names_and_contexts_no_values(
@@ -1443,7 +1439,7 @@ def test_dump_variable_names_and_contexts_no_values(
     pool_manager.dump_variable_names_and_contexts(Path("dummy_path"), False, format_option="verbose")
 
     mock_file_manager.generate_file_name.assert_called_once_with("variable_names", "txt")
-    mock_file_manager._list_to_file_txt.assert_called_once_with(expected_output, Path("dummy_path", "dummy_name"))
+    mock_file_manager.list_to_file_txt.assert_called_once_with(expected_output, Path("dummy_path", "dummy_name"))
 
 
 def test_dump_variable_names_and_contexts_multiple_pools(
@@ -1458,7 +1454,7 @@ def test_dump_variable_names_and_contexts_multiple_pools(
 
     pool_manager.dump_variable_names_and_contexts(Path("dummy_path"), True, "basic")
 
-    mock_file_manager._list_to_file_txt.assert_called_once_with(
+    mock_file_manager.list_to_file_txt.assert_called_once_with(
         [
             "_exclude_info_maps=True, expect info_maps accordingly." + os.linesep,
             "poolA.var1" + os.linesep,
