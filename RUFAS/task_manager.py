@@ -127,7 +127,7 @@ class TaskManager:
     def __init__(self) -> None:
         self.output_manager = OutputManager()
 
-    def start(
+    def start(  # noqa C901
         self,
         metadata_path: Path,
         verbosity: LogVerbosity | None,
