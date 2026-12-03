@@ -170,3 +170,4 @@ This **WIP Changelog** records development changes in progress and not yet inclu
 - [3393](https://github.com/RuminantFarmSystems/RuFaS/pull/3393) - [minor change] [Animal] [NoInputChange] [OutputChange] Removed dry matter intake boost method.
 - [3405](https://github.com/RuminantFarmSystems/RuFaS/pull/3405) - [minor change] [Animal] [NoInputChange] [OutputChange] Implements DIM-based cull threshold for cows that are not pregnant.
 - [3387](https://github.com/RuminantFarmSystems/RuFaS/pull/3387) - [minor change] [PostProcessing] [PoolManager] [NoInputChange] [NoOutputChange] Sets up the functions and unit tests of the overhauled PoolManager.
+- [2979](https://github.com/RuminantFarmSystems/RuFaS/pull/2979) - [minor change] [EEE] [Emissions] [InputChange] [OutputChange] Updates feed emissions values using new data.
