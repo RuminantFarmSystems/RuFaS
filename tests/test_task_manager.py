@@ -924,6 +924,204 @@ def test_expand_multi_runs_to_single_runs(task_manager: TaskManager) -> None:
     assert all(arg["task_type"] == TaskType.SIMULATION_SINGLE_RUN for arg in results)
 
 
+@pytest.mark.parametrize("directory_exists", [True, False])
+@pytest.mark.parametrize(
+    "e2e_output_subdirectory",
+    ["end_to_end_testing", "custom_e2e_results"],
+)
+def test_prepare_e2e_output_directory(
+    directory_exists: bool,
+    e2e_output_subdirectory: str,
+    tmp_path: Path,
+    mocker: MockerFixture,
+    mock_output_manager: OutputManager,
+) -> None:
+    """Tests E2E directory preparation without removing unrelated outputs."""
+    tm = TaskManager()
+    tm.output_manager = mock_output_manager
+
+    output_directory = tmp_path / "output"
+    output_directory.mkdir()
+
+    json_output_directory = output_directory / "JSONs"
+    json_output_directory.mkdir()
+
+    regular_output_file = json_output_directory / "simulation_results.json"
+    regular_output_file.write_text('{"result": 42}')
+
+    logs_directory = output_directory / "logs"
+    logs_directory.mkdir()
+
+    regular_log_file = logs_directory / "simulation.log"
+    regular_log_file.write_text("Simulation completed.")
+
+    e2e_output_directory = output_directory / e2e_output_subdirectory
+
+    if directory_exists:
+        e2e_output_directory.mkdir()
+
+        old_results_file = e2e_output_directory / "old_results.json"
+        old_results_file.write_text('{"result": 10}')
+
+        old_averaged_results_file = e2e_output_directory / "old_averaged_results.json"
+        old_averaged_results_file.write_text('{"result": 20}')
+
+        old_comparison_file = e2e_output_directory / "old_comparison.json"
+        old_comparison_file.write_text('{"passing": true}')
+
+        nested_directory = e2e_output_directory / "nested"
+        nested_directory.mkdir()
+        (nested_directory / "old_results.json").write_text("{}")
+
+    mock_empty_dir = mocker.spy(Utility, "empty_dir")
+    mock_add_log = mocker.patch.object(mock_output_manager, "add_log")
+
+    result = tm._prepare_e2e_output_directory(
+        output_directory=output_directory,
+        e2e_output_subdirectory=e2e_output_subdirectory,
+    )
+
+    assert result == e2e_output_directory
+    assert result.is_dir()
+    assert list(result.iterdir()) == []
+
+    assert regular_output_file.read_text() == '{"result": 42}'
+    assert regular_log_file.read_text() == "Simulation completed."
+
+    mock_empty_dir.assert_called_once_with(e2e_output_directory)
+
+    mock_add_log.assert_called_once_with(
+        "End-to-end testing output directory",
+        f"Prepared clean directory for end-to-end testing results: {e2e_output_directory}.",
+        {
+            "class": TaskManager.__name__,
+            "function": TaskManager._prepare_e2e_output_directory.__name__,
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    "e2e_output_subdirectory",
+    [
+        "",
+        ".",
+        "..",
+        "../end_to_end_testing",
+        "nested/end_to_end_testing",
+        "end_to_end_testing/",
+        "/end_to_end_testing",
+    ],
+)
+def test_prepare_e2e_output_directory_invalid_subdirectory(
+    e2e_output_subdirectory: str,
+    tmp_path: Path,
+    mocker: MockerFixture,
+    mock_output_manager: OutputManager,
+) -> None:
+    """Tests that invalid E2E subdirectory names are rejected before cleanup."""
+    tm = TaskManager()
+    tm.output_manager = mock_output_manager
+
+    output_directory = tmp_path / "output"
+    output_directory.mkdir()
+
+    mock_empty_dir = mocker.patch.object(Utility, "empty_dir")
+    mock_add_log = mocker.patch.object(mock_output_manager, "add_log")
+
+    with pytest.raises(
+        ValueError,
+        match="Invalid end-to-end testing output subdirectory",
+    ):
+        tm._prepare_e2e_output_directory(
+            output_directory=output_directory,
+            e2e_output_subdirectory=e2e_output_subdirectory,
+        )
+
+    mock_empty_dir.assert_not_called()
+    mock_add_log.assert_not_called()
+
+    assert list(output_directory.iterdir()) == []
+
+
+def test_prepare_e2e_output_directory_symbolic_link(
+    tmp_path: Path,
+    mocker: MockerFixture,
+    mock_output_manager: OutputManager,
+) -> None:
+    """Tests that symbolic links are rejected without removing their target contents."""
+    tm = TaskManager()
+    tm.output_manager = mock_output_manager
+
+    output_directory = tmp_path / "output"
+    output_directory.mkdir()
+
+    external_directory = tmp_path / "external"
+    external_directory.mkdir()
+
+    external_file = external_directory / "important_results.json"
+    external_file.write_text('{"result": 42}')
+
+    e2e_output_directory = output_directory / "end_to_end_testing"
+    e2e_output_directory.symlink_to(external_directory, target_is_directory=True)
+
+    mock_empty_dir = mocker.patch.object(Utility, "empty_dir")
+    mock_add_log = mocker.patch.object(mock_output_manager, "add_log")
+
+    with pytest.raises(
+        ValueError,
+        match="Invalid end-to-end testing output directory",
+    ):
+        tm._prepare_e2e_output_directory(
+            output_directory=output_directory,
+            e2e_output_subdirectory="end_to_end_testing",
+        )
+
+    mock_empty_dir.assert_not_called()
+    mock_add_log.assert_not_called()
+
+    assert e2e_output_directory.is_symlink()
+    assert external_file.read_text() == '{"result": 42}'
+
+
+def test_prepare_e2e_output_directory_cleanup_failure(
+    tmp_path: Path,
+    mocker: MockerFixture,
+    mock_output_manager: OutputManager,
+) -> None:
+    """Tests that directory cleanup failures propagate to the caller."""
+    tm = TaskManager()
+    tm.output_manager = mock_output_manager
+
+    output_directory = tmp_path / "output"
+    e2e_output_directory = output_directory / "end_to_end_testing"
+
+    e2e_output_directory.mkdir(parents=True)
+
+    old_results_file = e2e_output_directory / "old_results.json"
+    old_results_file.write_text("{}")
+
+    mock_empty_dir = mocker.patch.object(
+        Utility,
+        "empty_dir",
+        side_effect=PermissionError("Unable to remove existing results."),
+    )
+    mock_add_log = mocker.patch.object(mock_output_manager, "add_log")
+
+    with pytest.raises(
+        PermissionError,
+        match="Unable to remove existing results",
+    ):
+        tm._prepare_e2e_output_directory(
+            output_directory=output_directory,
+            e2e_output_subdirectory="end_to_end_testing",
+        )
+
+    mock_empty_dir.assert_called_once_with(e2e_output_directory)
+    mock_add_log.assert_not_called()
+
+    assert old_results_file.exists()
+
+
 @pytest.mark.parametrize("suppress_logs", [True, False])
 def test_handle_post_processing(
     task_manager: TaskManager,
