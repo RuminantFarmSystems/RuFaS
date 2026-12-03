@@ -6607,7 +6607,7 @@
         "storage_type": {
           "type": "string",
           "description": "Type of feed storage unit.",
-          "pattern": "^(ProtectedIndoor|ProtectedWrapped|ProtectedTarped|Unprotected)$"
+          "pattern": "^(ProtectedIndoors|ProtectedWrapped|ProtectedTarped|Unprotected)$"
         },
         "bale_size": {
           "type": "number",
