@@ -128,14 +128,23 @@ class ManureManager:
         Raises
         ------
         ValueError
+            If a manure stream has no first-processor name.
+        KeyError
             If a first-processor name is not found in the list of all processors.
 
         """
-        for stream in manure_streams.values():
-            assert stream.pen_manure_data is not None
+        for stream_name, stream in manure_streams.items():
+            if stream.pen_manure_data is None or stream.pen_manure_data.first_processor is None:
+                self._om.add_error(
+                    "Missing First-Processor Name",
+                    f"Manure stream '{stream_name}' has no first processor to send its manure to. For a parlor "
+                    "stream, set 'first_parlor_processor' for the pen; for any other stream, set its "
+                    "'first_processor'.",
+                    {"class": self.__class__.__name__, "function": self.run_daily_update.__name__},
+                )
+                raise ValueError(f"Manure stream '{stream_name}' has no first processor.")
             first_processor_name = stream.pen_manure_data.first_processor
             try:
-                assert first_processor_name is not None
                 first_processor = self.all_processors[first_processor_name]
             except KeyError:
                 self._om.add_error(
@@ -1195,6 +1204,11 @@ class ManureManager:
         NutrientRequestResults | None
             Results carrying the combined contents of every DailySpread processor, or ``None`` if no
             DailySpread manure was available.
+
+        Raises
+        ------
+        TypeError
+            If a storage grouped with the DailySpread storages is not a DailySpread.
         """
         daily_spread_storages, _ = self._split_storages_by_daily_spread()
         nitrogen = 0.0
@@ -1204,7 +1218,15 @@ class ManureManager:
         volatile_solids = 0.0
         lignin = 0.0
         for storage in daily_spread_storages:
-            assert isinstance(storage, DailySpread)
+            if not isinstance(storage, DailySpread):
+                self._om.add_error(
+                    "Unexpected Storage Type",
+                    f"Storage '{storage.name}' was grouped with the daily spread storages but is a "
+                    f"{type(storage).__name__}. Only daily spread storages can have all of their available manure "
+                    "spread.",
+                    {"class": self.__class__.__name__, "function": self._handle_spread_all_available_manure.__name__},
+                )
+                raise TypeError(f"Storage '{storage.name}' is not a daily spread storage.")
             stream = storage.available_for_field_application
             nitrogen += stream.nitrogen
             phosphorus += stream.phosphorus

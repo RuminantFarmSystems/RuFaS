@@ -1552,7 +1552,7 @@ class HerdManager:
 
         Raises
         ------
-        AssertionError
+        ValueError
             If the total number of allocated animals does not match the number of animals provided.
 
         Notes
@@ -1610,9 +1610,15 @@ class HerdManager:
         last_pen = sorted_pen_indices[-1]
         allocation[last_pen] = remaining_animals
 
-        assert (
-            sum(allocation) == num_animals
-        ), f"Sanity check failed: allocated {sum(allocation)} animals, expected {num_animals}"
+        if sum(allocation) != num_animals:
+            self.om.add_error(
+                "Plan Pen Allocation Error",
+                "The allocation plan must allocate every animal. "
+                f"Allocated {sum(allocation)} animals across {num_pens_for_combination} pens, expected {num_animals}. "
+                "This is a problem in the pen allocation itself. Please report it to the RuFaS developers.",
+                info_map={"class": self.__class__.__name__, "function": self._plan_animal_allocation.__name__},
+            )
+            raise ValueError(f"Sanity check failed: allocated {sum(allocation)} animals, expected {num_animals}")
 
         return allocation
 

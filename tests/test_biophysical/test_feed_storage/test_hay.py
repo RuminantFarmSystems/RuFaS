@@ -19,6 +19,7 @@ from RUFAS.biophysical.feed_storage.hay import (
     ProtectedWrapped,
     Unprotected,
 )
+from RUFAS.output_manager import OutputManager
 from RUFAS.rufas_time import RufasTime
 from RUFAS.weather import Weather
 
@@ -93,6 +94,21 @@ def weather(mocker: MockerFixture) -> Weather:
     """
     mocker.patch.object(Weather, "__init__", return_value=None)
     return Weather({}, MagicMock(auto_spec=RufasTime))
+
+
+@pytest.mark.parametrize("config_key", ["bale_size", "target_dry_matter", "additional_dry_matter_loss_coefficient"])
+def test_init_invalid_config_value(
+    config_key: str, mock_storage_config: dict[str, str | float | list[str]], mocker: MockerFixture
+) -> None:
+    """Tests that a hay configuration value that is not a number raises an error."""
+    mock_storage_config["additional_dry_matter_loss_coefficient"] = 0.0
+    mock_storage_config[config_key] = "not a number"
+    mock_add_error = mocker.patch.object(OutputManager, "add_error")
+
+    with pytest.raises(TypeError, match=f"'{config_key}' must be a number"):
+        Hay(config=mock_storage_config)
+
+    mock_add_error.assert_called_once()
 
 
 def test_process_degradations(
@@ -233,9 +249,7 @@ def test_calculate_dry_matter_loss_to_gas_returns_zero_when_stored_today(
         (100, 736.123842),
     ],
 )
-def test_calculate_initial_dry_matter_loss(
-    hay: Hay, harvested_crop: HarvestedCrop, days: int, expected: float
-) -> None:
+def test_calculate_initial_dry_matter_loss(hay: Hay, harvested_crop: HarvestedCrop, days: int, expected: float) -> None:
     """Tests _calculate_initial_dry_matter_loss in Hay."""
     harvested_crop.storage_time = (storage_date := date(2024, 6, 1))
     harvested_crop.initial_dry_matter_percentage = 20.0

@@ -1588,3 +1588,19 @@ def test_update_genetic_values_enabled(mock_herd_factory: HerdFactory, mocker: M
 
     for mock_calculate_ebv_and_ranking_index in mock_calculate_ebv_and_ranking_index_calls:
         mock_calculate_ebv_and_ranking_index.assert_called_once_with(AnimalType.LAC_COW, 10.0, 20.0, 2)
+
+
+def test_update_genetic_values_missing_genetics(mock_herd_factory: HerdFactory, mocker: MockerFixture) -> None:
+    """simulate_genetics=True + an animal without genetics → error is logged and raised."""
+    mocker.patch.object(AnimalConfig, "simulate_genetics", True)
+    animals = [mock_animal(AnimalType.LAC_COW, i, mocker) for i in range(2)]
+    animals[0].genetics = MagicMock(spec=Genetics)
+    animals[1].genetics = None
+
+    mocker.patch.object(Genetics, "calculate_average_tbv", return_value=(10.0, 20.0))
+    mock_add_error = mocker.patch.object(OutputManager, "add_error")
+
+    with pytest.raises(ValueError, match="Animal genetics must be set"):
+        mock_herd_factory._update_genetic_values(animals)
+
+    mock_add_error.assert_called_once()
