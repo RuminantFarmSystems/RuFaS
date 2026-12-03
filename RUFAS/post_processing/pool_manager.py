@@ -346,8 +346,7 @@ class PoolManager:
         file_path : Path
             The path to the file to be loaded to the ``variables_pool``.
         """
-        info_map = {"class": self.__class__.__name__, "function": self.load_variables_pool_from_file.__name__}
-        self._set_variables_pool(self.file_manager.read_variables_pool_file(file_path, info_map))
+        self._set_variables_pool(self.file_manager.read_variables_pool_file(file_path))
 
     def load_multiple_variables_pools_from_files(
         self, pools: Sequence[tuple[str | None, Path] | dict[str, Any]]
@@ -367,15 +366,9 @@ class PoolManager:
         Pools sharing the same prefix are merged under that prefix. Pools with a ``None`` prefix are merged into
         the top level of the ``variables_pool`` without namespacing.
         """
-        info_map_base = {
-            "class": self.__class__.__name__,
-            "function": self.load_multiple_variables_pools_from_files.__name__,
-        }
         separated_pools: dict[str, Any] = {}
         for pool_prefix, pool_path in self._normalize_pool_descriptors(pools):
-            loaded_pool = self.file_manager.read_variables_pool_file(
-                pool_path, {**info_map_base, "pool_name": pool_prefix}
-            )
+            loaded_pool = self.file_manager.read_variables_pool_file(pool_path)
             if pool_prefix is None:
                 separated_pools = separated_pools | loaded_pool
             else:
