@@ -1,6 +1,7 @@
 {
     "parallel_workers": 4,
     "use_dedicated_e2e_output_directory": true,
+    "e2e_output_subdirectory": "end_to_end_testing",
     "tasks": [
       {
         "task_type": "UPDATE_E2E_TEST_RESULTS",
