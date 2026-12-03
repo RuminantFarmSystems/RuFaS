@@ -808,7 +808,7 @@ class PoolManager:
     ) -> list[str]:
         """Returns formatted lines for a single variable in the variable names dump."""
 
-        if "values" not in variable_data:
+        if "values" not in variable_data or not variable_data["values"]:
             return [f"{name}: **NO VARIABLES**{os.linesep}"]
 
         parsable_dicts, var_data_info_maps = self._get_parsable_dicts(variable_data, exclude_info_maps)

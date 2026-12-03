@@ -1501,9 +1501,10 @@ def test_get_parsable_dicts_no_info_maps_key(pool_manager: PoolManager) -> None:
     assert var_data_info_maps == []
 
 
-def test_format_variable_entry_no_values(pool_manager: PoolManager) -> None:
-    """Returns NO VARIABLES line when values key is absent."""
-    result = pool_manager._format_variable_entry("myvar", {"info_maps": []}, False, "verbose")
+@pytest.mark.parametrize("variable_data", [{"info_maps": []}, {"values": [], "info_maps": []}])
+def test_format_variable_entry_no_values(variable_data: dict[str, Any], pool_manager: PoolManager) -> None:
+    """Returns NO VARIABLES line when values key is absent or its list is empty."""
+    result = pool_manager._format_variable_entry("myvar", variable_data, False, "verbose")
 
     assert result == [f"myvar: **NO VARIABLES**{os.linesep}"]
 
