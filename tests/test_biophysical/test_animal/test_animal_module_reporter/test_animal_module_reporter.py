@@ -5,7 +5,7 @@ import pytest
 
 from RUFAS.biophysical.animal import animal_constants
 from RUFAS.biophysical.animal.animal_config import AnimalConfig
-from RUFAS.biophysical.animal.animal_module_reporter import AnimalModuleReporter
+from RUFAS.biophysical.animal.animal_module_reporter import AnimalModuleReporter, genetics_units
 from RUFAS.biophysical.animal.data_types.animal_combination import AnimalCombination
 from RUFAS.biophysical.animal.data_types.animal_manure_excretions import AnimalManureExcretions
 from RUFAS.biophysical.animal.data_types.animal_population import AnimalPopulationStatistics
@@ -27,6 +27,72 @@ from RUFAS.output_manager import OutputManager
 from RUFAS.rufas_time import RufasTime
 from RUFAS.units import MeasurementUnits
 from RUFAS.user_constants import UserConstants
+
+
+@pytest.mark.parametrize(
+    "calf_num, heiferI_num, heiferII_num, heiferIII_num, milking_cow_num, "
+    "dry_cow_num, animals_deaths_by_stage, expected_total",
+    [
+        (10, 20, 30, 40, 50, 60, {"calf": 1, "heiferI": 2, "cow": 3}, 210),
+        (10, 20, 30, 40, 50, 60, {}, 210),
+        (10, 20, 30, 40, 50, 60, {"calf": 0, "heiferI": 0, "cow": 0}, 210),
+        (0, 0, 0, 0, 0, 0, {}, 0),
+    ],
+)
+def test_report_daily_animal_population(
+    calf_num: int,
+    heiferI_num: int,
+    heiferII_num: int,
+    heiferIII_num: int,
+    milking_cow_num: int,
+    dry_cow_num: int,
+    animals_deaths_by_stage: dict[AnimalType, int],
+    expected_total: int,
+    mocker: MockerFixture,
+) -> None:
+    """Unit test for report_daily_animal_population()."""
+    om = OutputManager()
+    mock_om_add_variable = mocker.patch.object(om, "add_variable")
+
+    hs = HerdStatistics()
+    hs.calf_num = calf_num
+    hs.heiferI_num = heiferI_num
+    hs.heiferII_num = heiferII_num
+    hs.heiferIII_num = heiferIII_num
+    hs.milking_cow_num = milking_cow_num
+    hs.dry_cow_num = dry_cow_num
+    hs.cow_num = milking_cow_num + dry_cow_num
+    hs.animals_deaths_by_stage = animals_deaths_by_stage
+
+    simulation_day = 42
+
+    AnimalModuleReporter.report_daily_animal_population(hs, simulation_day)
+
+    info_map = {
+        "class": AnimalModuleReporter.__name__,
+        "function": AnimalModuleReporter.report_daily_animal_population.__name__,
+        "data_origin": [("AnimalManager", "daily_updates")],
+        "is_daily_variable": True,
+    }
+    animal_info_map = {**info_map, "units": MeasurementUnits.ANIMALS}
+
+    expected_add_variable_calls = [
+        call("sim_day", simulation_day, {**info_map, "units": MeasurementUnits.SIMULATION_DAY}),
+        call("num_animals", expected_total, animal_info_map),
+        *[
+            call(f"{animal_type}_deaths", deaths, animal_info_map)
+            for animal_type, deaths in animals_deaths_by_stage.items()
+        ],
+        call("num_calves", calf_num, animal_info_map),
+        call("num_heiferIs", heiferI_num, animal_info_map),
+        call("num_heiferIIs", heiferII_num, animal_info_map),
+        call("num_heiferIIIs", heiferIII_num, animal_info_map),
+        call("num_lactating_cows", milking_cow_num, animal_info_map),
+        call("num_dry_cows", dry_cow_num, animal_info_map),
+        call("num_cows_total", milking_cow_num + dry_cow_num, animal_info_map),
+    ]
+
+    assert mock_om_add_variable.call_args_list == expected_add_variable_calls
 
 
 def test_report_milk(mocker: MockerFixture) -> None:
@@ -218,7 +284,7 @@ def test_report_milk(mocker: MockerFixture) -> None:
 
     expected_add_variable_calls.extend(
         [
-            call("fresh_cow_num", 2, {**cow_stat_info_map, "units": MeasurementUnits.ANIMALS}),
+            call("fresh_cow_num", 1, {**cow_stat_info_map, "units": MeasurementUnits.ANIMALS}),
             call("cows_at_or_above_50_dim", 1, {**cow_stat_info_map, "units": MeasurementUnits.ANIMALS}),
             call(
                 "average_estimated_daily_milk_produced_parity_1",
@@ -247,6 +313,52 @@ def test_report_milk(mocker: MockerFixture) -> None:
 
     AnimalModuleReporter.report_milk(milk_reports, simulation_day)
     assert mock_om_add_variable.call_args_list == expected_add_variable_calls
+
+
+@pytest.mark.parametrize(
+    "average_genetics, variable_name_prefix, simulation_day",
+    [
+        (
+            {"TBV_fat": 1.5, "TBV_protein": 2.5, "EBV_fat": 3.5, "EBV_protein": 4.5},
+            "herd",
+            10,
+        ),
+        (
+            {"TBV_fat": None, "TBV_protein": 2.5, "EBV_fat": 0.0, "EBV_protein": None},
+            "cow",
+            42,
+        ),
+        (
+            {"TBV_fat": None, "TBV_protein": None},
+            "heifer",
+            100,
+        ),
+        ({}, "calf", 0),
+    ],
+)
+def test_report_average_genetics(
+    average_genetics: dict[str, float | None],
+    variable_name_prefix: str,
+    simulation_day: int,
+    mocker: MockerFixture,
+) -> None:
+    """Unit test for report_average_genetics()."""
+    om = OutputManager()
+    mock_om_add_variable = mocker.patch.object(om, "add_variable")
+
+    AnimalModuleReporter.report_average_genetics(average_genetics, variable_name_prefix, simulation_day)
+
+    mock_om_add_variable.assert_called_once_with(
+        f"{variable_name_prefix}_average_genetics",
+        average_genetics,
+        {
+            "class": AnimalModuleReporter.__name__,
+            "function": AnimalModuleReporter.report_average_genetics.__name__,
+            "units": genetics_units,
+            "simulation_day": simulation_day,
+            "is_daily_variable": True,
+        },
+    )
 
 
 def test_ration_per_animal(mocker: MockerFixture) -> None:

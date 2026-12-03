@@ -44,7 +44,7 @@ def config_json() -> dict[str, Any]:
 def animal_json() -> dict[str, Any]:
     return {
         "herd_information": {
-            "herd_size_adjustment_period": 30,
+            "herd_size_adjustment_period": 7,
             "herd_size_sell_threshold": 103,
             "herd_size_buy_threshold": 101,
             "calf_num": 8,
@@ -565,6 +565,7 @@ def mock_animal(
     if animal_type.is_cow:
         animal.is_milking = True if animal_type == AnimalType.LAC_COW else False
         animal.days_in_milk = days_in_milk
+        animal.is_fresh = animal.is_milking and days_in_milk < 50
     animal.is_pregnant = True if days_in_pregnancy > 0 else False
     animal.days_in_pregnancy = days_in_pregnancy
     animal.body_weight = body_weight

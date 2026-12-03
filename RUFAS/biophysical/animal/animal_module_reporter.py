@@ -130,10 +130,11 @@ class AnimalModuleReporter:
 
             parity_data[parity_group]["milk"].append(milk_stats.estimated_daily_milk_produced)
             parity_data[parity_group]["days_in_milk"].append(milk_stats.days_in_milk)
-            if milk_stats.days_in_milk < 50:
-                fresh_cows += 1
-            else:
-                cows_at_or_above_50_dim += 1
+            if milk_stats.is_milking:
+                if milk_stats.days_in_milk < animal_constants.FRESH_COW_DAYS_IN_MILK_THRESHOLD:
+                    fresh_cows += 1
+                else:
+                    cows_at_or_above_50_dim += 1
 
             updated_milk_data: dict[str, int | float | str] = {
                 "cow_id": milk_stats.cow_id,
@@ -1051,7 +1052,7 @@ class AnimalModuleReporter:
             herd_statistics.days_in_milk_at_low_production_sale_avg,
             {
                 **info_map,
-                "units": MeasurementUnits.KILOGRAMS_PER_DAY,
+                "units": MeasurementUnits.DAYS,
                 "data_origin": [("HerdManager", "_update_sold_and_died_cow_statistics")],
             },
         )
@@ -1060,7 +1061,7 @@ class AnimalModuleReporter:
             herd_statistics.parity_at_low_production_sale_avg,
             {
                 **info_map,
-                "units": MeasurementUnits.KILOGRAMS_PER_DAY,
+                "units": MeasurementUnits.UNITLESS,
                 "data_origin": [("HerdManager", "_update_sold_and_died_cow_statistics")],
             },
         )
@@ -1069,7 +1070,7 @@ class AnimalModuleReporter:
             herd_statistics.days_pregnant_at_low_production_sale_avg,
             {
                 **info_map,
-                "units": MeasurementUnits.KILOGRAMS_PER_DAY,
+                "units": MeasurementUnits.DAYS,
                 "data_origin": [("HerdManager", "_update_sold_and_died_cow_statistics")],
             },
         )
@@ -1117,7 +1118,15 @@ class AnimalModuleReporter:
             for parity in ("1", "2", "3_plus"):
                 variable_name = f"{death_category}_cow_deaths_parity_{parity}"
                 om.add_variable(variable_name, getattr(herd_statistics, variable_name), sold_and_died_info_map)
-        om.add_variable("average_dcc_at_removal", herd_statistics.average_dcc_at_removal, sold_and_died_info_map)
+        om.add_variable(
+            "average_dcc_at_removal",
+            herd_statistics.average_dcc_at_removal,
+            {
+                **info_map,
+                "units": MeasurementUnits.DAYS,
+                "data_origin": [("HerdManager", "_update_sold_and_died_cow_statistics")],
+            },
+        )
 
     @classmethod
     def report_daily_reproduction_statistics(

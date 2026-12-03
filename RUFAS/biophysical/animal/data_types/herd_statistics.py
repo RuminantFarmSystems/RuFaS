@@ -157,8 +157,16 @@ class HerdStatistics:
     average_age_at_heiferIII_graduation : float | None
         Average age of heifers transitioning from Heifer II to Heifer III on a particular day, (simulation days).
         None if no heifers transitioned to Heifer III.
+    dcc_at_removal_sum : int
+        Total days in pregnancy accumulated across all cows sold or that died
+        during the current simulation day, including nonpregnant cows with
+        zero days in pregnancy (days).
+    dcc_at_removal_count : int
+        Total number of cows sold or that died during the current simulation
+        day, used to calculate the average days in pregnancy at removal.
     average_dcc_at_removal : float | None
-        Average days carried calf (DCC) among cows sold or deceased on a particular day, (simulation days).
+        Average days in pregnancy across all cows sold or that died during
+        the current simulation day, including nonpregnant cows (days).
         None if no cows were removed.
     parity_culling_stats_range : dict[str, int]
         Count of culled animals categorized by their parity classes ("1", "2", "3",
@@ -375,6 +383,9 @@ class HerdStatistics:
     cull_reason_stats_percent: dict[str, float]
     percent_cow_for_parity: dict[str, float]
 
+    heifer_average_daily_gain_by_pen: dict[str, float | None]
+    heifer_average_daily_gain_by_animal_type: dict[AnimalType, float | None]
+
     daily_milk_production = 0.0
     herd_milk_fat_kg = 0.0
     herd_milk_fat_percent = 0.0
@@ -382,13 +393,12 @@ class HerdStatistics:
     herd_milk_protein_percent = 0.0
     milk_production_at_removal_sum = 0.0
     milk_production_at_removal_count = 0
-    milk_production_at_low_production_sale_avg = 0.0
-    days_in_milk_at_low_production_sale_avg = 0.0
-    parity_at_low_production_sale_avg = 0.0
-    days_pregnant_at_low_production_sale_avg = 0.0
-
-    heifer_average_daily_gain_by_pen: dict[str, float | None]
-    heifer_average_daily_gain_by_animal_type: dict[AnimalType, float | None]
+    dcc_at_removal_sum = 0
+    dcc_at_removal_count = 0
+    milk_production_at_low_production_sale_avg: float | None = None
+    days_in_milk_at_low_production_sale_avg: float | None = None
+    parity_at_low_production_sale_avg: float | None = None
+    days_pregnant_at_low_production_sale_avg: float | None = None
 
     average_age_at_weaning: float | None = None
     average_age_at_heiferII_graduation: float | None = None
@@ -532,6 +542,8 @@ class HerdStatistics:
         self.average_age_at_heiferII_graduation = None
         self.average_age_at_heiferIII_graduation = None
         self.average_dcc_at_removal = None
+        self.dcc_at_removal_count = 0
+        self.dcc_at_removal_sum = 0
 
         self.acute_sale_cows_parity_1 = 0
         self.acute_sale_cows_parity_2 = 0
@@ -572,10 +584,10 @@ class HerdStatistics:
         self.herd_milk_protein_percent = 0.0
         self.milk_production_at_removal_sum = 0.0
         self.milk_production_at_removal_count = 0
-        self.milk_production_at_low_production_sale_avg = 0.0
-        self.days_in_milk_at_low_production_sale_avg = 0.0
-        self.parity_at_low_production_sale_avg = 0.0
-        self.days_pregnant_at_low_production_sale_avg = 0.0
+        self.milk_production_at_low_production_sale_avg = None
+        self.days_in_milk_at_low_production_sale_avg = None
+        self.parity_at_low_production_sale_avg = None
+        self.days_pregnant_at_low_production_sale_avg = None
 
         for pen_id in self.heifer_average_daily_gain_by_pen:
             self.heifer_average_daily_gain_by_pen[pen_id] = None
