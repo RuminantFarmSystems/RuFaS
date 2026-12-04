@@ -58,6 +58,7 @@ class TaskType(Enum):
     COMPARE_METADATA_PROPERTIES = "Compares 2 metadata properties files and saves the differences in a .txt file"
     DATA_COLLECTION_APP_UPDATE = "Updates the schema and interface of the Data Collection App"
     UPDATE_E2E_TEST_RESULTS = "Updates end-to-end expected test results with new actual results"
+    RUFAS_SETUP = "Check if RuFaS is properly set up. Does not run any RuFaS modules"
 
     @staticmethod
     def from_string(input_str: str) -> "TaskType":
