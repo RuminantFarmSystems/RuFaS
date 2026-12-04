@@ -221,9 +221,9 @@ def test_calculate_tbv_values(
     "dam_tbv_fat, dam_tbv_protein, birth_year_month, top_listing_semen_fat, top_listing_semen_protein,"
     "expected_mean_tbv_fat, expected_mean_tbv_protein, expected_std_tbv_fat, expected_std_tbv_protein",
     [
-        (10.0, 20.0, "2020-01", 13.0, 18.0, 11.5, 19.0, 3.591656999213594, 2.588435821108957),
-        (15.0, 25.0, "2021-01", 15.0, 25.0, 15.0, 25.0, 3.591656999213594, 2.588435821108957),
-        (20.0, 30.0, "2022-01", 128.0, 64.0, 74.0, 47.0, 3.591656999213594, 2.588435821108957),
+        (10.0, 20.0, "2020-01", 13.0, 18.0, 11.5, 19.0, 16.967616214424464, 11.861703081766969),
+        (15.0, 25.0, "2021-01", 15.0, 25.0, 15.0, 25.0, 16.967616214424464, 11.861703081766969),
+        (20.0, 30.0, "2022-01", 128.0, 64.0, 74.0, 47.0, 16.967616214424464, 11.861703081766969),
     ],
 )
 def test_calculate_newborn_calf_tbv_values(
@@ -260,9 +260,15 @@ def test_calculate_newborn_calf_tbv_values(
 def test_calculate_newborn_calf_tbv_values_uses_farm_specific_tbv_inputs(
     genetics: Genetics, mocker: MockerFixture
 ) -> None:
-    """The newborn calf TBV spread is half of the user-input TBV variances."""
-    AnimalConfig.top_listing_semen["estimated_fat"] = {"2020-01": 13.0}
-    AnimalConfig.top_listing_semen["estimated_protein"] = {"2020-01": 18.0}
+    """The newborn calf TBV variances are half of the user-input TBV variances."""
+    mocker.patch.object(
+        AnimalConfig,
+        "top_listing_semen",
+        {
+            "estimated_fat": {"2020-01": 13.0},
+            "estimated_protein": {"2020-01": 18.0},
+        },
+    )
     mocker.patch.object(AnimalConfig, "tbv_fat_variance", 100.0)
     mocker.patch.object(AnimalConfig, "tbv_protein_variance", 25.0)
     mocker.patch.object(AnimalConfig, "tbv_correlation", 0.25)
@@ -270,7 +276,7 @@ def test_calculate_newborn_calf_tbv_values_uses_farm_specific_tbv_inputs(
         Utility, "generate_bivariate_random_numbers", return_value=(10.0, 20.0)
     )
 
-    genetics._calculate_newborn_calf_tbv_values(10.0, 20.0, "2020-01")
+    result = genetics._calculate_newborn_calf_tbv_values(10.0, 20.0, "2020-01")
 
     mock_generate_bivariate_random_numbers.assert_called_once_with(
         11.5,
@@ -279,6 +285,7 @@ def test_calculate_newborn_calf_tbv_values_uses_farm_specific_tbv_inputs(
         pytest.approx(3.5355339059327378),
         0.25,
     )
+    assert result == (10.0, 20.0)
 
 
 def test_calculate_newborn_calf_tbv_values_key_error(genetics: Genetics, mocker: MockerFixture) -> None:
@@ -401,28 +408,19 @@ def test_calculate_phenotype_values(
     "animal_type, parity, tbv_fat, tbv_protein,"
     "expected_std_ebv_fat, expected_std_ebv_protein, expected_ebv_fat, expected_ebv_protein",
     [
-        (AnimalType.CALF, None, 10.0, 20.0, 2.1994317447922773, 1.585086748414736, 7.875, 15.65),
-        (AnimalType.HEIFER_I, None, 10.0, 20.0, 2.1994317447922773, 1.585086748414736, 7.875, 15.65),
-        (AnimalType.HEIFER_II, None, 10.0, 20.0, 2.1994317447922773, 1.585086748414736, 7.875, 15.65),
-        (AnimalType.HEIFER_III, None, 10.0, 20.0, 2.1994317447922773, 1.585086748414736, 7.875, 15.65),
-        (AnimalType.LAC_COW, 1, 15.0, 25.0, 2.0317480158720467, 1.46424041741785, 12.32, 20.54),
-        (
-            AnimalType.DRY_COW,
-            2,
-            15.0,
-            25.0,
-            1.8136978800230208,
-            1.3070960178961606,
-            13.015,
-            21.68,
-        ),
-        (AnimalType.LAC_COW, 3, 15.0, 25.0, 1.5238110119040351, 1.0981803130633876, 13.71, 22.82),
-        (AnimalType.DRY_COW, 4, 15.0, 25.0, 1.5238110119040351, 1.0981803130633876, 13.71, 22.82),
+        (AnimalType.CALF, None, 10.0, 20.0, 10.390500469178566, 7.263780007681951, 7.875, 15.65),
+        (AnimalType.HEIFER_I, None, 10.0, 20.0, 10.390500469178566, 7.263780007681951, 7.875, 15.65),
+        (AnimalType.HEIFER_II, None, 10.0, 20.0, 10.390500469178566, 7.263780007681951, 7.875, 15.65),
+        (AnimalType.HEIFER_III, None, 10.0, 20.0, 10.390500469178566, 7.263780007681951, 7.875, 15.65),
+        (AnimalType.LAC_COW, 1, 15.0, 25.0, 9.598333188632283, 6.709992548431033, 12.32, 20.54),
+        (AnimalType.DRY_COW, 2, 15.0, 25.0, 8.568226187490616, 5.989866442584509, 13.015, 21.68),
+        (AnimalType.LAC_COW, 3, 15.0, 25.0, 7.198749891474213, 5.032494411323275, 13.71, 22.82),
+        (AnimalType.DRY_COW, 4, 15.0, 25.0, 7.198749891474213, 5.032494411323275, 13.71, 22.82),
     ],
 )
 def test_calculate_ebv_values(
     animal_type: AnimalType,
-    parity: int,
+    parity: int | None,
     tbv_fat: float,
     tbv_protein: float,
     expected_std_ebv_fat: float,
@@ -432,12 +430,17 @@ def test_calculate_ebv_values(
     genetics: Genetics,
     mocker: MockerFixture,
 ) -> None:
-    """Unit test for _calculate_ebv_values()"""
+    """Tests EBV calculations and standard deviations across animal types and parities."""
     genetics.TBV_fat = tbv_fat
     genetics.TBV_protein = tbv_protein
+
     mock_np_random_normal = mocker.patch.object(numpy.random, "normal", side_effect=[0.1, 0.1])
+
     ebv_fat, ebv_protein = genetics._calculate_ebv_values(
-        animal_type=animal_type, parity=parity, group_specific_TBV_fat_mean=1.1, group_specific_TBV_protein_mean=2.2
+        animal_type=animal_type,
+        parity=parity,
+        group_specific_TBV_fat_mean=1.1,
+        group_specific_TBV_protein_mean=2.2,
     )
 
     assert mock_np_random_normal.call_args_list == [
@@ -681,8 +684,8 @@ def test_calculate_newborn_calf_tbv_values_too_early(genetics: Genetics, mocker:
     mock_generate.assert_called_once_with(
         expected_mean_fat,
         expected_mean_protein,
-        pytest.approx(3.591656999213594),
-        pytest.approx(2.588435821108957),
+        pytest.approx(16.967616214424464),
+        pytest.approx(11.861703081766969),
         AnimalConfig.tbv_correlation,
     )
     mock_add_warning.assert_called_once()
@@ -703,8 +706,8 @@ def test_calculate_newborn_calf_tbv_values_too_late(genetics: Genetics, mocker: 
     mock_generate.assert_called_once_with(
         expected_mean_fat,
         expected_mean_protein,
-        pytest.approx(3.591656999213594),
-        pytest.approx(2.588435821108957),
+        pytest.approx(16.967616214424464),
+        pytest.approx(11.861703081766969),
         AnimalConfig.tbv_correlation,
     )
     mock_add_warning.assert_called_once()
