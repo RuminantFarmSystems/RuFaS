@@ -3313,12 +3313,12 @@ def test_calculate_conception_rate_on_ai_day(
     assert reproduction.conception_rate == expected_conception_rate
 
 
-def test_enter_ovsynch_repro_state(mocker: MockerFixture) -> None:
+@pytest.mark.parametrize("simulation_day", [0, 100])
+def test_enter_ovsynch_repro_state(simulation_day: int, mocker: MockerFixture) -> None:
     reproduction = Reproduction()
     reproduction_data_stream = mock_reproduction_data_stream(AnimalType.LAC_COW)
     mock_enter_repro_state = mocker.patch.object(reproduction.repro_state_manager, "enter")
 
-    simulation_day = 100
     result = reproduction._enter_ovsynch_repro_state(reproduction_data_stream, simulation_day)
 
     assert result == reproduction_data_stream
