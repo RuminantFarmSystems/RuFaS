@@ -251,11 +251,7 @@ class TaskManager:
             info_map,
         )
 
-        self.pool = (
-            multiprocessing.Pool(workers, maxtasksperchild=1)
-            if workers > 1
-            else None
-        )
+        self.pool = multiprocessing.Pool(workers, maxtasksperchild=1) if workers > 1 else None
         expanded_args = self._expand_multi_runs_to_single_runs(parsed_multi_run_args)
         runnable_args = parsed_single_run_args + expanded_args
         self.output_manager.add_log(
@@ -1047,9 +1043,7 @@ class TaskManager:
                 )
                 return None
 
-            raise ValueError(
-                f"No task handler registered for task type '{task_type.name}'."
-            )
+            raise ValueError(f"No task handler registered for task type '{task_type.name}'.")
 
         except Exception as e:
             output_prefix = args["output_prefix"]
@@ -1691,13 +1685,9 @@ class TaskManager:
         )
 
         if not is_data_valid:
-            raise RuntimeError(
-                "RuFaS setup verification failed: invalid input data."
-            )
+            raise RuntimeError("RuFaS setup verification failed: invalid input data.")
 
-        self.output_manager.validate_filter_constant_content(
-            Path(args["filters_directory"])
-        )
+        self.output_manager.validate_filter_constant_content(Path(args["filters_directory"]))
 
         self._check_directory_writable(output_directory)
         self._check_directory_writable(logs_directory)
@@ -1711,8 +1701,7 @@ class TaskManager:
         )
 
         sys.stdout.write(
-            "\nRuFaS setup verification completed successfully.\n"
-            "No simulation or post-processing was performed.\n"
+            "\nRuFaS setup verification completed successfully.\n" "No simulation or post-processing was performed.\n"
         )
 
     @staticmethod
@@ -1739,9 +1728,7 @@ class TaskManager:
                 temporary_file.flush()
 
         except OSError as e:
-            raise RuntimeError(
-                f"Unable to write to directory '{directory}': {e}"
-            ) from e
+            raise RuntimeError(f"Unable to write to directory '{directory}': {e}") from e
 
     @staticmethod
     def _handle_input_data_audit_tasks(
