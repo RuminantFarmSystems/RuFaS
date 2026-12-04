@@ -70,3 +70,13 @@ DataCollectionApp/schema/*
 !DataCollectionApp/schema/.keep
 
 docs/_build/
+
+# Local planning artifacts
+backups_interface/
+# Keep the isolated NASEM dependency specification
+!helpful_scripts/interface_rufas/requirements-nasem.lock.txt
+
+# Dependência local opcional da comparação PuLP/CBC
+/.deps-comparacao/
+
+!helpful_scripts/interface_rufas/requirements-comparacao.txt

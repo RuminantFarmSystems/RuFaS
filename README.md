@@ -1,3 +1,19 @@
+> **Sobre este fork**
+>
+> Este repositório é um fork de [RuminantFarmSystems/RuFaS](https://github.com/RuminantFarmSystems/RuFaS), criado a
+> partir da versão 1.0.5 (branch `dev`, commit `9af6eca`, de 05/11/2026).
+>
+> - **Motivo:** acrescentar modelos de dieta de custo mínimo para vacas leiteiras, com preços de Goiás, que
+>   usam a biblioteca de alimentos do RuFaS:
+>   - [`helpful_scripts/nrc2001_dieta_lp/`](helpful_scripts/nrc2001_dieta_lp/): exigências do NRC (2001);
+>   - [`helpful_scripts/nasem2021_dieta_lp/`](helpful_scripts/nasem2021_dieta_lp/): exigências do NASEM (2021),
+>     escrito com PuLP.
+> - **Interface atual:** comparação exclusivamente NASEM entre `RationOptimizer.attempt_optimization()` original do RuFaS (SLSQP) e o modelo linear iterativo adaptado do estudo PuLP/CBC. Mostra dietas, custos, consumo, tempo, convergência e conferência cruzada. Consulte `helpful_scripts/interface_rufas/README.md` para hipóteses e dependência PuLP.
+> - **Comparabilidade:** os dois caminhos recebem o mesmo perfil, catálogo, preços e disponibilidade, mas suas equações e restrições diferem. A comparação não isola apenas o algoritmo. O núcleo e os estudos originais são preservados; suas limitações são expostas.
+> - **Objetivo:** custo mínimo para uma meta fixa de leite. A comparação é por vaca/dia no DEL inicial; não executa a simulação completa da fazenda. A seção adicional de evolução executa o motor temporal original ANIMALS_ONLY, com duas trajetórias independentes (nativo e PuLP/CBC nas lactantes), rebanho inicial multíparo e preços comuns. Mostra curvas, indicadores comparativos e exportação CSV/JSON. O planejamento anterior permanece no código como referência.
+> - Este fork não é uma versão oficial nem endossada pelo projeto RuFaS. Assim como o original, é distribuído
+>   sob a licença GPLv3.
+
 [![Flake8](https://img.shields.io/badge/Flake8-passed-brightgreen)](https://github.com/RuminantFarmSystems/MASM/actions/workflows/combined_format_lint_test_mypy.yml)
 [![Pytest](https://img.shields.io/badge/Pytest-passed-brightgreen)](https://github.com/RuminantFarmSystems/MASM/actions/workflows/combined_format_lint_test_mypy.yml)
 [![Coverage](https://img.shields.io/badge/Coverage-99%25-brightgreen)](https://github.com/RuminantFarmSystems/MASM/actions/workflows/combined_format_lint_test_mypy.yml)
