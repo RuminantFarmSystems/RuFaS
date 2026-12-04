@@ -4,6 +4,7 @@ from importlib.metadata import PackageNotFoundError, version as get_installed_ve
 import multiprocessing
 import random
 import sys
+from tempfile import TemporaryFile
 import traceback
 from enum import Enum
 from functools import partial
@@ -58,7 +59,10 @@ class TaskType(Enum):
     COMPARE_METADATA_PROPERTIES = "Compares 2 metadata properties files and saves the differences in a .txt file"
     DATA_COLLECTION_APP_UPDATE = "Updates the schema and interface of the Data Collection App"
     UPDATE_E2E_TEST_RESULTS = "Updates end-to-end expected test results with new actual results"
-    RUFAS_SETUP = "Check if RuFaS is properly set up. Does not run any RuFaS modules"
+    RUFAS_SETUP = (
+        "Verifies RuFaS installation, environment, and input configuration without running a simulation or "
+        "post-processing."
+    )
 
     @staticmethod
     def from_string(input_str: str) -> "TaskType":
@@ -110,6 +114,7 @@ task types cannot have any other task type.
 EXCLUSIVE_TASK_TYPES = [
     TaskType.END_TO_END_TESTING,
     TaskType.UPDATE_E2E_TEST_RESULTS,
+    TaskType.RUFAS_SETUP,
 ]
 
 
@@ -202,6 +207,7 @@ class TaskManager:
             self.output_manager.validate_filter_content(filters_path)
 
         if not is_data_valid:
+            # TODO do we want any postprocessing in setup task?
             TaskManager.handle_post_processing(
                 args={
                     "exclude_info_maps": exclude_info_maps,
@@ -217,16 +223,38 @@ class TaskManager:
             )
             raise Exception("Task Manager's input data is invalid.")
 
-        workers: int = task_config["parallel_workers"]
-        self.output_manager.add_log(
-            "Task Manager workers", f"Task Manager is going to run {workers} in parallel.", info_map
-        )
-        self.pool = multiprocessing.Pool(workers, maxtasksperchild=1) if workers > 1 else None
         parsed_single_run_args, parsed_multi_run_args = self._parse_input_tasks()
+
         self.output_manager.add_log(
             "Task Manager parsed tasks",
             f"Parsed {len(parsed_single_run_args) + len(parsed_multi_run_args)} tasks args.",
             info_map,
+        )
+
+        if (
+            len(parsed_single_run_args) == 1
+            and parsed_single_run_args[0]["task_type"] == TaskType.RUFAS_SETUP
+            and not parsed_multi_run_args
+        ):
+            self._handle_rufas_setup(
+                args=parsed_single_run_args[0],
+                output_directory=output_directory,
+                logs_directory=logs_directory,
+            )
+            return
+
+        workers: int = task_config["parallel_workers"]
+
+        self.output_manager.add_log(
+            "Task Manager workers",
+            f"Task Manager is going to run {workers} in parallel.",
+            info_map,
+        )
+
+        self.pool = (
+            multiprocessing.Pool(workers, maxtasksperchild=1)
+            if workers > 1
+            else None
         )
         expanded_args = self._expand_multi_runs_to_single_runs(parsed_multi_run_args)
         runnable_args = parsed_single_run_args + expanded_args
@@ -1018,7 +1046,10 @@ class TaskManager:
                     should_flush_im_pool=should_flush_im_pool,
                 )
                 return None
-            return None
+
+            raise ValueError(
+                f"No task handler registered for task type '{task_type.name}'."
+            )
 
         except Exception as e:
             output_prefix = args["output_prefix"]
@@ -1609,6 +1640,108 @@ class TaskManager:
 
         output_manager.add_variable("random_seed", random_seed, info_map)
         output_manager.add_log("Random seed used", f"Seeded libaries with {random_seed=}", info_map)
+
+    def _handle_rufas_setup(
+        self,
+        args: dict[str, Any],
+        output_directory: Path,
+        logs_directory: Path,
+    ) -> None:
+        """
+        Verifies the RuFaS installation and input configuration without
+        executing a simulation or post-processing.
+
+        Parameters
+        ----------
+        args : dict[str, Any]
+            Arguments associated with the RuFaS setup task.
+        output_directory : Path
+            Directory in which simulation outputs would be saved.
+        logs_directory : Path
+            Directory in which TaskManager logs would be saved.
+
+        Raises
+        ------
+        RuntimeError
+            If any of the setup validation checks fail.
+        """
+        info_map = {
+            "class": TaskManager.__name__,
+            "function": self._handle_rufas_setup.__name__,
+        }
+
+        self.output_manager.add_log(
+            "RuFaS setup",
+            "Starting RuFaS setup verification.",
+            info_map,
+        )
+
+        validation_args = args.copy()
+        validation_args["task_id"] = "RUFAS SETUP"
+        # validation_args["suppress_log_files"] = True
+        validation_args["export_input_data_to_csv"] = False
+
+        input_manager = InputManager()
+
+        is_data_valid = TaskManager.handle_input_data_audit(
+            args=validation_args,
+            input_manager=input_manager,
+            output_manager=self.output_manager,
+            eager_termination=False,
+        )
+
+        if not is_data_valid:
+            raise RuntimeError(
+                "RuFaS setup verification failed: invalid input data."
+            )
+
+        self.output_manager.validate_filter_constant_content(
+            Path(args["filters_directory"])
+        )
+
+        self._check_directory_writable(output_directory)
+        self._check_directory_writable(logs_directory)
+
+        input_manager.flush_pool()
+
+        self.output_manager.add_log(
+            "RuFaS setup complete",
+            "RuFaS setup verification completed successfully.",
+            info_map,
+        )
+
+        sys.stdout.write(
+            "\nRuFaS setup verification completed successfully.\n"
+            "No simulation or post-processing was performed.\n"
+        )
+
+    @staticmethod
+    def _check_directory_writable(directory: Path) -> None:
+        """
+        Verifies that a directory can be created and written to.
+
+        Parameters
+        ----------
+        directory : Path
+            Directory to validate.
+
+        Raises
+        ------
+        RuntimeError
+            If the directory cannot be created or written to.
+        """
+        # TODO Add to FileManager in PPO?
+        try:
+            directory.mkdir(parents=True, exist_ok=True)
+
+            with TemporaryFile(dir=directory) as temporary_file:
+                temporary_file.write(b"RuFaS setup verification")
+                temporary_file.flush()
+
+        except OSError as e:
+            raise RuntimeError(
+                f"Unable to write to directory '{directory}': {e}"
+            ) from e
 
     @staticmethod
     def _handle_input_data_audit_tasks(
