@@ -172,3 +172,4 @@ This **WIP Changelog** records development changes in progress and not yet inclu
 - [3387](https://github.com/RuminantFarmSystems/RuFaS/pull/3387) - [minor change] [PostProcessing] [PoolManager] [NoInputChange] [NoOutputChange] Sets up the functions and unit tests of the overhauled PoolManager.
 - [2979](https://github.com/RuminantFarmSystems/RuFaS/pull/2979) - [minor change] [EEE] [Emissions] [InputChange] [OutputChange] Updates feed emissions values using new data.
 - [3397](https://github.com/RuminantFarmSystems/RuFaS/pull/3397) - [minor change] [AnimalPopulation] [HerdFactory] [InputChange] [NoOutputChange] Adds animal_population JSON files with parity 5 cows and distinct mature body weight values for each file. Updates herd generation to eliminate outdated warnings and duplicate animals. 
+- [3415](https://github.com/RuminantFarmSystems/RuFaS/pull/3415) - [minor change] [TaskManager] [NoInputChange] [NoOutputChange] Establishes RuFaS setup task.
