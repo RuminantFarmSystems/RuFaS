@@ -10,6 +10,7 @@ from RUFAS.EEE.tractor_implement import TractorImplement
 from RUFAS.data_structures.tillage_implements import TractorSize, FieldOperationEvent, TillageImplement, OperationType
 from RUFAS.EEE.tractor import Tractor
 from RUFAS.input_manager import InputManager
+from RUFAS.output_manager import OutputManager
 from tests.test_EEE.fixtures import EEE_constants, tractor_dataset, mock_tractor
 
 assert EEE_constants is not None
@@ -167,7 +168,7 @@ def test_fertilizer_application_invalid_depth_raises(
     tractor_dataset: dict[str, list[Any]],
     mocker: MockFixture,
 ) -> None:
-    """Tests that an invalid application depth raises AssertionError for fertilizer application."""
+    """Tests that an invalid application depth raises ValueError for fertilizer application."""
     im = InputManager()
     mocker.patch.object(im, "get_data", side_effect=[deepcopy(EEE_constants)])
     mocker.patch("RUFAS.EEE.tractor_implement.TractorImplement.__init__", return_value=None)
@@ -177,8 +178,10 @@ def test_fertilizer_application_invalid_depth_raises(
         tractor_size=TractorSize.SMALL,
         application_depth=10.0,
     )
-    with pytest.raises(AssertionError):
+    mock_add_error = mocker.patch.object(OutputManager, "add_error")
+    with pytest.raises(ValueError, match="A fertilizer application needs an application depth of 0 mm or greater"):
         tractor._determine_fertilizer_application_operation_types(application_depth)
+    mock_add_error.assert_called_once()
 
 
 @pytest.mark.parametrize(
@@ -191,7 +194,7 @@ def test_manure_application_invalid_depth_raises(
     tractor_dataset: dict[str, list[Any]],
     mocker: MockFixture,
 ) -> None:
-    """Tests that an invalid application depth raises AssertionError for manure application."""
+    """Tests that an invalid application depth raises ValueError for manure application."""
     im = InputManager()
     mocker.patch.object(im, "get_data", side_effect=[deepcopy(EEE_constants)])
     mocker.patch("RUFAS.EEE.tractor_implement.TractorImplement.__init__", return_value=None)
@@ -201,8 +204,10 @@ def test_manure_application_invalid_depth_raises(
         tractor_size=TractorSize.SMALL,
         application_depth=10.0,
     )
-    with pytest.raises(AssertionError):
+    mock_add_error = mocker.patch.object(OutputManager, "add_error")
+    with pytest.raises(ValueError, match="A manure application needs an application depth of 0 mm or greater"):
         tractor._determine_manure_application_operation_types(application_depth)
+    mock_add_error.assert_called_once()
 
 
 @pytest.mark.parametrize(
