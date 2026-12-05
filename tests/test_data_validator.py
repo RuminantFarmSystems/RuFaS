@@ -4103,6 +4103,31 @@ def test_build_comparand_getter_returns_callable_for_compare_field() -> None:
     assert getter({"other": 99}) == [None]
 
 
+@pytest.mark.parametrize("eager_termination", [False, True])
+def test_build_comparand_getter_without_comparison_target(eager_termination: bool) -> None:
+    """_build_comparand_getter returns None (or raises) when neither comparison target is given."""
+    cv = CrossValidator()
+
+    if eager_termination:
+        with pytest.raises(ValueError, match="Neither 'value_to_compare' nor 'field_to_compare' has a value"):
+            cv._build_comparand_getter(
+                value_to_compare_alias=None,
+                field_to_compare=None,
+                eager_termination=True,
+                outer_relationship="equal",
+            )
+    else:
+        result = cv._build_comparand_getter(
+            value_to_compare_alias=None,
+            field_to_compare=None,
+            eager_termination=False,
+            outer_relationship="equal",
+        )
+        assert result is None
+
+    assert len(cv._event_logs) == 1
+
+
 def test_evaluate_for_each_block_returns_none_false_when_source_fails(mocker: MockerFixture) -> None:
     """_evaluate_for_each_block returns (None, False) when the source alias cannot be resolved."""
     cv = CrossValidator()
