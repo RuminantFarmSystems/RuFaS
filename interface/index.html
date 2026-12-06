@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NASEM · Comparação de dietas</title><link rel="stylesheet" href="style.css">
+<body>
+<header><div class="brand">RuFaS <span>/ Pesquisa Operacional</span></div><span id="connection">Conectando…</span></header>
+<main><div class="intro"><p class="eyebrow">NASEM 2021 · COMPARAÇÃO DE FORMULAÇÕES</p></div>
+<div class="layout"><aside><form id="form">
+<h2>Animal e meta de leite</h2><p id="animal-profile" class="notes"></p>
+<p class="notes">As duas execuções recebem os mesmos dados abaixo. O ensaio compara uma dieta por vaca/dia no DEL inicial.</p>
+<label>Peso vivo <span>kg</span><input name="peso_vivo" type="number" min="300" max="1000" step="any" required value="680"></label>
+<label>Produção desejada <span>kg/vaca/dia</span><input name="leite_kg" type="number" min="5" max="80" step=".1" required value="40"></label>
+<div class="pair"><label>Gordura <span>%</span><input name="gordura_pct" type="number" min="1" max="8" step=".01" required value="4"></label><label>Proteína verdadeira <span>%</span><input name="proteina_pct" type="number" min="1" max="6" step=".01" required value="3.2"></label></div>
+<label>Dias em lactação<input name="del_dias" type="number" min="1" max="304" required value="90"></label>
+<div class="pair"><label>Ordem de parto<input name="paridade" type="number" min="2" max="10" required value="2"></label><label>Escore corporal<input name="escore_corporal" type="number" min="1" max="5" step=".1" required value="3"></label></div>
+<label>Peso adulto <span>kg</span><input name="peso_adulto" type="number" min="300" max="1100" step="any" required value="700"></label>
+<label>Dias de gestação <span>0 = não gestante</span><input name="dias_gestacao" type="number" min="0" max="220" required value="18"></label>
+<details><summary>Outros parâmetros do perfil</summary>
+<label>Idade <span>dias</span><input name="idade_dias" type="number" min="500" max="6000" required value="1178"></label>
+<label>Intervalo entre partos <span>dias</span><input name="intervalo_partos" type="number" min="280" max="800" required value="419"></label>
+<label>Lactose <span>%</span><input name="lactose_pct" type="number" min="3" max="6" step=".01" required value="4.8"></label>
+<p class="notes">O LP comparado é para vacas multíparas. Escore 3, lactose 4,8%, alojamento em confinamento e variação de reservas zero são hipóteses explícitas.</p></details>
+<h2>Disponibilidade e custo</h2><label>Preço do leite <span>R$/kg</span><input name="preco_leite_kg" type="number" min="0" max="30" step=".01" value="2.75" required></label>
+<label>Vacas em lactação<input name="vacas_lactacao" type="number" min="1" max="100000" required value="100"></label>
+<label>Dias cobertos pelo estoque<input name="dias_simulacao" type="number" min="1" max="304" required value="30"></label>
+<p class="notes">Esses dias convertem o estoque total em limite por vaca/dia. Esta comparação não executa uma simulação temporal da fazenda.</p>
+<label>Teto de caroço <span>kg MS/vaca/dia</span><input name="teto_caroco" type="number" min="0" step=".01" value="2.53"></label>
+<label>Teto de custo opcional <span>R$/vaca/dia</span><input name="orcamento_dia" type="number" min="0" step=".01" placeholder="Sem teto"></label>
+<label>Consumo de referência do LP <span>kg MS/dia</span><input name="consumo_referencia" type="number" min="1" max="60" step=".01" placeholder="Usar a equação"></label>
+<p class="notes">Em branco, o LP usa o consumo previsto pela sua equação. Quando informado, a faixa fica entre a equação e esse valor. O RuFaS mantém a faixa nativa, normalmente ±30% do previsto.</p>
+<button id="solve">Comparar RuFaS e PuLP</button><button type="button" id="cancel" class="secondary" hidden>Cancelar comparação</button><button type="button" id="reset" class="secondary">Restaurar holandesa</button>
+</form></aside>
+<section>
+<div id="message" role="status" aria-live="polite"></div><div id="diagnostic" hidden></div>
+<div id="comparison" hidden>
+<div class="sectionhead"><h2>Resultados lado a lado</h2><button type="button" class="secondary" id="download-comparison" disabled>Baixar comparação JSON</button></div>
+<p id="comparison-summary" class="muted"></p><p class="notes">Os custos correspondem a exigências e restrições diferentes. A diferença de preço não mede, sozinha, a qualidade do algoritmo. Consulte também a conferência cruzada.</p>
+<div class="scroll"><table><thead><tr><th>Indicador</th><th>RuFaS não linear nativo</th><th>Linear iterativo · PuLP/CBC</th></tr></thead><tbody id="comparison-metrics"></tbody></table></div>
+<p class="notes">Iterações SLSQP e rodadas de LP são contagens de operações diferentes. O tempo abaixo mede a execução de cada resolução neste computador, sem as importações iniciais.</p>
+<h2>Quantidades por alimento</h2><div class="scroll"><table><thead><tr><th>Ingrediente</th><th>Nativo kg MS</th><th>PuLP kg MS</th><th>Diferença PuLP − nativo</th></tr></thead><tbody id="comparison-diet"></tbody></table></div>
+<h2>Conferência cruzada</h2><p class="muted">Cada dieta é avaliada pelas condições dos dois modelos. Falhar no outro modelo pode revelar diferenças de exigências, equações e limites.</p>
+<div class="scroll"><table><thead><tr><th>Dieta encontrada por</th><th>Nas condições do RuFaS</th><th>Nas condições do LP</th></tr></thead><tbody id="cross-checks"></tbody></table></div>
+<details><summary>Restrições do resultado nativo</summary><div class="scroll"><table><thead><tr><th>Restrição</th><th>Folga</th><th>Estado</th></tr></thead><tbody id="native-checks"></tbody></table></div></details>
+<details><summary>Restrições recalculadas do resultado PuLP</summary><div class="scroll"><table><thead><tr><th>Restrição</th><th>Folga</th><th>Estado</th></tr></thead><tbody id="linear-checks"></tbody></table></div></details>
+<details><summary>Restrições que diferem na conferência cruzada</summary><div id="cross-details"></div></details>
+<details><summary>Rodadas do LP e convergência</summary><div class="scroll"><table><thead><tr><th>Rodada</th><th>Custo</th><th>Consumo kg MS</th><th>Amido % MS</th><th>Erro entre estados</th></tr></thead><tbody id="linear-history"></tbody></table></div></details>
+<details><summary>Diferenças de formulação e dados da referência</summary><ul id="model-differences" class="notes"></ul><pre id="reference-data"></pre></details>
+</div>
+<div class="sectionhead"><h2>Alimentos disponíveis nos dois modelos</h2><span class="muted">R$/kg natural</span></div>
+<p class="muted">Desmarque para excluir. Estoque é o total em kg MS para todas as lactantes e todos os dias de disponibilidade. Ponto ou vírgula decimal, sem separador de milhar.</p>
+<div class="scroll"><table><thead><tr><th>Usar</th><th>Alimento</th><th>MS %</th><th>Preço</th><th>Estoque total kg MS</th></tr></thead><tbody id="foods"></tbody></table></div><p id="premix" class="notes"></p>
+<details><summary>Composição declarada do premix</summary><p class="notes">Ca e P em g/kg MS. Ex.: {"Ca":150,"P":60}, somente com valores reais do produto. Em branco de composição ({}), não se atribui contribuição de Ca/P ao premix.</p><textarea id="premix-json" rows="3" aria-label="Composição do premix em JSON">{}</textarea></details>
+<details><summary>O que está sendo comparado</summary><p>O lado não linear chama diretamente RationOptimizer.attempt_optimization() do RuFaS, com seus cálculos e restrições originais. O lado linear adapta as equações do estudo dieta_pulp.py às mesmas entradas e usa PuLP/CBC em rodadas. Os arquivos originais do núcleo e do estudo permanecem intactos.</p><p>Os modelos têm formulações diferentes. A tabela permite comparar resultados, mas um custo menor não demonstra isoladamente superioridade do algoritmo. O RuFaS original é executado sem as correções da interface de planejamento anterior, incluindo suas convenções de amido e o tratamento da não gestante antes de DEL 100. Essas limitações são expostas no resultado.</p></details>
+</section></div>
+<section class="temporal-panel" aria-labelledby="temporal-title">
+<p class="eyebrow">EVOLUÇÃO AO LONGO DOS DIAS</p><h2 id="temporal-title">Simulação do rebanho · RuFaS NASEM</h2>
+<p>O motor original simula alimentação, produção de leite, crescimento e reprodução. Este ensaio usa a fazenda de exemplo e a população holandesa do RuFaS, com catálogo comum e preços de Goiás em reais, mantendo o manejo do exemplo. São executadas duas trajetórias: nativo e PuLP/CBC nos lotes em lactação. Mesmo rebanho inicial multíparo, clima, preços e manejo; as formulações nutricionais diferem. Os campos do comparador acima não alteram este ensaio.</p>
+<form id="temporal-form" class="temporal-controls">
+<label>Data inicial<input name="inicio" type="date" min="2013-01-01" max="2019-12-31" value="2013-01-01" required></label>
+<label>Duração <span>dias</span><input name="dias" type="number" min="1" max="365" value="30" required></label>
+<label>Vacas iniciais solicitadas<input name="vacas" type="number" min="20" max="300" value="100" required></label>
+<label>Reformular dieta a cada <span>dias</span><input name="intervalo" type="number" min="1" max="60" value="30" required></label>
+<label>Preço do leite <span>R$/kg</span><input name="preco_leite_kg" type="number" min="0" max="30" step=".01" value="2.75" required></label><label>Semente aleatória<input name="semente" type="number" min="1" max="4294967295" value="42" required></label>
+<button id="temporal-run">Simular evolução</button><button type="button" class="secondary" id="temporal-cancel" hidden>Cancelar simulação</button>
+</form>
+<p class="notes">Ensaio de coorte adulta multípara: sem novilhas iniciais nem compras de reposição em ambos os caminhos. Nascimentos e descartes são preservados; a população pode diminuir. Receita estimada supondo venda de todo o leite produzido. Margem alimentar é receita menos custo alimentar, não lucro líquido. O clima de exemplo cobre 2013–2019. A semente permite repetir o ensaio. O RuFaS amostra e arredonda a população por paridade; confira o número efetivo nos resultados.</p>
+<p id="temporal-status" role="status" aria-live="polite"></p>
+<div id="temporal-results" hidden>
+<p id="temporal-summary"></p><div id="temporal-totals" class="temporal-totals" aria-label="Totais do período das lactantes"></div><div class="temporal-actions"><button type="button" class="secondary" id="temporal-json">Baixar JSON completo</button><button type="button" class="secondary" id="temporal-csv">Baixar série CSV</button></div>
+<div class="scroll"><table><thead><tr><th>Indicador</th><th>Nativo</th><th>PuLP/CBC</th><th>Diferença LP − nativo</th><th>Diferença %</th></tr></thead><tbody id="temporal-indicators"></tbody></table></div><div id="temporal-charts" class="temporal-charts"></div>
+<p class="notes">Indicadores usam leite, custo e MS das lactantes. Custos em R$ com preços comuns por kg MS, sem recria ou demais custos. O custo/kg do período é custo acumulado dividido por leite acumulado. Oscilações podem acompanhar reformulação, reprodução, compras, secagem e descarte.</p>
+<details><summary>Dados diários e hipóteses</summary><ul id="temporal-notes" class="notes"></ul><div class="scroll"><table><thead><tr><th>Data</th><th>Vacas</th><th>Lactantes</th><th>Leite kg</th><th>MS lactantes kg</th><th>Custo R$</th></tr></thead><tbody id="temporal-table"></tbody></table></div></details>
+</div></section></main>
+<footer>NASEM 2021 · Estudo comparativo <span>RuFaS nativo / PuLP-CBC · execução local</span></footer>
+<script src="numbers.js"></script><script src="app.js"></script><script src="temporal.js"></script>
+</body></html>
