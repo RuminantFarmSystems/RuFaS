@@ -169,9 +169,6 @@ class Genetics:
         """
         Calculate TBV values for an animal entering the herd without a simulated dam.
 
-        The TBV distribution is centered on the national average breeding values of animals born in the same year
-        and uses the herd-level TBV variances and correlation.
-
         Parameters
         ----------
         birth_year : int
@@ -182,6 +179,11 @@ class Genetics:
         tuple[float, float]
             - TBV for fat, (kg).
             - TBV for protein, (kg).
+
+        Notes
+        -----
+        The TBV distribution is centered on the national average breeding values of animals born in the same year
+        and uses the herd-level TBV variances and correlation.
 
         """
         national_average_fat, national_average_protein = Genetics.get_national_average_breeding_values(birth_year)
@@ -225,7 +227,6 @@ class Genetics:
             national_average_fat = AnimalConfig.national_average_breeding_value["fat_kg"][birth_year]
             national_average_protein = AnimalConfig.national_average_breeding_value["protein_kg"][birth_year]
         except KeyError as key_error:
-            om = OutputManager()
             info_map = {
                 "class": cls.__name__,
                 "function": cls.get_national_average_breeding_values.__name__,
@@ -238,7 +239,7 @@ class Genetics:
                     earliest_birth_year
                 ]
                 if not cls.national_average_too_early_warning:
-                    om.add_warning(
+                    cls.om.add_warning(
                         "Animal born before the earliest available National Average Breeding Value data",
                         f"All animals born before {earliest_birth_year} will use values {national_average_fat=} "
                         f"and {national_average_protein=} from the earliest available year of "
@@ -250,7 +251,7 @@ class Genetics:
                 national_average_fat = AnimalConfig.national_average_breeding_value["fat_kg"][latest_birth_year]
                 national_average_protein = AnimalConfig.national_average_breeding_value["protein_kg"][latest_birth_year]
                 if not cls.national_average_too_recent_warning:
-                    om.add_warning(
+                    cls.om.add_warning(
                         "Animal born after the latest available National Average Breeding Value data",
                         f"All animals born after {latest_birth_year} will use values {national_average_fat=} "
                         f"and {national_average_protein=} from the latest available year of {latest_birth_year}.",
@@ -258,7 +259,7 @@ class Genetics:
                     )
                     cls.set_national_average_too_recent_warning_raised(True)
             else:
-                om.add_error("National average breeding value key error.", str(key_error), info_map)
+                cls.om.add_error("National average breeding value key error.", str(key_error), info_map)
                 raise key_error
         return national_average_fat, national_average_protein
 
@@ -342,10 +343,6 @@ class Genetics:
         """
         Calculate phenotype values.
 
-        The phenotype is the mean phenotype of animals born in the same year, plus the deviation of the animal's
-        TBV from the national average breeding value of that birth year, plus the permanent and temporary
-        environmental effects.
-
         Parameters
         ----------
         birth_year : int
@@ -356,6 +353,12 @@ class Genetics:
         tuple[float, float]
             - Phenotype for fat, (kg).
             - Phenotype for protein, (kg).
+
+        Notes
+        -----
+        The phenotype is the mean phenotype of animals born in the same year, plus the deviation of the animal's
+        TBV from the national average breeding value of that birth year, plus the permanent and temporary
+        environmental effects.
 
         """
         try:

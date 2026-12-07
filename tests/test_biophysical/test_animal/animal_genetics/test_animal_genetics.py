@@ -813,7 +813,7 @@ def test_get_national_average_breeding_values(mocker: MockerFixture) -> None:
         "national_average_breeding_value",
         {"fat_kg": {2016: -33.1, 2020: 0.0}, "protein_kg": {2016: -21.3, 2020: 0.0}},
     )
-    mock_om = mocker.patch("RUFAS.biophysical.animal.animal_genetics.animal_genetics.OutputManager").return_value
+    mock_om = mocker.patch.object(Genetics, "om")
 
     assert Genetics.get_national_average_breeding_values(2016) == (-33.1, -21.3)
     assert Genetics.get_national_average_breeding_values(2020) == (0.0, 0.0)
@@ -829,7 +829,7 @@ def test_get_national_average_breeding_values_too_early(mocker: MockerFixture) -
         {"fat_kg": {2010: -60.8, 2020: 0.0}, "protein_kg": {2010: -43.1, 2020: 0.0}},
     )
     mocker.patch.object(Genetics, "national_average_too_early_warning", False)
-    mock_om = mocker.patch("RUFAS.biophysical.animal.animal_genetics.animal_genetics.OutputManager").return_value
+    mock_om = mocker.patch.object(Genetics, "om")
 
     first_result = Genetics.get_national_average_breeding_values(2000)
     second_result = Genetics.get_national_average_breeding_values(2005)
@@ -848,7 +848,7 @@ def test_get_national_average_breeding_values_too_late(mocker: MockerFixture) ->
         {"fat_kg": {2010: -60.8, 2020: 0.0}, "protein_kg": {2010: -43.1, 2020: 0.0}},
     )
     mocker.patch.object(Genetics, "national_average_too_recent_warning", False)
-    mock_om = mocker.patch("RUFAS.biophysical.animal.animal_genetics.animal_genetics.OutputManager").return_value
+    mock_om = mocker.patch.object(Genetics, "om")
 
     first_result = Genetics.get_national_average_breeding_values(2025)
     second_result = Genetics.get_national_average_breeding_values(2030)
@@ -866,7 +866,7 @@ def test_get_national_average_breeding_values_key_error(mocker: MockerFixture) -
         "national_average_breeding_value",
         {"fat_kg": {2010: -60.8, 2020: 0.0}, "protein_kg": {2010: -43.1, 2020: 0.0}},
     )
-    mock_om = mocker.patch("RUFAS.biophysical.animal.animal_genetics.animal_genetics.OutputManager").return_value
+    mock_om = mocker.patch.object(Genetics, "om")
 
     with pytest.raises(KeyError):
         Genetics.get_national_average_breeding_values(2015)
