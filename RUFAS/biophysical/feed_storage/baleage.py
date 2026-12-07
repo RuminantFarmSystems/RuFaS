@@ -29,10 +29,14 @@ class Baleage(Storage):
     def __init__(self, config: dict[str, str | float | list[str]]) -> None:
         super().__init__(config)
         post_wilting_moisture_percentage = config["post_wilting_moisture_percentage"]
-        assert isinstance(post_wilting_moisture_percentage, (float, int))
+        if not isinstance(post_wilting_moisture_percentage, (float, int)):
+            raise self._log_invalid_config_value_error(
+                "post_wilting_moisture_percentage", post_wilting_moisture_percentage, "a number"
+            )
         self.post_wilting_moisture_percentage: float = post_wilting_moisture_percentage
         bale_density = config["bale_density"]
-        assert isinstance(bale_density, (float, int))
+        if not isinstance(bale_density, (float, int)):
+            raise self._log_invalid_config_value_error("bale_density", bale_density, "a number")
         self.bale_density: float = bale_density
 
     def process_degradations(self, weather: Weather, time: RufasTime) -> None:
