@@ -2474,7 +2474,7 @@ def test_get_top_level_variable_name(changed_path: str, expected_name: str | Non
 
 def test_filter_insignificant_changes_with_variable_tolerances() -> None:
     """Tests that a variable's tolerance override replaces the domain tolerance for its changes only."""
-    diff_result = {
+    diff_result: dict[str, dict[str, dict[str, float | str]]] = {
         "values_changed": {
             "root['A.x']['values'][0]": {"old_value": 100.0, "new_value": 104.0},
             "root['A.y']['values'][0]": {"old_value": 100.0, "new_value": 104.0},
