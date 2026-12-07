@@ -57,7 +57,11 @@ class OutputManager:
             self.file_manager = FileManager(
                 metadata_prefix_getter=lambda: self.__metadata_prefix, supported_prefixes=self._filter_prefixes
             )
-            self.pool_manager = PoolManager(self.file_manager)
+            self.pool_manager = PoolManager(
+                self.file_manager,
+                time_getter=lambda: self.time,
+                exclude_info_maps_getter=lambda: self._exclude_info_maps_flag,
+            )
             self.output_config_validator = OutputConfigValidator()
 
     @property
