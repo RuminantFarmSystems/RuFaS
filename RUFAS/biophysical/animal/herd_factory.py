@@ -517,7 +517,17 @@ class HerdFactory:
             [animal.genetics for animal in animals if animal.genetics is not None]
         )
         for animal in animals:
-            assert animal.genetics is not None
+            if animal.genetics is None:
+                error_message = (
+                    f"Animal {animal.id} has no genetics, so its estimated breeding values and ranking index cannot "
+                    "be updated. Every animal needs genetics when genetics are simulated."
+                )
+                om.add_error(
+                    "Missing animal genetics",
+                    error_message,
+                    info_map={"class": self.__class__.__name__, "function": self._update_genetic_values.__name__},
+                )
+                raise ValueError(error_message)
             animal.genetics.calculate_ebv_and_ranking_index(
                 animal.animal_type, mean_tbv_fat, mean_tbv_protein, animal.calves
             )
@@ -711,7 +721,7 @@ class HerdFactory:
                 timestamp: str = datetime.datetime.now().strftime("%d-%b-%Y_%a_%H-%M-%S")
                 save_path = Path.joinpath(self.save_animals_path, f"animal_population-{timestamp}.json")
                 om.dict_to_file_json(
-                    self.pre_animal_population.__repr__(),
+                    self.pre_animal_population.to_dict(),
                     save_path,
                     minify_output_file=True,
                 )
