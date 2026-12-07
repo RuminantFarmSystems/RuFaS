@@ -38,9 +38,6 @@ MINIMUM_PYTHON_VERSION = Version("3.12")
 NUMPY_RANDOM_SEED_LOWER_BOUND = 0
 NUMPY_RANDOM_SEED_UPPER_BOUND = 2**32 - 1
 
-"""Location for end to end testing results to be saved and referenced."""
-E2E_OUTPUT_DIRECTORY_NAME = "end_to_end_testing"
-
 
 class TaskType(Enum):
     """Enum for different task types handled by TaskManager."""
@@ -127,7 +124,7 @@ class TaskManager:
     def __init__(self) -> None:
         self.output_manager = OutputManager()
 
-    def start(  # noqa C901
+    def start(  # noqa: C901
         self,
         metadata_path: Path,
         verbosity: LogVerbosity | None,
@@ -835,15 +832,33 @@ class TaskManager:
         subdirectory = Path(e2e_output_subdirectory)
 
         if subdirectory.name != e2e_output_subdirectory or subdirectory in (Path("."), Path("..")):
-            raise ValueError(
+            error_message = (
                 f"Invalid end-to-end testing output subdirectory: '{e2e_output_subdirectory}'. "
                 "The subdirectory must be a single directory name."
             )
+            self.output_manager.add_error(
+                "E2E Output Directory Error",
+                error_message,
+                info_map={
+                    "class": self.__class__.__name__,
+                    "function": self._prepare_e2e_output_directory.__name__,
+                }
+            )
+            raise ValueError(error_message)
 
         e2e_output_directory = output_directory / subdirectory
 
         if e2e_output_directory.is_symlink() or e2e_output_directory.resolve().parent != output_directory.resolve():
-            raise ValueError(f"Invalid end-to-end testing output directory: {e2e_output_directory}")
+            error_message = f"Invalid end-to-end testing output directory: {e2e_output_directory}"
+            self.output_manager.add_error(
+                "E2E Output Directory Error",
+                error_message,
+                info_map={
+                    "class": self.__class__.__name__,
+                    "function": self._prepare_e2e_output_directory.__name__,
+                }
+            )
+            raise ValueError(error_message)
 
         e2e_output_directory.mkdir(parents=True, exist_ok=True)
         Utility.empty_dir(e2e_output_directory)

@@ -108,7 +108,7 @@ def test_task_manager_init(
         (LogVerbosity.LOGS, False, False, True, True, 8, 1, False, True, False),
     ],
 )
-def test_task_manager_start(  # noqa C901
+def test_task_manager_start(  # noqa: C901
     verbosity: LogVerbosity,
     exclude_info_maps: bool,
     clear_output_directory: bool,
