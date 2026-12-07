@@ -28,10 +28,10 @@
       "default": true
     },
     "e2e_output_subdirectory": {
-          "type": "string",
-          "pattern": "^[a-zA-Z0-9_-]+$",
-          "description": "The name of the dedicated end-to-end testing results directory. This directory is automatically emptied before each end-to-end testing or expected results update execution when use_dedicated_e2e_output_directory is true.",
-          "default": "end_to_end_testing"
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]+$",
+      "description": "The name of the dedicated end-to-end testing results directory. This directory is automatically emptied before each end-to-end testing or expected results update execution when use_dedicated_e2e_output_directory is true.",
+      "default": "end_to_end_testing"
     },
     "tasks": {
       "type": "array",
