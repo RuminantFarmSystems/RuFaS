@@ -842,7 +842,7 @@ class TaskManager:
                 info_map={
                     "class": self.__class__.__name__,
                     "function": self._prepare_e2e_output_directory.__name__,
-                }
+                },
             )
             raise ValueError(error_message)
 
@@ -856,7 +856,7 @@ class TaskManager:
                 info_map={
                     "class": self.__class__.__name__,
                     "function": self._prepare_e2e_output_directory.__name__,
-                }
+                },
             )
             raise ValueError(error_message)
 
