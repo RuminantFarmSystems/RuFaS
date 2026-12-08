@@ -1,4 +1,3 @@
-import multiprocessing
 from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from types import SimpleNamespace
@@ -90,24 +89,27 @@ def test_task_manager_init(
 
 
 @pytest.mark.parametrize(
-    "verbosity, exclude_info_maps, clear_output_directory, produce_graphics, suppress_log_files, metadata_depth_limit,"
-    "workers, is_end_to_end_test_task, is_update_end_to_end_test_task",
+    "verbosity, exclude_info_maps, clear_output_directory, produce_graphics, suppress_log_files, "
+    "metadata_depth_limit, workers, is_end_to_end_test_task, is_update_end_to_end_test_task, "
+    "use_dedicated_e2e_output_directory",
     [
-        (LogVerbosity.LOGS, True, True, True, True, 8, 1, False, False),
-        (LogVerbosity.CREDITS, True, True, True, True, 8, 2, False, False),
-        (LogVerbosity.ERRORS, True, True, True, True, 8, 3, False, False),
-        (LogVerbosity.WARNINGS, True, True, True, True, 8, 4, False, False),
-        (LogVerbosity.NONE, True, True, True, True, 8, 5, False, False),
-        (LogVerbosity.LOGS, False, True, True, True, 8, 6, False, False),
-        (LogVerbosity.CREDITS, False, True, True, True, 8, 7, False, False),
-        (LogVerbosity.ERRORS, False, True, True, True, 8, 8, False, False),
-        (LogVerbosity.WARNINGS, False, True, True, True, 8, 9, False, False),
-        (LogVerbosity.NONE, False, True, True, True, 8, 10, False, False),
-        (LogVerbosity.ERRORS, False, True, True, True, 8, 8, True, False),
-        (LogVerbosity.LOGS, False, True, True, True, 8, 1, False, True),
+        (LogVerbosity.LOGS, True, True, True, True, 8, 1, False, False, True),
+        (LogVerbosity.CREDITS, True, True, True, True, 8, 2, False, False, True),
+        (LogVerbosity.ERRORS, True, True, True, True, 8, 3, False, False, True),
+        (LogVerbosity.WARNINGS, True, True, True, True, 8, 4, False, False, True),
+        (LogVerbosity.NONE, True, True, True, True, 8, 5, False, False, True),
+        (LogVerbosity.LOGS, False, True, True, True, 8, 6, False, False, True),
+        (LogVerbosity.CREDITS, False, True, True, True, 8, 7, False, False, True),
+        (LogVerbosity.ERRORS, False, True, True, True, 8, 8, False, False, True),
+        (LogVerbosity.WARNINGS, False, True, True, True, 8, 9, False, False, True),
+        (LogVerbosity.NONE, False, True, True, True, 8, 10, False, False, True),
+        (LogVerbosity.ERRORS, False, True, True, True, 8, 8, True, False, True),
+        (LogVerbosity.LOGS, False, True, True, True, 8, 1, False, True, True),
+        (LogVerbosity.ERRORS, False, False, True, True, 8, 8, True, False, False),
+        (LogVerbosity.LOGS, False, False, True, True, 8, 1, False, True, False),
     ],
 )
-def test_task_manager_start(
+def test_task_manager_start(  # noqa: C901
     verbosity: LogVerbosity,
     exclude_info_maps: bool,
     clear_output_directory: bool,
@@ -119,17 +121,25 @@ def test_task_manager_start(
     mock_output_manager: OutputManager,
     is_end_to_end_test_task: bool,
     is_update_end_to_end_test_task: bool,
+    use_dedicated_e2e_output_directory: bool,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Unit test for TaskManager.start() with and without the e2e summary branch."""
+    """Tests task execution, E2E processing, and dedicated E2E output directory handling."""
     tm = TaskManager()
     tm.output_manager = mock_output_manager
 
-    mock_im = mocker.MagicMock(auto_spec=InputManager)
-    mocker.patch(
-        "RUFAS.task_manager.InputManager",
-        return_value=mock_im,
-    )
+    metadata_path = Path("metadata/path")
+    output_directory = Path("output/directory")
+    logs_directory = Path("logs/directory")
+    json_output_directory = Path("output/JSONs")
+    e2e_output_subdirectory = "end_to_end_testing"
+    e2e_output_directory = output_directory / e2e_output_subdirectory
+
+    is_e2e_execution = is_end_to_end_test_task or is_update_end_to_end_test_task
+    should_prepare_e2e_directory = is_e2e_execution and use_dedicated_e2e_output_directory
+
+    mock_im = mocker.MagicMock(spec=InputManager)
+    mocker.patch("RUFAS.task_manager.InputManager", return_value=mock_im)
 
     mock_start_data = mocker.patch.object(
         mock_im,
@@ -144,6 +154,8 @@ def test_task_manager_start(
             "input_data_csv_export_path": "",
             "input_data_csv_import_path": "",
             "export_input_data_to_csv": False,
+            "use_dedicated_e2e_output_directory": use_dedicated_e2e_output_directory,
+            "e2e_output_subdirectory": e2e_output_subdirectory,
         },
     )
 
@@ -151,7 +163,6 @@ def test_task_manager_start(
         TaskManager,
         "handle_post_processing",
     )
-
     mock_run_startup_sequence = mocker.patch.object(
         mock_output_manager,
         "run_startup_sequence",
@@ -165,81 +176,102 @@ def test_task_manager_start(
         "add_log",
     )
 
-    mocker.patch.object(
+    mocker.patch.object(tm, "get_rufas_version", return_value="1.0.0")
+    mock_check_dependencies = mocker.patch.object(tm, "check_dependencies")
+    mock_check_python_version = mocker.patch.object(tm, "check_python_version")
+
+    mock_pool = mocker.patch("RUFAS.task_manager.multiprocessing.Pool")
+
+    mock_prepare_e2e_output_directory = mocker.patch.object(
         tm,
-        "get_rufas_version",
-        return_value="1.0.0",
+        "_prepare_e2e_output_directory",
+        return_value=e2e_output_directory,
     )
-    mock_check_dependencies = mocker.patch.object(
-        tm,
-        "check_dependencies",
-        return_value=None,
-    )
-    mock_check_python_version = mocker.patch.object(
-        tm,
-        "check_python_version",
-        return_value=None,
-    )
+
+    parsed_single_run_args: list[dict[str, Any]] = []
+    parsed_multi_run_args: list[dict[str, Any]] = []
 
     if is_end_to_end_test_task:
-        e2e_task = {
-            "task_type": TaskType.END_TO_END_TESTING,
-            "output_prefix": "test_prefix",
-            "e2e_group": "test_group",
-            "random_seed": 42,
-            "json_output_directory": Path("out/e2e"),
-        }
-
-        mock_parse_input_tasks = mocker.patch.object(
-            tm,
-            "_parse_input_tasks",
-            return_value=([e2e_task], [{}]),
-        )
-        mock_expand_multi_runs_to_single_runs = mocker.patch.object(
-            tm,
-            "_expand_multi_runs_to_single_runs",
-            return_value=[],
-        )
+        parsed_multi_run_args = [
+            {
+                "task_type": TaskType.END_TO_END_TESTING,
+                "output_prefix": "test_group",
+                "random_seeds": [42],
+                "json_output_directory": json_output_directory,
+            }
+        ]
 
     elif is_update_end_to_end_test_task:
-        update_e2e_task = {
-            "task_type": TaskType.UPDATE_E2E_TEST_RESULTS,
-            "output_prefix": "update_prefix_run_1",
-            "e2e_group": "update_prefix",
-            "random_seed": 42,
-            "json_output_directory": Path("out/update_e2e"),
-        }
-
-        mock_parse_input_tasks = mocker.patch.object(
-            tm,
-            "_parse_input_tasks",
-            return_value=([update_e2e_task], [{}]),
-        )
-        mock_expand_multi_runs_to_single_runs = mocker.patch.object(
-            tm,
-            "_expand_multi_runs_to_single_runs",
-            return_value=[],
-        )
+        parsed_multi_run_args = [
+            {
+                "task_type": TaskType.UPDATE_E2E_TEST_RESULTS,
+                "output_prefix": "update_prefix",
+                "random_seeds": [42],
+                "json_output_directory": json_output_directory,
+            }
+        ]
 
     else:
-        mock_parse_input_tasks = mocker.patch.object(
-            tm,
-            "_parse_input_tasks",
-            return_value=(
-                [{"task_type": TaskType.SIMULATION_SINGLE_RUN}],
-                [{"task_type": TaskType.SIMULATION_MULTI_RUN}],
-            ),
-        )
-        mock_expand_multi_runs_to_single_runs = mocker.patch.object(
-            tm,
-            "_expand_multi_runs_to_single_runs",
-            return_value=[{"task_type": TaskType.SIMULATION_SINGLE_RUN}],
-        )
+        parsed_single_run_args = [
+            {
+                "task_type": TaskType.SIMULATION_SINGLE_RUN,
+                "output_prefix": "single_run",
+                "random_seed": 42,
+                "json_output_directory": json_output_directory,
+            }
+        ]
+        parsed_multi_run_args = [
+            {
+                "task_type": TaskType.SIMULATION_MULTI_RUN,
+                "output_prefix": "multi_run",
+                "multi_run_counts": 1,
+                "json_output_directory": json_output_directory,
+            }
+        ]
+
+    mock_parse_input_tasks = mocker.patch.object(
+        tm,
+        "_parse_input_tasks",
+        return_value=(parsed_single_run_args, parsed_multi_run_args),
+    )
+
+    def expand_multi_runs(
+        multi_run_args: list[dict[str, Any]],
+    ) -> list[dict[str, Any]]:
+        """Expands mocked tasks while preserving their configured output paths."""
+        expanded_args: list[dict[str, Any]] = []
+
+        for task_args in multi_run_args:
+            expanded_task = task_args.copy()
+
+            if task_args["task_type"] in (
+                TaskType.END_TO_END_TESTING,
+                TaskType.UPDATE_E2E_TEST_RESULTS,
+            ):
+                expanded_task["e2e_group"] = task_args["output_prefix"]
+                expanded_task["random_seed"] = 42
+                expanded_task["output_prefix"] = f"{task_args['output_prefix']}_run_1"
+                expanded_task.pop("random_seeds")
+            else:
+                expanded_task["task_type"] = TaskType.SIMULATION_SINGLE_RUN
+                expanded_task["random_seed"] = 42
+
+            expanded_args.append(expanded_task)
+
+        return expanded_args
+
+    mock_expand_multi_runs_to_single_runs = mocker.patch.object(
+        tm,
+        "_expand_multi_runs_to_single_runs",
+        side_effect=expand_multi_runs,
+    )
 
     mock_run_tasks = mocker.patch.object(
         tm,
         "_run_tasks",
+        return_value=[],
     )
+
     expected_results_random_seeds = (
         {
             "test_group": {
@@ -252,34 +284,33 @@ def test_task_manager_start(
         if is_end_to_end_test_task
         else {}
     )
+
     mock_process_e2e_results = mocker.patch.object(
         tm,
         "_process_e2e_results",
         return_value=(True, expected_results_random_seeds),
     )
-    mock_summarize = mocker.patch.object(mock_output_manager, "summarize_e2e_test_results")
+    mock_summarize = mocker.patch.object(
+        mock_output_manager,
+        "summarize_e2e_test_results",
+    )
 
     tm.start(
-        metadata_path=Path("metadata/path"),
+        metadata_path=metadata_path,
         verbosity=verbosity,
         exclude_info_maps=exclude_info_maps,
-        output_directory=Path("output/directory"),
-        logs_directory=Path("logs/directory"),
+        output_directory=output_directory,
+        logs_directory=logs_directory,
         clear_output_directory=clear_output_directory,
         produce_graphics=produce_graphics,
         suppress_log_files=suppress_log_files,
         metadata_depth_limit=metadata_depth_limit,
     )
 
-    if workers > 1:
-        assert isinstance(tm.pool, multiprocessing.pool.Pool)
-    else:
-        assert tm.pool is None
-
     mock_run_startup_sequence.assert_called_once_with(
         verbosity=verbosity,
         exclude_info_maps=exclude_info_maps,
-        output_directory=Path("output/directory"),
+        output_directory=output_directory,
         clear_output_directory=clear_output_directory,
         chunkification=False,
         max_memory_usage_percent=0,
@@ -322,18 +353,21 @@ def test_task_manager_start(
     ]
 
     mock_add_log.assert_has_calls(expected_add_log_calls)
+    mock_check_python_version.assert_called_once_with()
+    mock_check_dependencies.assert_called_once_with()
+    mock_print_credits.assert_called_once_with("1.0.0")
 
     mock_add_log.assert_has_calls(expected_add_log_calls)
 
     mock_start_data.assert_called_once_with(
-        metadata_path=Path("metadata/path"),
+        metadata_path=metadata_path,
         input_root=Path(""),
         task_id="TASK MANAGER",
         cross_validation_file_paths=None,
     )
     mock_get_data.assert_called_once_with("tasks")
-    mock_parse_input_tasks.assert_called_once()
-    mock_expand_multi_runs_to_single_runs.assert_called_once()
+    mock_parse_input_tasks.assert_called_once_with()
+    mock_expand_multi_runs_to_single_runs.assert_called_once_with(parsed_multi_run_args)
 
     if not is_end_to_end_test_task and not is_update_end_to_end_test_task:
         mock_run_tasks.assert_called_once_with(
@@ -353,114 +387,87 @@ def test_task_manager_start(
             Path("metadata/path"),
             Path("output/directory"),
             verbosity,
+    if workers > 1:
+        mock_pool.assert_called_once_with(workers, maxtasksperchild=1)
+        assert tm.pool is mock_pool.return_value
+    else:
+        mock_pool.assert_not_called()
+        assert tm.pool is None
+
+    if should_prepare_e2e_directory:
+        mock_prepare_e2e_output_directory.assert_called_once_with(
+            output_directory=output_directory,
+            e2e_output_subdirectory=e2e_output_subdirectory,
         )
+        expected_json_output_directory = e2e_output_directory
+    else:
+        mock_prepare_e2e_output_directory.assert_not_called()
+        expected_json_output_directory = json_output_directory
 
-        mock_process_e2e_results.assert_not_called()
-        mock_summarize.assert_not_called()
+    for task_args in parsed_multi_run_args:
+        assert task_args["json_output_directory"] == expected_json_output_directory
 
-    elif is_end_to_end_test_task:
-        args, _kwargs = mock_run_tasks.call_args
-        runnable_passed = args[0]
+    runnable_args = mock_run_tasks.call_args.args[0]
 
-        assert len(runnable_passed) == 1
-        assert runnable_passed[0]["task_id"] == "1/1"
-        assert args[1] == produce_graphics
-        assert args[2] == metadata_depth_limit
-        assert args[3] == workers
-        assert args[4] == Path("metadata/path")
+    mock_run_tasks.assert_called_once_with(
+        runnable_args,
+        produce_graphics,
+        metadata_depth_limit,
+        workers,
+        metadata_path,
+        output_directory,
+        verbosity,
+    )
+
+    assert len(runnable_args) == (1 if is_e2e_execution else 2)
+
+    for index, task_args in enumerate(runnable_args, start=1):
+        assert task_args["task_id"] == f"{index}/{len(runnable_args)}"
+        assert task_args["json_output_directory"] == expected_json_output_directory
+
+    if is_e2e_execution:
+        e2e_group = "test_group" if is_end_to_end_test_task else "update_prefix"
 
         mock_process_e2e_results.assert_called_once_with(
             comparison_args=[
                 {
-                    "e2e_group": "test_group",
-                    "e2e_runs": [
-                        {
-                            "task_type": TaskType.END_TO_END_TESTING,
-                            "output_prefix": "test_prefix",
-                            "e2e_group": "test_group",
-                            "random_seed": 42,
-                            "json_output_directory": Path("out/e2e"),
-                            "task_id": "1/1",
-                        }
-                    ],
+                    "e2e_group": e2e_group,
+                    "e2e_runs": runnable_args,
                     "task_id": "E2E comparison 1/1",
                 }
             ],
             produce_graphics=produce_graphics,
             metadata_depth_limit=metadata_depth_limit,
             workers=workers,
-            output_directory=Path("output/directory"),
+            output_directory=output_directory,
             verbosity=verbosity,
         )
+    else:
+        mock_process_e2e_results.assert_not_called()
 
-        mock_add_log.assert_any_call(
-            "Summarizing e2e test results",
-            "Gathering e2e results for ['test_group']...",
-            info_map,
-        )
-
+    if is_end_to_end_test_task:
         mock_summarize.assert_called_once_with(
-            json_output_directory=Path("out/e2e"),
+            json_output_directory=expected_json_output_directory,
             output_prefixes=["test_group"],
             e2e_random_seeds={"test_group": [42]},
             failed_e2e_groups=[],
             expected_results_random_seeds=expected_results_random_seeds,
         )
-
     else:
-        args, _kwargs = mock_run_tasks.call_args
-        runnable_passed = args[0]
-
-        assert len(runnable_passed) == 1
-        assert runnable_passed[0]["task_id"] == "1/1"
-        assert args[1] == produce_graphics
-        assert args[2] == metadata_depth_limit
-        assert args[3] == workers
-        assert args[4] == Path("metadata/path")
-
-        mock_process_e2e_results.assert_called_once_with(
-            comparison_args=[
-                {
-                    "e2e_group": "update_prefix",
-                    "e2e_runs": [
-                        {
-                            "task_type": TaskType.UPDATE_E2E_TEST_RESULTS,
-                            "output_prefix": "update_prefix_run_1",
-                            "e2e_group": "update_prefix",
-                            "random_seed": 42,
-                            "json_output_directory": Path("out/update_e2e"),
-                            "task_id": "1/1",
-                        }
-                    ],
-                    "task_id": "E2E comparison 1/1",
-                }
-            ],
-            produce_graphics=produce_graphics,
-            metadata_depth_limit=metadata_depth_limit,
-            workers=workers,
-            output_directory=Path("output/directory"),
-            verbosity=verbosity,
-        )
         mock_summarize.assert_not_called()
 
-        captured = capsys.readouterr()
-        assert (
-            captured.out
-            == "Reminder: remove the autogenerated // WARNING line at the top of filter files before using it as"
-            " JSON.\n"
-        )
+    captured = capsys.readouterr()
 
-    mock_print_credits.assert_called_once_with(
-        "1.0.0",
-    )
-    mock_check_dependencies.assert_called_once()
-    mock_check_python_version.assert_called_once()
+    if is_update_end_to_end_test_task:
+        assert "Reminder: remove the autogenerated // WARNING line" in captured.out
+    else:
+        assert "Reminder: remove the autogenerated // WARNING line" not in captured.out
 
     mock_handle_post_processing.assert_called_once_with(
         args={
             "exclude_info_maps": exclude_info_maps,
             "variable_name_style": "verbose",
-            "logs_directory": Path("logs/directory"),
+            "logs_directory": logs_directory,
             "suppress_log_files": suppress_log_files,
             "input_data_csv_export_path": Path(""),
             "input_data_csv_import_path": Path(""),
@@ -471,6 +478,15 @@ def test_task_manager_start(
         task_id="TASK_MANAGER",
         should_flush_im_pool=False,
         export_input_data_to_csv=False,
+    )
+
+    mock_add_log.assert_any_call(
+        "Task Manager Start",
+        "Task Manager Started.",
+        {
+            "class": TaskManager.__name__,
+            "function": TaskManager.start.__name__,
+        },
     )
 
 
@@ -957,6 +973,204 @@ def test_expand_multi_runs_to_single_runs(task_manager: TaskManager) -> None:
     results = task_manager._expand_multi_runs_to_single_runs(multi_run_args)
     assert len(results) == 3
     assert all(arg["task_type"] == TaskType.SIMULATION_SINGLE_RUN for arg in results)
+
+
+@pytest.mark.parametrize("directory_exists", [True, False])
+@pytest.mark.parametrize(
+    "e2e_output_subdirectory",
+    ["end_to_end_testing", "custom_e2e_results"],
+)
+def test_prepare_e2e_output_directory(
+    directory_exists: bool,
+    e2e_output_subdirectory: str,
+    tmp_path: Path,
+    mocker: MockerFixture,
+    mock_output_manager: OutputManager,
+) -> None:
+    """Tests E2E directory preparation without removing unrelated outputs."""
+    tm = TaskManager()
+    tm.output_manager = mock_output_manager
+
+    output_directory = tmp_path / "output"
+    output_directory.mkdir()
+
+    json_output_directory = output_directory / "JSONs"
+    json_output_directory.mkdir()
+
+    regular_output_file = json_output_directory / "simulation_results.json"
+    regular_output_file.write_text('{"result": 42}')
+
+    logs_directory = output_directory / "logs"
+    logs_directory.mkdir()
+
+    regular_log_file = logs_directory / "simulation.log"
+    regular_log_file.write_text("Simulation completed.")
+
+    e2e_output_directory = output_directory / e2e_output_subdirectory
+
+    if directory_exists:
+        e2e_output_directory.mkdir()
+
+        old_results_file = e2e_output_directory / "old_results.json"
+        old_results_file.write_text('{"result": 10}')
+
+        old_averaged_results_file = e2e_output_directory / "old_averaged_results.json"
+        old_averaged_results_file.write_text('{"result": 20}')
+
+        old_comparison_file = e2e_output_directory / "old_comparison.json"
+        old_comparison_file.write_text('{"passing": true}')
+
+        nested_directory = e2e_output_directory / "nested"
+        nested_directory.mkdir()
+        (nested_directory / "old_results.json").write_text("{}")
+
+    mock_empty_dir = mocker.spy(Utility, "empty_dir")
+    mock_add_log = mocker.patch.object(mock_output_manager, "add_log")
+
+    result = tm._prepare_e2e_output_directory(
+        output_directory=output_directory,
+        e2e_output_subdirectory=e2e_output_subdirectory,
+    )
+
+    assert result == e2e_output_directory
+    assert result.is_dir()
+    assert list(result.iterdir()) == []
+
+    assert regular_output_file.read_text() == '{"result": 42}'
+    assert regular_log_file.read_text() == "Simulation completed."
+
+    mock_empty_dir.assert_called_once_with(e2e_output_directory)
+
+    mock_add_log.assert_called_once_with(
+        "End-to-end testing output directory",
+        f"Prepared clean directory for end-to-end testing results: {e2e_output_directory}.",
+        {
+            "class": TaskManager.__name__,
+            "function": TaskManager._prepare_e2e_output_directory.__name__,
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    "e2e_output_subdirectory",
+    [
+        "",
+        ".",
+        "..",
+        "../end_to_end_testing",
+        "nested/end_to_end_testing",
+        "end_to_end_testing/",
+        "/end_to_end_testing",
+    ],
+)
+def test_prepare_e2e_output_directory_invalid_subdirectory(
+    e2e_output_subdirectory: str,
+    tmp_path: Path,
+    mocker: MockerFixture,
+    mock_output_manager: OutputManager,
+) -> None:
+    """Tests that invalid E2E subdirectory names are rejected before cleanup."""
+    tm = TaskManager()
+    tm.output_manager = mock_output_manager
+
+    output_directory = tmp_path / "output"
+    output_directory.mkdir()
+
+    mock_empty_dir = mocker.patch.object(Utility, "empty_dir")
+    mock_add_log = mocker.patch.object(mock_output_manager, "add_log")
+
+    with pytest.raises(
+        ValueError,
+        match="Invalid end-to-end testing output subdirectory",
+    ):
+        tm._prepare_e2e_output_directory(
+            output_directory=output_directory,
+            e2e_output_subdirectory=e2e_output_subdirectory,
+        )
+
+    mock_empty_dir.assert_not_called()
+    mock_add_log.assert_not_called()
+
+    assert list(output_directory.iterdir()) == []
+
+
+def test_prepare_e2e_output_directory_symbolic_link(
+    tmp_path: Path,
+    mocker: MockerFixture,
+    mock_output_manager: OutputManager,
+) -> None:
+    """Tests that symbolic links are rejected without removing their target contents."""
+    tm = TaskManager()
+    tm.output_manager = mock_output_manager
+
+    output_directory = tmp_path / "output"
+    output_directory.mkdir()
+
+    external_directory = tmp_path / "external"
+    external_directory.mkdir()
+
+    external_file = external_directory / "important_results.json"
+    external_file.write_text('{"result": 42}')
+
+    e2e_output_directory = output_directory / "end_to_end_testing"
+    e2e_output_directory.symlink_to(external_directory, target_is_directory=True)
+
+    mock_empty_dir = mocker.patch.object(Utility, "empty_dir")
+    mock_add_log = mocker.patch.object(mock_output_manager, "add_log")
+
+    with pytest.raises(
+        ValueError,
+        match="Invalid end-to-end testing output directory",
+    ):
+        tm._prepare_e2e_output_directory(
+            output_directory=output_directory,
+            e2e_output_subdirectory="end_to_end_testing",
+        )
+
+    mock_empty_dir.assert_not_called()
+    mock_add_log.assert_not_called()
+
+    assert e2e_output_directory.is_symlink()
+    assert external_file.read_text() == '{"result": 42}'
+
+
+def test_prepare_e2e_output_directory_cleanup_failure(
+    tmp_path: Path,
+    mocker: MockerFixture,
+    mock_output_manager: OutputManager,
+) -> None:
+    """Tests that directory cleanup failures propagate to the caller."""
+    tm = TaskManager()
+    tm.output_manager = mock_output_manager
+
+    output_directory = tmp_path / "output"
+    e2e_output_directory = output_directory / "end_to_end_testing"
+
+    e2e_output_directory.mkdir(parents=True)
+
+    old_results_file = e2e_output_directory / "old_results.json"
+    old_results_file.write_text("{}")
+
+    mock_empty_dir = mocker.patch.object(
+        Utility,
+        "empty_dir",
+        side_effect=PermissionError("Unable to remove existing results."),
+    )
+    mock_add_log = mocker.patch.object(mock_output_manager, "add_log")
+
+    with pytest.raises(
+        PermissionError,
+        match="Unable to remove existing results",
+    ):
+        tm._prepare_e2e_output_directory(
+            output_directory=output_directory,
+            e2e_output_subdirectory="end_to_end_testing",
+        )
+
+    mock_empty_dir.assert_called_once_with(e2e_output_directory)
+    mock_add_log.assert_not_called()
+
+    assert old_results_file.exists()
 
 
 @pytest.mark.parametrize("suppress_logs", [True, False])
