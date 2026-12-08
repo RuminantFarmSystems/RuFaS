@@ -215,6 +215,7 @@ class TaskManager:
             metadata_path=metadata_path, input_root=Path(""), task_id="TASK MANAGER", cross_validation_file_paths=None
         )
         task_config: dict[str, Any] = self.input_manager.get_data("tasks")
+        print(task_config)
         for task in task_config.get("tasks", []):
             filters_path = Path(task["filters_directory"])
             self.output_manager.validate_filter_content(filters_path)

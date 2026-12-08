@@ -1,7 +1,7 @@
 {
     "start_date": "2013:1",
     "end_date": "2019:365",
-    "simulation_type": "rufas_setup_test",
+    "simulation_type": "rufas_setup",
     "nutrient_standard": "NASEM",
     "FIPS_county_code": 55025,
     "include_detailed_values": false
