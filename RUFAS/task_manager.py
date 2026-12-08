@@ -248,10 +248,7 @@ class TaskManager:
             info_map,
         )
 
-        if (
-            len(parsed_single_run_args) == 1
-            and parsed_single_run_args[0]["task_type"] == TaskType.RUFAS_SETUP
-        ):
+        if len(parsed_single_run_args) == 1 and parsed_single_run_args[0]["task_type"] == TaskType.RUFAS_SETUP:
             self._handle_rufas_setup(
                 args=parsed_single_run_args[0],
                 output_directory=output_directory,
@@ -804,9 +801,11 @@ class TaskManager:
 
         if multi_run_args["sampler"] == "fractional_factorial":
             from SALib.sample import ff as fractional_factorial_sampler
+
             sampled_values = fractional_factorial_sampler.sample(parsed_SA_input_variables, seed=random_seed)
         elif multi_run_args["sampler"] == "sobol":
             from SALib.sample import sobol as sobol_sampler
+
             sampled_values = sobol_sampler.sample(
                 parsed_SA_input_variables,
                 multi_run_args["sampler_n"],
@@ -815,6 +814,7 @@ class TaskManager:
             )
         elif multi_run_args["sampler"] == "morris":
             from SALib.sample import morris as morris_sampler
+
             sampled_values = morris_sampler.sample(
                 parsed_SA_input_variables, multi_run_args["sampler_n"], seed=random_seed
             )
@@ -1235,6 +1235,7 @@ class TaskManager:
             ``OutputManager`` instance used for logging.
         """
         from RUFAS.biophysical.animal.herd_factory import HerdFactory
+
         info_map = {
             "class": TaskManager.__name__,
             "function": TaskManager.handle_herd_initialization.__name__,
@@ -1264,6 +1265,7 @@ class TaskManager:
             If ``simulation_type`` is missing from ``args``.
         """
         from RUFAS.simulation_engine import SimulationEngine, SimulationType
+
         info_map = {
             "class": TaskManager.__name__,
             "function": TaskManager.handle_single_simulation_run.__name__,
@@ -1785,6 +1787,7 @@ class TaskManager:
             ``OutputManager`` instance used for logging and recording the seed used.
         """
         import numpy
+
         info_map: dict[str, str | MeasurementUnits] = {
             "class": TaskManager.__name__,
             "function": TaskManager.set_random_seed.__name__,
@@ -2035,38 +2038,22 @@ class TaskManager:
         name_width = max((len(result.name) for result in results), default=0)
 
         for result in results:
-            lines.append(
-                f"{result.name:<{name_width}}  "
-                f"{TaskManager._format_setup_status(result.status)}"
-            )
+            lines.append(f"{result.name:<{name_width}}  " f"{TaskManager._format_setup_status(result.status)}")
 
             if result.message:
                 lines.append(f"    {result.message}")
 
-        passed = sum(
-            result.status == SetupCheckStatus.PASSED for result in results
-        )
-        failed = sum(
-            result.status == SetupCheckStatus.FAILED for result in results
-        )
-        warnings = sum(
-            result.status == SetupCheckStatus.WARNING for result in results
-        )
-        skipped = sum(
-            result.status == SetupCheckStatus.SKIPPED for result in results
-        )
+        passed = sum(result.status == SetupCheckStatus.PASSED for result in results)
+        failed = sum(result.status == SetupCheckStatus.FAILED for result in results)
+        warnings = sum(result.status == SetupCheckStatus.WARNING for result in results)
+        skipped = sum(result.status == SetupCheckStatus.SKIPPED for result in results)
 
         lines.extend(
             [
                 "-" * width,
-                f"Passed: {passed} | Failed: {failed} | "
-                f"Warnings: {warnings} | Skipped: {skipped}",
+                f"Passed: {passed} | Failed: {failed} | " f"Warnings: {warnings} | Skipped: {skipped}",
                 "",
-                (
-                    "RuFaS setup verification FAILED."
-                    if failed
-                    else "RuFaS setup verification PASSED."
-                ),
+                ("RuFaS setup verification FAILED." if failed else "RuFaS setup verification PASSED."),
                 "No simulation was executed.",
                 "No simulation-related post-processing was performed.",
                 separator,
@@ -2229,6 +2216,7 @@ class TaskManager:
     ) -> None:
         """Handler for all methods related to updating the Data Collection App."""
         from RUFAS.data_collection_app_updater import DataCollectionAppUpdater
+
         dca_updater = DataCollectionAppUpdater()
 
         task_metadata_properties = args["task_manager_metadata_properties"]

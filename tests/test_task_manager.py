@@ -432,10 +432,7 @@ def test_task_manager_start(  # noqa: C901
             verbosity=verbosity,
         )
     else:
-        assert all(
-            task_args["task_type"] == TaskType.SIMULATION_SINGLE_RUN
-            for task_args in runnable_args
-        )
+        assert all(task_args["task_type"] == TaskType.SIMULATION_SINGLE_RUN for task_args in runnable_args)
         assert [task_args["output_prefix"] for task_args in runnable_args] == [
             "single_run",
             "multi_run",
@@ -485,13 +482,16 @@ def test_task_manager_start(  # noqa: C901
             "function": TaskManager.start.__name__,
         },
     )
-    assert mock_add_log.call_args_list.count(
-        call(
-            "Task Manager workers",
-            f"Task Manager is going to run {workers} in parallel.",
-            info_map,
+    assert (
+        mock_add_log.call_args_list.count(
+            call(
+                "Task Manager workers",
+                f"Task Manager is going to run {workers} in parallel.",
+                info_map,
+            )
         )
-    ) == 1
+        == 1
+    )
 
 
 def test_task_manager_start_invalid_data(
@@ -1970,9 +1970,7 @@ def test_handle_herd_initialization(
         autospec=True,
     )
     mock_herd_factory = mock_herd_factory_init.return_value
-    mock_add_log = mocker.patch.object(
-        mock_output_manager, "add_log", return_value=None
-    )
+    mock_add_log = mocker.patch.object(mock_output_manager, "add_log", return_value=None)
 
     task_manager.handle_herd_initialization(args, mock_output_manager)
 
@@ -1987,9 +1985,7 @@ def test_handle_herd_initialization(
     ]
 
     mock_add_log.assert_has_calls(om_add_log_call_list)
-    mock_herd_factory_init.assert_called_once_with(
-        init_herd, save_animals, save_animals_directory
-    )
+    mock_herd_factory_init.assert_called_once_with(init_herd, save_animals, save_animals_directory)
     mock_herd_factory.initialize_herd.assert_called_once_with()
 
 
@@ -2026,9 +2022,7 @@ def test_single_simulation_run(
     ]
     mock_add_log.assert_has_calls(om_add_log_call_list)
 
-    mock_simulation_engine_init.assert_called_once_with(
-        simulation_type=SimulationType.FULL_FARM
-    )
+    mock_simulation_engine_init.assert_called_once_with(simulation_type=SimulationType.FULL_FARM)
     mock_simulation_engine.simulate.assert_called_once_with()
 
 
