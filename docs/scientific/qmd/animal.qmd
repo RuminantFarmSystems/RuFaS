@@ -3974,7 +3974,7 @@ Total manure excretion (kg/d):
 [[**AN.EXC.11**]]{.aside .content-visible when-format="html"}
 
 $$
-\text{total\_manure\_excreted} = (4.158 \times \text{dry\_matter\_intake}) - (0.246 \times \text{body\_weight})
+\text{total\_manure\_excreted} = (4.158 \times \text{dry\_matter\_intake}) - (0.0246 \times \text{body\_weight})
 $$
 :::
 
