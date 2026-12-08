@@ -175,6 +175,10 @@ def test_task_manager_start(  # noqa: C901
         mock_output_manager,
         "add_log",
     )
+    mock_handle_rufas_setup = mocker.patch.object(
+        tm,
+        "_handle_rufas_setup",
+    )
 
     mocker.patch.object(tm, "get_rufas_version", return_value="1.0.0")
     mock_check_dependencies = mocker.patch.object(tm, "check_dependencies")
@@ -322,12 +326,15 @@ def test_task_manager_start(  # noqa: C901
         is_end_to_end_testing_run=False,
     )
 
+    mock_handle_rufas_setup.assert_not_called()
+
     info_map = {
         "class": TaskManager.__name__,
         "function": TaskManager.start.__name__,
     }
 
-    expanded_len = 1 if is_end_to_end_test_task or is_update_end_to_end_test_task else 2
+    parsed_len = 1 if is_e2e_execution else 2
+    expanded_len = 1 if is_e2e_execution else 2
 
     expected_add_log_calls = [
         call(
@@ -337,7 +344,7 @@ def test_task_manager_start(  # noqa: C901
         ),
         call(
             "Task Manager parsed tasks",
-            "Parsed 2 tasks args.",
+            f"Parsed {parsed_len} tasks args.",
             info_map,
         ),
         call(
@@ -369,24 +376,6 @@ def test_task_manager_start(  # noqa: C901
     mock_parse_input_tasks.assert_called_once_with()
     mock_expand_multi_runs_to_single_runs.assert_called_once_with(parsed_multi_run_args)
 
-    if not is_end_to_end_test_task and not is_update_end_to_end_test_task:
-        mock_run_tasks.assert_called_once_with(
-            [
-                {
-                    "task_type": TaskType.SIMULATION_SINGLE_RUN,
-                    "task_id": "1/2",
-                },
-                {
-                    "task_type": TaskType.SIMULATION_SINGLE_RUN,
-                    "task_id": "2/2",
-                },
-            ],
-            produce_graphics,
-            metadata_depth_limit,
-            workers,
-            Path("metadata/path"),
-            Path("output/directory"),
-            verbosity,
     if workers > 1:
         mock_pool.assert_called_once_with(workers, maxtasksperchild=1)
         assert tm.pool is mock_pool.return_value
@@ -443,6 +432,14 @@ def test_task_manager_start(  # noqa: C901
             verbosity=verbosity,
         )
     else:
+        assert all(
+            task_args["task_type"] == TaskType.SIMULATION_SINGLE_RUN
+            for task_args in runnable_args
+        )
+        assert [task_args["output_prefix"] for task_args in runnable_args] == [
+            "single_run",
+            "multi_run",
+        ]
         mock_process_e2e_results.assert_not_called()
 
     if is_end_to_end_test_task:
@@ -488,6 +485,13 @@ def test_task_manager_start(  # noqa: C901
             "function": TaskManager.start.__name__,
         },
     )
+    assert mock_add_log.call_args_list.count(
+        call(
+            "Task Manager workers",
+            f"Task Manager is going to run {workers} in parallel.",
+            info_map,
+        )
+    ) == 1
 
 
 def test_task_manager_start_invalid_data(

@@ -242,24 +242,6 @@ class TaskManager:
 
         parsed_single_run_args, parsed_multi_run_args = self._parse_input_tasks()
 
-        is_e2e_execution = any(task["task_type"] in END_TO_END_TESTING_TASK_TYPES for task in parsed_multi_run_args)
-
-        if is_e2e_execution and task_config["use_dedicated_e2e_output_directory"]:
-            e2e_output_directory = self._prepare_e2e_output_directory(
-                output_directory=output_directory,
-                e2e_output_subdirectory=task_config["e2e_output_subdirectory"],
-            )
-
-            for task_args in parsed_multi_run_args:
-                task_args["json_output_directory"] = e2e_output_directory
-
-        workers: int = task_config["parallel_workers"]
-        self.output_manager.add_log(
-            "Task Manager workers",
-            f"Task Manager is going to run {workers} in parallel.",
-            info_map,
-        )
-        self.pool = multiprocessing.Pool(workers, maxtasksperchild=1) if workers > 1 else None
         self.output_manager.add_log(
             "Task Manager parsed tasks",
             f"Parsed {len(parsed_single_run_args) + len(parsed_multi_run_args)} tasks args.",
@@ -280,6 +262,17 @@ class TaskManager:
                 exclude_info_maps=exclude_info_maps,
             )
             return
+
+        is_e2e_execution = any(task["task_type"] in END_TO_END_TESTING_TASK_TYPES for task in parsed_multi_run_args)
+
+        if is_e2e_execution and task_config["use_dedicated_e2e_output_directory"]:
+            e2e_output_directory = self._prepare_e2e_output_directory(
+                output_directory=output_directory,
+                e2e_output_subdirectory=task_config["e2e_output_subdirectory"],
+            )
+
+            for task_args in parsed_multi_run_args:
+                task_args["json_output_directory"] = e2e_output_directory
 
         workers: int = task_config["parallel_workers"]
 
