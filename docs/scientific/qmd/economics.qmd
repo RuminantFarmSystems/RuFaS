@@ -1,3 +1,8 @@
+---
+# Globally set all the tables to take up the full "page" layout.
+tbl-column: page
+---
+
 ![Economics module icon](../resources/images/ecn_icon.png){width=25%}
 # Economics Module
 <!-- reuse code to import functions from "../scripts/": -->
@@ -969,7 +974,7 @@ import_table(
 
 ```{python}
 #| label: tbl-ec-var-feed
-#| tbl-cap: Data sources for commodity_prices.[[feed_form]]{.purple-text} variables (1 = @nass2024, 2 = @ams2025a 6 = @rotz1996, 7 = @ams2025b, 8 = @bcrc2020, 9 = edwards2018, 10 = @sand2023, 11 = @hartschuh2024, 12 = @businsider2025, 13 = @wright2009, 14 = @agcare2025, 15 = hubers2025a, 16 = @hubers2025b).
+#| tbl-cap: Data sources for commodity_prices.[[feed_form]]{.purple-text} variables (1 = @nass2024, 2 = @ams2025a 6 = @rotz1996, 7 = @ams2025b, 8 = @bcrc2020, 9 = @edwards2018, 10 = @sand2023, 11 = @hartschuh2024, 12 = @businsider2025, 13 = @wright2009, 14 = @agcare2025, 15 = @hubers2025a, 16 = @hubers2025b).
 import_table(
     "../resources/table_data/economics/tbl-ec-var-feed.csv",
     colalign=["left", "left", "center", "center"],

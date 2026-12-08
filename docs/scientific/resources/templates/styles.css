@@ -106,3 +106,15 @@ table tbody tr > * {
   background-color: white !important;
   box-shadow: none !important;
 }
+
+/* =========================================
+   TEXT COLORS
+========================================= */
+
+.blue-text {
+  color: #1976D2;
+}
+
+.purple-text {
+  color: #7B1FA2;
+}
