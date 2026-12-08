@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from typing import Any, Generator, Type
 from unittest.mock import MagicMock, call, patch
 
+from RUFAS.simulation_engine import SimulationType
 import pytest
 from pytest_mock import MockerFixture
 from packaging.version import Version
@@ -172,10 +173,12 @@ def test_task_manager_start(
     mock_check_dependencies = mocker.patch.object(
         tm,
         "check_dependencies",
+        return_value=None,
     )
     mock_check_python_version = mocker.patch.object(
         tm,
         "check_python_version",
+        return_value=None,
     )
 
     if is_end_to_end_test_task:
@@ -222,12 +225,15 @@ def test_task_manager_start(
         mock_parse_input_tasks = mocker.patch.object(
             tm,
             "_parse_input_tasks",
-            return_value=([{}], [{}]),
+            return_value=(
+                [{"task_type": TaskType.SIMULATION_SINGLE_RUN}],
+                [{"task_type": TaskType.SIMULATION_MULTI_RUN}],
+            ),
         )
         mock_expand_multi_runs_to_single_runs = mocker.patch.object(
             tm,
             "_expand_multi_runs_to_single_runs",
-            return_value=[{}],
+            return_value=[{"task_type": TaskType.SIMULATION_SINGLE_RUN}],
         )
 
     mock_run_tasks = mocker.patch.object(
@@ -299,13 +305,13 @@ def test_task_manager_start(
             info_map,
         ),
         call(
-            "Task Manager workers",
-            f"Task Manager is going to run {workers} in parallel.",
+            "Task Manager parsed tasks",
+            "Parsed 2 tasks args.",
             info_map,
         ),
         call(
-            "Task Manager parsed tasks",
-            "Parsed 2 tasks args.",
+            "Task Manager workers",
+            f"Task Manager is going to run {workers} in parallel.",
             info_map,
         ),
         call(
@@ -314,6 +320,8 @@ def test_task_manager_start(
             info_map,
         ),
     ]
+
+    mock_add_log.assert_has_calls(expected_add_log_calls)
 
     mock_add_log.assert_has_calls(expected_add_log_calls)
 
@@ -330,8 +338,14 @@ def test_task_manager_start(
     if not is_end_to_end_test_task and not is_update_end_to_end_test_task:
         mock_run_tasks.assert_called_once_with(
             [
-                {"task_id": "1/2"},
-                {"task_id": "2/2"},
+                {
+                    "task_type": TaskType.SIMULATION_SINGLE_RUN,
+                    "task_id": "1/2",
+                },
+                {
+                    "task_type": TaskType.SIMULATION_SINGLE_RUN,
+                    "task_id": "2/2",
+                },
             ],
             produce_graphics,
             metadata_depth_limit,
@@ -1726,12 +1740,21 @@ def test_handle_herd_initialization(
     mock_output_manager: OutputManager,
     mocker: MockerFixture,
 ) -> None:
-    """Unit test for TaskManager.handle_herd_initialization()"""
-    args = {"init_herd": init_herd, "save_animals": save_animals, "save_animals_directory": save_animals_directory}
-    mock_herd_factory = mocker.patch("RUFAS.biophysical.animal.herd_factory.HerdFactory")
-    mock_herd_factory_init = mocker.patch("RUFAS.task_manager.HerdFactory", return_value=mock_herd_factory)
-    mock_initialize_herd = mocker.patch.object(mock_herd_factory, "initialize_herd")
-    mock_add_log = mocker.patch.object(mock_output_manager, "add_log", return_value=None)
+    """Tests herd initialization and associated logging."""
+    args = {
+        "init_herd": init_herd,
+        "save_animals": save_animals,
+        "save_animals_directory": save_animals_directory,
+    }
+
+    mock_herd_factory_init = mocker.patch(
+        "RUFAS.biophysical.animal.herd_factory.HerdFactory",
+        autospec=True,
+    )
+    mock_herd_factory = mock_herd_factory_init.return_value
+    mock_add_log = mocker.patch.object(
+        mock_output_manager, "add_log", return_value=None
+    )
 
     task_manager.handle_herd_initialization(args, mock_output_manager)
 
@@ -1744,25 +1767,30 @@ def test_handle_herd_initialization(
         call("Herd initialization start", "Initializing herd data...", info_map),
         call("Herd initialization complete", "Herd data initialized.", info_map),
     ]
-    mock_add_log.assert_has_calls(om_add_log_call_list)
 
-    mock_herd_factory_init.assert_called_once_with(init_herd, save_animals, save_animals_directory)
-    mock_initialize_herd.assert_called_once()
+    mock_add_log.assert_has_calls(om_add_log_call_list)
+    mock_herd_factory_init.assert_called_once_with(
+        init_herd, save_animals, save_animals_directory
+    )
+    mock_herd_factory.initialize_herd.assert_called_once_with()
 
 
 def test_single_simulation_run(
     task_manager: TaskManager, mock_output_manager: OutputManager, mocker: MockerFixture
 ) -> None:
-    """Unit test for TaskManager.handle_single_simulation_run()"""
+    """Tests single simulation execution and associated logging."""
     mock_handle_herd_initialization = mocker.patch.object(TaskManager, "handle_herd_initialization")
 
-    args: dict[str, Any] = {"task_type": TaskType.SIMULATION_SINGLE_RUN, "simulation_type": "full_farm"}
+    args: dict[str, Any] = {
+        "task_type": TaskType.SIMULATION_SINGLE_RUN,
+        "simulation_type": "full_farm",
+    }
 
-    mock_simulation_engine = mocker.patch("RUFAS.simulation_engine.SimulationEngine")
     mock_simulation_engine_init = mocker.patch(
-        "RUFAS.task_manager.SimulationEngine", return_value=mock_simulation_engine
+        "RUFAS.simulation_engine.SimulationEngine",
+        autospec=True,
     )
-    mock_simulate = mocker.patch.object(mock_simulation_engine, "simulate")
+    mock_simulation_engine = mock_simulation_engine_init.return_value
     mock_add_log = mocker.patch.object(mock_output_manager, "add_log", return_value=None)
 
     task_manager.handle_single_simulation_run(args, mock_output_manager)
@@ -1780,8 +1808,10 @@ def test_single_simulation_run(
     ]
     mock_add_log.assert_has_calls(om_add_log_call_list)
 
-    mock_simulation_engine_init.assert_called_once()
-    mock_simulate.assert_called_once()
+    mock_simulation_engine_init.assert_called_once_with(
+        simulation_type=SimulationType.FULL_FARM
+    )
+    mock_simulation_engine.simulate.assert_called_once_with()
 
 
 def test_compare_metadata_properties_tasks(mocker: MockerFixture) -> None:
