@@ -6,7 +6,7 @@ import pytest
 from pytest_mock import MockerFixture
 from RUFAS.biophysical.feed_storage.baleage import Baleage
 from RUFAS.biophysical.feed_storage.grain import Dry, HighMoisture
-from RUFAS.biophysical.feed_storage.hay import Hay, ProtectedIndoors, ProtectedTarped, ProtectedWrapped, Unprotected
+from RUFAS.biophysical.feed_storage.hay import Hay, ProtectedIndoor, ProtectedTarped, ProtectedWrapped, Unprotected
 from RUFAS.biophysical.feed_storage.silage import Bag, Bunker, Pile
 from RUFAS.biophysical.feed_storage.storage import Storage
 from RUFAS.biophysical.feed_storage.feed_storage_enum import StorageType
@@ -25,7 +25,7 @@ def test_get_storage_class_returns_enum_value(member: StorageType) -> None:
     "input_str, expected_class",
     [
         ("Hay", Hay),
-        ("ProtectedIndoor", ProtectedIndoors),
+        ("ProtectedIndoor", ProtectedIndoor),
         ("ProtectedWrapped", ProtectedWrapped),
         ("Unprotected", Unprotected),
         ("ProtectedTarped", ProtectedTarped),
@@ -66,7 +66,7 @@ def _find_storage_type_patterns(node: object) -> list[str]:
     return patterns
 
 
-@pytest.mark.parametrize("storage_type", [ProtectedIndoors, ProtectedWrapped, ProtectedTarped, Unprotected])
+@pytest.mark.parametrize("storage_type", [ProtectedIndoor, ProtectedWrapped, ProtectedTarped, Unprotected])
 def test_hay_storage_type_names_match_input_metadata_pattern(storage_type: Type["Storage"]) -> None:
     """Every hay storage type name the code accepts must also be accepted by the input metadata schema."""
     metadata_path = Path(__file__).parents[3] / "RUFAS" / "input" / "metadata" / "properties" / "default.json"
