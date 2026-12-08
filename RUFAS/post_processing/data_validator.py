@@ -200,7 +200,7 @@ class Modifiability(Enum):
 
 class DataValidator:
     """
-    This class is will be utilized to validate all types of data across RuFas codebase.
+    This class will be utilized to validate all types of data across RuFas codebase.
     """
 
     def validate_properties(self, metadata: dict[str, Any], metadata_depth_limit: int) -> tuple[bool, str]:
@@ -1855,7 +1855,7 @@ class DataValidator:
 
 class CrossValidator:
     """
-    This class is will be utilized for cross-validation.
+    This class will be utilized for cross-validation.
 
     Attributes
     ----------
