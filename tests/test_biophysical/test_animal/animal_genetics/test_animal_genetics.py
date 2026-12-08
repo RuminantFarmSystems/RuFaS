@@ -147,6 +147,40 @@ def test_animal_genetics_init(
 
 
 @pytest.mark.parametrize(
+    "animal_type, birth_month, dam_tbv_fat, dam_tbv_protein",
+    [
+        (AnimalType.LAC_COW, 1, 10.0, 20.0),
+        (AnimalType.CALF, None, 10.0, 20.0),
+        (AnimalType.CALF, 1, None, 20.0),
+        (AnimalType.CALF, 1, 10.0, None),
+    ],
+)
+def test_animal_genetics_init_invalid_newborn_calf(
+    animal_type: AnimalType,
+    birth_month: int | None,
+    dam_tbv_fat: float | None,
+    dam_tbv_protein: float | None,
+    mocker: MockerFixture,
+) -> None:
+    """Test that an error is raised when a newborn calf's genetics are initialized without the required values."""
+    mock_calculate_newborn_calf_tbv_values = mocker.patch.object(Genetics, "_calculate_newborn_calf_tbv_values")
+    mock_add_error = mocker.patch.object(Genetics.om, "add_error")
+
+    with pytest.raises(ValueError, match="Initializing genetics for a newborn calf needs"):
+        Genetics(
+            animal_type=animal_type,
+            birth_year=2020,
+            birth_month=birth_month,
+            initialize_new_born_calf=True,
+            dam_tbv_fat=dam_tbv_fat,
+            dam_tbv_protein=dam_tbv_protein,
+        )
+
+    mock_add_error.assert_called_once()
+    mock_calculate_newborn_calf_tbv_values.assert_not_called()
+
+
+@pytest.mark.parametrize(
     "birth_year, animal_type, parity, ebv_recalculate",
     [
         (2020, AnimalType.LAC_COW, 0, True),
