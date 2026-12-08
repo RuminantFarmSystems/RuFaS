@@ -1064,7 +1064,7 @@ import_table(
 
 ```{python}
 #| label: tbl-ec-var-services
-#| tbl-cap: Data sources for other farm services variables (1 = @nass2024, 31 = @ams2023, 32 = @amn2024).
+#| tbl-cap: Data sources for other farm services variables (1 = @nass2024, 31 = @ams2023, 32 = @ams2024).
 import_table(
     "../resources/table_data/economics/tbl-ec-var-services.csv",
     colalign=["left", "left", "center", "center"],

@@ -3,6 +3,11 @@
 <!-- reuse code to import functions from "../scripts/": -->
 {{< include ../scripts/_import-from-scripts.qmd >}}
 
+## v2.0.0
+
+* **New Chapters**:
+    * Economics - includes the key economic tradeoffs relevant to dairy farm decision-making. While the module does support the economic evaluation of individual or combined farm practices, it is not intended to perform a full whole-farm economic assessment accounting for all capital investments, operating expenses, and revenue streams. Instead, it supports targeted evaluations of specific management or investment strategies by quantifying their impact on relevant costs, revenue streams, and return metrics.
+
 ## v1.1.0
 
 In v1.1.0 the scientific documents were transfered into a new format (Quarto) and the following changes were made:
