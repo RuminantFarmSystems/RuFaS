@@ -128,14 +128,14 @@ class ManureManager:
         Raises
         ------
         ValueError
+            If a manure stream has no pen manure data or no first-processor name.
+        KeyError
             If a first-processor name is not found in the list of all processors.
 
         """
-        for stream in manure_streams.values():
-            assert stream.pen_manure_data is not None
-            first_processor_name = stream.pen_manure_data.first_processor
+        for stream_name, stream in manure_streams.items():
+            first_processor_name = self._get_first_processor_name(stream_name, stream)
             try:
-                assert first_processor_name is not None
                 first_processor = self.all_processors[first_processor_name]
             except KeyError:
                 self._om.add_error(
@@ -167,6 +167,45 @@ class ManureManager:
 
         self._manure_nutrient_manager.reset_nutrient_pools()
         self._build_nutrient_pools()
+
+    def _get_first_processor_name(self, stream_name: str, stream: ManureStream) -> str:
+        """
+        Gets the name of the first processor that a manure stream is sent to.
+
+        Parameters
+        ----------
+        stream_name : str
+            The name of the manure stream.
+        stream : ManureStream
+            The manure stream to get the first processor of.
+
+        Returns
+        -------
+        str
+            The name of the first processor of the manure stream.
+
+        Raises
+        ------
+        ValueError
+            If the manure stream has no pen manure data or no first-processor name.
+
+        """
+        info_map = {"class": self.__class__.__name__, "function": self._get_first_processor_name.__name__}
+        if stream.pen_manure_data is None:
+            error_message = (
+                f"Manure stream '{stream_name}' has no pen manure data, so its first processor is unknown. Every "
+                "manure stream sent to the manure module needs pen manure data."
+            )
+            self._om.add_error("Missing Pen Manure Data", error_message, info_map)
+            raise ValueError(error_message)
+        if stream.pen_manure_data.first_processor is None:
+            error_message = (
+                f"Manure stream '{stream_name}' has no first processor to send its manure to. For a parlor stream, "
+                "set 'first_parlor_processor' for the pen; for any other stream, set its 'first_processor'."
+            )
+            self._om.add_error("Missing First-Processor Name", error_message, info_map)
+            raise ValueError(error_message)
+        return stream.pen_manure_data.first_processor
 
     def _build_nutrient_pools(self) -> None:
         """Build the pool for aggregated storage type."""
@@ -1195,6 +1234,11 @@ class ManureManager:
         NutrientRequestResults | None
             Results carrying the combined contents of every DailySpread processor, or ``None`` if no
             DailySpread manure was available.
+
+        Raises
+        ------
+        TypeError
+            If a storage grouped with the DailySpread storages is not a DailySpread.
         """
         daily_spread_storages, _ = self._split_storages_by_daily_spread()
         nitrogen = 0.0
@@ -1204,7 +1248,18 @@ class ManureManager:
         volatile_solids = 0.0
         lignin = 0.0
         for storage in daily_spread_storages:
-            assert isinstance(storage, DailySpread)
+            if not isinstance(storage, DailySpread):
+                error_message = (
+                    f"Storage '{storage.name}' was grouped with the daily spread storages but is a "
+                    f"{type(storage).__name__}. Only daily spread storages can have all of their available manure "
+                    "spread."
+                )
+                self._om.add_error(
+                    "Unexpected Storage Type",
+                    error_message,
+                    {"class": self.__class__.__name__, "function": self._handle_spread_all_available_manure.__name__},
+                )
+                raise TypeError(error_message)
             stream = storage.available_for_field_application
             nitrogen += stream.nitrogen
             phosphorus += stream.phosphorus
