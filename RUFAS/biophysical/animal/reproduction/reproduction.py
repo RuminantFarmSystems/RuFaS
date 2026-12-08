@@ -1607,7 +1607,6 @@ class Reproduction:
     ) -> ReproductionDataStream:
         """Updates the reproduction state to 'IN_OVSYNCH'"""
         self.repro_state_manager.enter(ReproStateEnum.IN_OVSYNCH)
-        assert simulation_day
         return reproduction_data_stream
 
     def _repeat_estrus_simulation_before_vwp(
