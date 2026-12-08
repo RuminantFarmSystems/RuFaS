@@ -25,7 +25,7 @@ def test_get_storage_class_returns_enum_value(member: StorageType) -> None:
     "input_str, expected_class",
     [
         ("Hay", Hay),
-        ("ProtectedIndoors", ProtectedIndoors),
+        ("ProtectedIndoor", ProtectedIndoors),
         ("ProtectedWrapped", ProtectedWrapped),
         ("Unprotected", Unprotected),
         ("ProtectedTarped", ProtectedTarped),
@@ -77,4 +77,4 @@ def test_hay_storage_type_names_match_input_metadata_pattern(storage_type: Type[
     hay_patterns = [pattern for pattern in patterns if "Unprotected" in pattern]
     assert hay_patterns, "expected a hay `storage_type` pattern in the default metadata properties"
     for pattern in hay_patterns:
-        assert re.fullmatch(pattern, storage_type.__name__) is not None
+        assert re.fullmatch(pattern, next(m.name for m in StorageType if m.value is storage_type)) is not None

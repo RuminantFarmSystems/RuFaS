@@ -12,7 +12,7 @@ class StorageType(Enum):
     """Enumeration of feed storage types."""
 
     Hay = Hay
-    ProtectedIndoors = ProtectedIndoors
+    ProtectedIndoor = ProtectedIndoors
     ProtectedWrapped = ProtectedWrapped
     ProtectedTarped = ProtectedTarped
     Unprotected = Unprotected
