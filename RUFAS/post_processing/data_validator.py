@@ -232,11 +232,8 @@ class DataValidator:
             current_obj, depth, path = stack.pop()
 
             if depth > metadata_depth_limit:
-                logger.error(
-                    f"Metadata depth exceeds maximum allowed depth" f" of {metadata_depth_limit} at path {path}",
-                    extra={"rufas_log_name": "Max metadata depth exceeded."},
-                )
                 error_message = f"Metadata depth exceeds maximum allowed depth of {metadata_depth_limit} at path {path}"
+                logger.error(error_message, extra={"rufas_log_name": "Max metadata depth exceeded."})
                 return False, error_message
 
             if depth > current_max_depth:
@@ -254,11 +251,8 @@ class DataValidator:
                                 return valid, error_message
                         else:
                             if value_type is not None:
-                                logger.error(
-                                    f"'type' value not" f" in {type_to_validator_map.keys()}",
-                                    extra={"rufas_log_name": "Properties value type error"},
-                                )
                                 error_message = f"Properties 'type' value not in {list(type_to_validator_map.keys())}"
+                                logger.error(error_message, extra={"rufas_log_name": "Properties value type error"})
                                 return False, error_message
         logger.info(
             f"Max depth of metadata properties is {current_max_depth}",
@@ -313,41 +307,28 @@ class DataValidator:
 
         """
         if missing_required_keys := required_properties_keys - properties.keys():
-            logger.error(
-                f"Missing required keys {sorted(missing_required_keys)} for"
-                f" {path}. Required"
-                f" keys are {sorted(required_properties_keys)}.",
-                extra={"rufas_log_name": "Metadata Validation"},
-            )
             error_message = (
                 f"Missing required keys {sorted(missing_required_keys)} for {path}."
                 f" Required keys are {sorted(required_properties_keys)}."
             )
+            logger.error(error_message, extra={"rufas_log_name": "Metadata Validation"})
             return False, error_message
 
         property_type = properties.get("type", "Unknown type")
         valid_properties_keys = required_properties_keys.union(optional_properties_keys)
         if property_type == "object":
             if not (set(properties.keys()) - valid_properties_keys):
-                logger.error(
-                    f"No unique keys for {path}. At least one unique key is" f" expected.",
-                    extra={"rufas_log_name": "Metadata Validation"},
-                )
                 error_message = f"No unique keys for {path}. At least one unique key is expected."
+                logger.error(error_message, extra={"rufas_log_name": "Metadata Validation"})
                 return False, error_message
             return True, ""
 
         if invalid_keys := set(properties.keys()) - valid_properties_keys:
-            logger.error(
-                f"Invalid keys {sorted(invalid_keys)} in {property_type} for"
-                f" {path}. Valid"
-                f" keys are {sorted(valid_properties_keys)}.",
-                extra={"rufas_log_name": "Metadata Validation"},
-            )
             error_message = (
                 f"Invalid keys {sorted(invalid_keys)} in {property_type} for {path}. Valid"
                 f" keys are {sorted(valid_properties_keys)}."
             )
+            logger.error(error_message, extra={"rufas_log_name": "Metadata Validation"})
             return False, error_message
 
         return True, ""
@@ -398,70 +379,47 @@ class DataValidator:
         nullable = value.get("nullable", False)
 
         if default is None and not nullable:
-            logger.error(
-                f"Invalid 'default' for '{key_path}': Value is not nullable and default is 'None'.",
-                extra={"rufas_log_name": "Invalid metadata default number value."},
-            )
             error_message = f"Invalid 'default' for '{key_path}': value is not nullable and default is 'None'."
+            logger.error(error_message, extra={"rufas_log_name": "Invalid metadata default number value."})
             return False, error_message
 
         if default is not None and not isinstance(default, (int, float)) and not has_no_default:
-            logger.error(
-                f"Invalid 'default' for '{key_path}': Expected a number but got {type(default)}.",
-                extra={"rufas_log_name": "Invalid metadata default number value."},
-            )
             error_message = f"Invalid 'default' for '{key_path}': Expected a number but got {type(default)}."
+            logger.error(error_message, extra={"rufas_log_name": "Invalid metadata default number value."})
             return False, error_message
 
         minimum = value.get("minimum")
         maximum = value.get("maximum")
 
         if minimum is not None and not isinstance(minimum, (int, float)):
-            logger.error(
-                f"Invalid 'minimum' for '{key_path}': Expected a number but" f" got {type(minimum)}.",
-                extra={"rufas_log_name": "Invalid metadata number properties minimum."},
-            )
             error_message = f"Invalid 'minimum' for '{key_path}': " f"Expected a number but got {type(minimum)}."
+            logger.error(error_message, extra={"rufas_log_name": "Invalid metadata number properties minimum."})
             return False, error_message
 
         if maximum is not None and not isinstance(maximum, (int, float)):
-            logger.error(
-                f"Invalid 'maximum' for '{key_path}': Expected a number but got" f" {type(maximum)}.",
-                extra={"rufas_log_name": "Invalid metadata number properties maximum."},
-            )
             error_message = f"Invalid 'maximum' for '{key_path}': Expected a number but got {type(maximum)}."
+            logger.error(error_message, extra={"rufas_log_name": "Invalid metadata number properties maximum."})
             return False, error_message
 
         if maximum is not None and minimum is not None and maximum < minimum:
-            logger.error(
-                f"Invalid 'range' for key '{key_path}': 'minimum' value"
-                f" {minimum} is "
-                f"greater than 'maximum' value {maximum}",
-                extra={"rufas_log_name": "Invalid range of acceptable numbers."},
-            )
             error_message = (
                 f"Invalid 'range' for key '{key_path}': 'minimum' value {minimum} is "
                 f"greater than 'maximum' value {maximum}"
             )
+            logger.error(error_message, extra={"rufas_log_name": "Invalid range of acceptable numbers."})
             return False, error_message
         if default is not None and not has_no_default:
             if minimum is not None and default < minimum:
-                logger.error(
-                    f"Invalid 'default' for '{key_path}': 'default' {default}" f" is less than 'minimum' {minimum}",
-                    extra={"rufas_log_name": "Invalid metadata default."},
-                )
                 error_message = (
                     f"Invalid 'default' for '{key_path}': 'default' {default} is " f"less than 'minimum' {minimum}"
                 )
+                logger.error(error_message, extra={"rufas_log_name": "Invalid metadata default."})
                 return False, error_message
             if maximum is not None and default > maximum:
-                logger.error(
-                    f"Invalid 'default' for '{key_path}': 'default' {default} is" f" greater than 'maximum' {maximum}",
-                    extra={"rufas_log_name": "Invalid metadata default."},
-                )
                 error_message = (
                     f"Invalid 'default' for '{key_path}': 'default' {default} is " f"greater than 'maximum' {maximum}"
                 )
+                logger.error(error_message, extra={"rufas_log_name": "Invalid metadata default."})
                 return False, error_message
 
         return True, ""
@@ -509,53 +467,36 @@ class DataValidator:
         has_no_default = default == "No default"
         nullable = value.get("nullable", False)
         if default is None and not nullable:
-            logger.error(
-                f"Invalid 'default' for '{key_path}': Value is not nullable and default is 'None'",
-                extra={"rufas_log_name": "Invalid metadata default string value."},
-            )
             error_message = f"Invalid 'default' for '{key_path}': Value is not nullable and default is 'None'"
+            logger.error(error_message, extra={"rufas_log_name": "Invalid metadata default string value."})
             return False, error_message
 
         if default is not None and not has_no_default and not isinstance(default, str):
-            logger.error(
-                f"Invalid 'default' for '{key_path}': Expected a string but got {type(default)}",
-                extra={"rufas_log_name": "Invalid metadata default string value."},
-            )
             error_message = f"Invalid 'default' for '{key_path}': Expected a string but got {type(default)}"
+            logger.error(error_message, extra={"rufas_log_name": "Invalid metadata default string value."})
             return False, error_message
 
         pattern = value.get("pattern")
         if pattern is not None and not isinstance(pattern, str):
-            logger.error(
-                f"Invalid 'pattern' for '{key_path}': Expected a string but got {type(pattern)}",
-                extra={"rufas_log_name": "Invalid metadata string properties pattern."},
-            )
             error_message = f"Invalid 'pattern' for '{key_path}': Expected a string but got {type(pattern)}"
+            logger.error(error_message, extra={"rufas_log_name": "Invalid metadata string properties pattern."})
             return False, error_message
         try:
             if pattern is not None:
                 re.compile(pattern)
         except re.error:
-            logger.error(
-                f"Invalid 'pattern' for '{key_path}': 'pattern' value '{pattern}'" f" is not " "a valid regex pattern.",
-                extra={"rufas_log_name": "Invalid metadata string properties pattern."},
-            )
             error_message = (
                 f"Invalid 'pattern' for '{key_path}': 'pattern' value '{pattern}' is not " "a valid regex pattern."
             )
+            logger.error(error_message, extra={"rufas_log_name": "Invalid metadata string properties pattern."})
             return False, error_message
         if default != "" and default is not None and not has_no_default:
             if pattern is not None and not re.match(pattern, default):
-                logger.error(
-                    f"Invalid 'default' for '{key_path}': 'default' value"
-                    f" '{default}' does not "
-                    f"match pattern {pattern}",
-                    extra={"rufas_log_name": "Invalid metadata default string value."},
-                )
                 error_message = (
                     f"Invalid 'default' for '{key_path}': 'default' value '{default}' does not "
                     f"match pattern {pattern}"
                 )
+                logger.error(error_message, extra={"rufas_log_name": "Invalid metadata default string value."})
                 return False, error_message
 
         return True, ""
@@ -602,18 +543,12 @@ class DataValidator:
         has_no_default = default == "No default"
         nullable = value.get("nullable", False)
         if default is None and not nullable:
-            logger.error(
-                f"Invalid 'default' for '{key_path}': Value is not nullable and default is 'None'",
-                extra={"rufas_log_name": "Invalid metadata default bool value."},
-            )
             error_message = f"Invalid 'default' for '{key_path}': Value is not nullable and default is 'None'"
+            logger.error(error_message, extra={"rufas_log_name": "Invalid metadata default bool value."})
             return False, error_message
         if default is not None and not isinstance(default, bool) and not has_no_default:
-            logger.error(
-                f"Invalid 'default' for '{key_path}': Expected a bool but got {type(default)}",
-                extra={"rufas_log_name": "Invalid metadata default bool value."},
-            )
             error_message = f"Invalid 'default' for key {key_path}: Expected a bool but got {type(default)}"
+            logger.error(error_message, extra={"rufas_log_name": "Invalid metadata default bool value."})
             return False, error_message
 
         return True, ""
@@ -664,34 +599,23 @@ class DataValidator:
         minimum_length = value.get("minimum_length")
         maximum_length = value.get("maximum_length")
         if minimum_length is not None and not isinstance(minimum_length, (int, float)):
-            logger.error(
-                f"Invalid 'minimum_length' for '{key_path}': Expected a number but" f" got {type(minimum_length)}",
-                extra={"rufas_log_name": "Invalid metadata default array minimum length."},
-            )
             error_message = (
                 f"Invalid 'minimum_length' for '{key_path}': " f"Expected a number but got {type(minimum_length)}"
             )
+            logger.error(error_message, extra={"rufas_log_name": "Invalid metadata default array minimum length."})
             return False, error_message
         if maximum_length is not None and not isinstance(maximum_length, (int, float)):
-            logger.error(
-                f"Invalid 'maximum_length' for '{key_path}': Expected a number but" f" got {type(maximum_length)}",
-                extra={"rufas_log_name": "Invalid metadata default array maximum length."},
-            )
             error_message = (
                 f"Invalid 'maximum_length' for '{key_path}': " f"Expected a number but got {type(maximum_length)}"
             )
+            logger.error(error_message, extra={"rufas_log_name": "Invalid metadata default array maximum length."})
             return False, error_message
         if maximum_length is not None and minimum_length is not None and maximum_length < minimum_length:
-            logger.error(
-                f"Invalid length 'range' for key '{key_path}': 'minimum_length' "
-                f"value {minimum_length} is "
-                f"greater than 'maximum_length' value {maximum_length}",
-                extra={"rufas_log_name": "Invalid metadata array length range."},
-            )
             error_message = (
                 f"Invalid length 'range' for key '{key_path}': 'minimum_length' value {minimum_length} is "
                 f"greater than 'maximum_length' value {maximum_length}"
             )
+            logger.error(error_message, extra={"rufas_log_name": "Invalid metadata array length range."})
             return False, error_message
 
         return True, ""
