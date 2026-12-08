@@ -19,6 +19,7 @@ book:
     - qmd/feed_storage.qmd
     - qmd/emissions.qmd
     - qmd/connections.qmd
+    - qmd/economics.qmd
     - qmd/abbrevs.qmd
     
 execute: 
