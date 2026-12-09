@@ -9,6 +9,10 @@ import pytest
 from pytest_mock import MockerFixture
 from packaging.version import Version
 
+from RUFAS.data_structures.setup_status_tracker import (
+    SetupCheckResult,
+    SetupCheckStatus,
+)
 from RUFAS.input_manager import InputManager
 from RUFAS.output_manager import LogVerbosity, OutputManager
 from RUFAS.task_manager import EXCLUSIVE_TASK_TYPES, MINIMUM_PYTHON_VERSION, TaskManager, TaskType
@@ -67,6 +71,9 @@ def e2e_comparison_args() -> dict[str, Any]:
         ("Compare metadata properties", TaskType.COMPARE_METADATA_PROPERTIES),
         ("data collection app update", TaskType.DATA_COLLECTION_APP_UPDATE),
         ("update e2e test results", TaskType.UPDATE_E2E_TEST_RESULTS),
+        ("rufas setup", TaskType.RUFAS_SETUP),
+        ("RUFAS_SETUP", TaskType.RUFAS_SETUP),
+        ("  RuFaS Setup  ", TaskType.RUFAS_SETUP),
     ],
 )
 def test_task_type_from_string(input_str: str, expected: TaskType) -> None:
@@ -674,6 +681,1240 @@ def mock_task_input_manager(
     return mock_input_manager
 
 
+def test_rufas_setup_task_type() -> None:
+    """Verify that RuFaS setup is an exclusive single-run task."""
+    assert TaskType.RUFAS_SETUP in EXCLUSIVE_TASK_TYPES
+    assert not TaskType.RUFAS_SETUP.is_multi_run()
+
+
+def test_parse_input_tasks_rufas_setup(
+    task_manager: TaskManager,
+    sample_task_config: dict[str, Any],
+    mock_task_input_manager: MagicMock,
+) -> None:
+    """Verify that a RuFaS setup task is parsed as a single-run task."""
+    sample_task_config["tasks"][0]["task_type"] = "RUFAS_SETUP"
+
+    single_run_args, multi_run_args = task_manager._parse_input_tasks()
+
+    assert len(single_run_args) == 1
+    assert multi_run_args == []
+    assert single_run_args[0]["task_type"] == TaskType.RUFAS_SETUP
+
+    mock_task_input_manager.get_data.assert_called_once_with("tasks")
+    mock_task_input_manager.get_metadata.assert_called_once_with("properties")
+
+
+@pytest.mark.parametrize("suppress_log_files", [True, False])
+@pytest.mark.parametrize("exclude_info_maps", [True, False])
+def test_task_manager_start_rufas_setup(
+    task_manager: TaskManager,
+    mocker: MockerFixture,
+    suppress_log_files: bool,
+    exclude_info_maps: bool,
+) -> None:
+    """Verify that setup is dispatched without executing simulation tasks."""
+    metadata_path = Path("metadata/path")
+    output_directory = Path("output/directory")
+    logs_directory = Path("logs/directory")
+
+    mock_im = mocker.MagicMock(spec=InputManager)
+    mock_im.start_data_processing.return_value = True
+    mock_im.get_data.return_value = {"parallel_workers": 4}
+
+    mock_input_manager = mocker.patch(
+        "RUFAS.task_manager.InputManager",
+        return_value=mock_im,
+    )
+
+    mock_check_python_version = mocker.patch.object(
+        task_manager,
+        "check_python_version",
+        return_value=None,
+    )
+    mock_check_dependencies = mocker.patch.object(
+        task_manager,
+        "check_dependencies",
+        return_value=None,
+    )
+    mocker.patch.object(
+        task_manager,
+        "get_rufas_version",
+        return_value="1.0.0",
+    )
+
+    mock_parse_input_tasks = mocker.patch.object(
+        task_manager,
+        "_parse_input_tasks",
+        return_value=([{"task_type": TaskType.RUFAS_SETUP}], []),
+    )
+
+    mock_handle_setup = mocker.patch.object(
+        task_manager,
+        "_handle_rufas_setup",
+    )
+    mock_pool = mocker.patch("RUFAS.task_manager.multiprocessing.Pool")
+    mock_prepare_e2e_directory = mocker.patch.object(
+        task_manager,
+        "_prepare_e2e_output_directory",
+    )
+    mock_expand_tasks = mocker.patch.object(
+        task_manager,
+        "_expand_multi_runs_to_single_runs",
+    )
+    mock_run_tasks = mocker.patch.object(task_manager, "_run_tasks")
+    mock_post_processing = mocker.patch.object(
+        TaskManager,
+        "handle_post_processing",
+    )
+    mock_input_audit = mocker.patch.object(
+        TaskManager,
+        "handle_input_data_audit",
+    )
+
+    task_manager.start(
+        metadata_path=metadata_path,
+        verbosity=LogVerbosity.LOGS,
+        exclude_info_maps=exclude_info_maps,
+        output_directory=output_directory,
+        logs_directory=logs_directory,
+        clear_output_directory=False,
+        produce_graphics=True,
+        suppress_log_files=suppress_log_files,
+        metadata_depth_limit=8,
+    )
+
+    mock_input_manager.assert_called_once_with(8)
+    mock_check_python_version.assert_called_once_with()
+    mock_check_dependencies.assert_called_once_with()
+
+    mock_im.start_data_processing.assert_called_once_with(
+        metadata_path=metadata_path,
+        input_root=Path(""),
+        task_id="TASK MANAGER",
+        cross_validation_file_paths=None,
+    )
+
+    mock_parse_input_tasks.assert_called_once_with()
+
+    expected_startup_results = [
+        SetupCheckResult(
+            name="Python version compatibility",
+            status=SetupCheckStatus.PASSED,
+        ),
+        SetupCheckResult(
+            name="Required dependency versions",
+            status=SetupCheckStatus.PASSED,
+        ),
+    ]
+
+    mock_handle_setup.assert_called_once_with(
+        output_directory=output_directory,
+        logs_directory=logs_directory,
+        rufas_version="1.0.0",
+        suppress_log_files=suppress_log_files,
+        exclude_info_maps=exclude_info_maps,
+        startup_results=expected_startup_results,
+    )
+
+    mock_pool.assert_not_called()
+    mock_prepare_e2e_directory.assert_not_called()
+    mock_expand_tasks.assert_not_called()
+    mock_run_tasks.assert_not_called()
+    mock_post_processing.assert_not_called()
+    mock_input_audit.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "python_check_fails, dependency_check_fails",
+    [
+        (True, False),
+        (False, True),
+        (True, True),
+    ],
+)
+def test_task_manager_start_environment_validation_failure(
+    task_manager: TaskManager,
+    mocker: MockerFixture,
+    python_check_fails: bool,
+    dependency_check_fails: bool,
+) -> None:
+    """Verify that failed startup checks terminate task execution normally."""
+    mock_im = mocker.MagicMock(spec=InputManager)
+
+    mocker.patch(
+        "RUFAS.task_manager.InputManager",
+        return_value=mock_im,
+    )
+
+    mock_check_python_version = mocker.patch.object(
+        task_manager,
+        "check_python_version",
+        return_value=None,
+        side_effect=(
+            RuntimeError("Unsupported Python version.")
+            if python_check_fails
+            else None
+        ),
+    )
+
+    mock_check_dependencies = mocker.patch.object(
+        task_manager,
+        "check_dependencies",
+        return_value=None,
+        side_effect=(
+            RuntimeError("Missing required dependency.")
+            if dependency_check_fails
+            else None
+        ),
+    )
+
+    mocker.patch.object(
+        task_manager,
+        "get_rufas_version",
+        return_value="1.0.0",
+    )
+
+    mock_print_summary = mocker.patch.object(
+        task_manager,
+        "_print_setup_summary",
+    )
+    mock_parse_tasks = mocker.patch.object(
+        task_manager,
+        "_parse_input_tasks",
+    )
+    mock_handle_setup = mocker.patch.object(
+        task_manager,
+        "_handle_rufas_setup",
+    )
+    mock_run_tasks = mocker.patch.object(task_manager, "_run_tasks")
+    mock_pool = mocker.patch("RUFAS.task_manager.multiprocessing.Pool")
+    mock_post_processing = mocker.patch.object(
+        TaskManager,
+        "handle_post_processing",
+    )
+
+    result = task_manager.start(
+        metadata_path=Path("metadata/path"),
+        verbosity=LogVerbosity.LOGS,
+        exclude_info_maps=False,
+        output_directory=Path("output/directory"),
+        logs_directory=Path("logs/directory"),
+        clear_output_directory=False,
+        produce_graphics=False,
+        suppress_log_files=False,
+        metadata_depth_limit=8,
+    )
+
+    assert result is None
+
+    mock_check_python_version.assert_called_once_with()
+    mock_check_dependencies.assert_called_once_with()
+
+    expected_results = [
+        SetupCheckResult(
+            name="Python version compatibility",
+            status=(
+                SetupCheckStatus.FAILED
+                if python_check_fails
+                else SetupCheckStatus.PASSED
+            ),
+            message=(
+                "RuntimeError: Unsupported Python version."
+                if python_check_fails
+                else ""
+            ),
+        ),
+        SetupCheckResult(
+            name="Required dependency versions",
+            status=(
+                SetupCheckStatus.FAILED
+                if dependency_check_fails
+                else SetupCheckStatus.PASSED
+            ),
+            message=(
+                "RuntimeError: Missing required dependency."
+                if dependency_check_fails
+                else ""
+            ),
+        ),
+    ]
+
+    mock_print_summary.assert_called_once_with(
+        "1.0.0",
+        expected_results,
+    )
+
+    mock_im.start_data_processing.assert_not_called()
+    mock_parse_tasks.assert_not_called()
+    mock_handle_setup.assert_not_called()
+    mock_run_tasks.assert_not_called()
+    mock_pool.assert_not_called()
+    mock_post_processing.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "dependency, expected_version_check",
+    [
+        ("example-package>=1.0", True),
+        ("example-package>=1.0; python_version >= '3.0'", True),
+        ("example-package>=1.0; python_version < '3.0'", False),
+    ],
+)
+def test_check_dependencies_environment_markers(
+    task_manager: TaskManager,
+    mocker: MockerFixture,
+    dependency: str,
+    expected_version_check: bool,
+) -> None:
+    """Verify that only applicable dependencies are checked."""
+    mocker.patch("builtins.open", mocker.mock_open(read_data=b""))
+    mocker.patch(
+        "tomllib.load",
+        return_value={"project": {"dependencies": [dependency]}},
+    )
+
+    mock_get_installed_version = mocker.patch(
+        "RUFAS.task_manager.get_installed_version",
+        return_value="1.0.0",
+    )
+    mock_add_error = mocker.patch.object(
+        task_manager.output_manager,
+        "add_error",
+    )
+
+    task_manager.check_dependencies()
+
+    if expected_version_check:
+        mock_get_installed_version.assert_called_once_with("example-package")
+    else:
+        mock_get_installed_version.assert_not_called()
+
+    mock_add_error.assert_not_called()
+
+
+def test_check_dependencies_mutually_exclusive_requirements(
+    task_manager: TaskManager,
+    mocker: MockerFixture,
+) -> None:
+    """Verify that incompatible requirements for other environments are ignored."""
+    mocker.patch("builtins.open", mocker.mock_open(read_data=b""))
+    mocker.patch(
+        "tomllib.load",
+        return_value={
+            "project": {
+                "dependencies": [
+                    "numpy==2.2.0; python_version >= '3.0'",
+                    "numpy==1.0.0; python_version < '3.0'",
+                ],
+            },
+        },
+    )
+
+    mock_get_installed_version = mocker.patch(
+        "RUFAS.task_manager.get_installed_version",
+        return_value="2.2.0",
+    )
+
+    task_manager.check_dependencies()
+
+    mock_get_installed_version.assert_called_once_with("numpy")
+
+
+def test_check_dependency_imports_success(
+    mocker: MockerFixture,
+) -> None:
+    """Verify successful imports and distribution name normalization."""
+    mocker.patch("builtins.open", mocker.mock_open(read_data=b""))
+    mocker.patch(
+        "tomllib.load",
+        return_value={
+            "project": {
+                "dependencies": [
+                    "numpy>=2.2.0",
+                    "Scikit_Learn>=1.0",
+                    "Pillow>=10.0",
+                    "SALib>=1.0",
+                ],
+            },
+        },
+    )
+
+    mocker.patch(
+        "RUFAS.task_manager.packages_distributions",
+        return_value={
+            "numpy": ["numpy"],
+            "sklearn": ["scikit-learn"],
+            "PIL": ["pillow"],
+            "SALib": ["salib"],
+            "unrelated_module": ["unrelated-package"],
+        },
+    )
+
+    mock_import_module = mocker.patch(
+        "RUFAS.task_manager.import_module",
+    )
+
+    results = TaskManager.check_dependency_imports()
+
+    assert results == [
+        SetupCheckResult(
+            name="numpy (numpy) import",
+            status=SetupCheckStatus.PASSED,
+        ),
+        SetupCheckResult(
+            name="Scikit_Learn (sklearn) import",
+            status=SetupCheckStatus.PASSED,
+        ),
+        SetupCheckResult(
+            name="Pillow (PIL) import",
+            status=SetupCheckStatus.PASSED,
+        ),
+        SetupCheckResult(
+            name="SALib (SALib) import",
+            status=SetupCheckStatus.PASSED,
+        ),
+    ]
+
+    assert mock_import_module.call_args_list == [
+        call("numpy"),
+        call("sklearn"),
+        call("PIL"),
+        call("SALib"),
+    ]
+
+
+def test_check_dependency_imports_failure(
+    mocker: MockerFixture,
+) -> None:
+    """Verify that an import failure does not prevent subsequent checks."""
+    mocker.patch("builtins.open", mocker.mock_open(read_data=b""))
+    mocker.patch(
+        "tomllib.load",
+        return_value={
+            "project": {
+                "dependencies": ["numpy", "SALib", "pandas"],
+            },
+        },
+    )
+
+    mocker.patch(
+        "RUFAS.task_manager.packages_distributions",
+        return_value={
+            "numpy": ["numpy"],
+            "SALib": ["SALib"],
+            "pandas": ["pandas"],
+        },
+    )
+
+    mock_import_module = mocker.patch(
+        "RUFAS.task_manager.import_module",
+        side_effect=[
+            MagicMock(),
+            ImportError("Incompatible compiled dependency."),
+            MagicMock(),
+        ],
+    )
+
+    results = TaskManager.check_dependency_imports()
+
+    assert results == [
+        SetupCheckResult(
+            name="numpy (numpy) import",
+            status=SetupCheckStatus.PASSED,
+        ),
+        SetupCheckResult(
+            name="SALib (SALib) import",
+            status=SetupCheckStatus.FAILED,
+            message="ImportError: Incompatible compiled dependency.",
+        ),
+        SetupCheckResult(
+            name="pandas (pandas) import",
+            status=SetupCheckStatus.PASSED,
+        ),
+    ]
+
+    assert mock_import_module.call_args_list == [
+        call("numpy"),
+        call("SALib"),
+        call("pandas"),
+    ]
+
+
+def test_check_dependency_imports_missing_module_mapping(
+    mocker: MockerFixture,
+) -> None:
+    """Verify that an unidentified importable module produces a warning."""
+    mocker.patch("builtins.open", mocker.mock_open(read_data=b""))
+    mocker.patch(
+        "tomllib.load",
+        return_value={
+            "project": {
+                "dependencies": ["example-package"],
+            },
+        },
+    )
+
+    mocker.patch(
+        "RUFAS.task_manager.packages_distributions",
+        return_value={},
+    )
+    mock_import_module = mocker.patch(
+        "RUFAS.task_manager.import_module",
+    )
+
+    results = TaskManager.check_dependency_imports()
+
+    assert results == [
+        SetupCheckResult(
+            name="example-package import",
+            status=SetupCheckStatus.WARNING,
+            message="Unable to identify an importable module for this dependency.",
+        ),
+    ]
+
+    mock_import_module.assert_not_called()
+
+
+def test_check_dependency_imports_multiple_modules(
+    mocker: MockerFixture,
+) -> None:
+    """Verify sorted, unique module imports and exclusion of bytecode caches."""
+    mocker.patch("builtins.open", mocker.mock_open(read_data=b""))
+    mocker.patch(
+        "tomllib.load",
+        return_value={
+            "project": {
+                "dependencies": ["matplotlib", "typing_extensions"],
+            },
+        },
+    )
+
+    mocker.patch(
+        "RUFAS.task_manager.packages_distributions",
+        return_value={
+            "pylab": ["matplotlib"],
+            "__pycache__": ["matplotlib", "typing_extensions"],
+            "mpl_toolkits": ["matplotlib"],
+            "matplotlib": ["matplotlib", "matplotlib"],
+            "typing_extensions": ["typing_extensions"],
+        },
+    )
+
+    mock_import_module = mocker.patch(
+        "RUFAS.task_manager.import_module",
+    )
+
+    results = TaskManager.check_dependency_imports()
+
+    assert results == [
+        SetupCheckResult(
+            name="matplotlib (matplotlib) import",
+            status=SetupCheckStatus.PASSED,
+        ),
+        SetupCheckResult(
+            name="matplotlib (mpl_toolkits) import",
+            status=SetupCheckStatus.PASSED,
+        ),
+        SetupCheckResult(
+            name="matplotlib (pylab) import",
+            status=SetupCheckStatus.PASSED,
+        ),
+        SetupCheckResult(
+            name="typing_extensions (typing_extensions) import",
+            status=SetupCheckStatus.PASSED,
+        ),
+    ]
+
+    assert mock_import_module.call_args_list == [
+        call("matplotlib"),
+        call("mpl_toolkits"),
+        call("pylab"),
+        call("typing_extensions"),
+    ]
+
+
+@pytest.mark.parametrize(
+    "dependency, should_import",
+    [
+        ("example-package", True),
+        ("example-package; python_version >= '3.0'", True),
+        ("example-package; python_version < '3.0'", False),
+    ],
+)
+def test_check_dependency_imports_environment_markers(
+    mocker: MockerFixture,
+    dependency: str,
+    should_import: bool,
+) -> None:
+    """Verify that non-applicable dependencies are not imported."""
+    mocker.patch("builtins.open", mocker.mock_open(read_data=b""))
+    mocker.patch(
+        "tomllib.load",
+        return_value={"project": {"dependencies": [dependency]}},
+    )
+
+    mocker.patch(
+        "RUFAS.task_manager.packages_distributions",
+        return_value={"example_module": ["example-package"]},
+    )
+
+    mock_import_module = mocker.patch(
+        "RUFAS.task_manager.import_module",
+    )
+
+    results = TaskManager.check_dependency_imports()
+
+    if should_import:
+        assert results == [
+            SetupCheckResult(
+                name="example-package (example_module) import",
+                status=SetupCheckStatus.PASSED,
+            ),
+        ]
+        mock_import_module.assert_called_once_with("example_module")
+    else:
+        assert results == []
+        mock_import_module.assert_not_called()
+
+
+def test_check_dependency_imports_no_dependencies(
+    mocker: MockerFixture,
+) -> None:
+    """Verify that an empty dependency list produces no import results."""
+    mocker.patch("builtins.open", mocker.mock_open(read_data=b""))
+    mocker.patch(
+        "tomllib.load",
+        return_value={"project": {"dependencies": []}},
+    )
+    mocker.patch(
+        "RUFAS.task_manager.packages_distributions",
+        return_value={},
+    )
+    mock_import_module = mocker.patch(
+        "RUFAS.task_manager.import_module",
+    )
+
+    assert TaskManager.check_dependency_imports() == []
+
+    mock_import_module.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "return_value, expected_status, expected_message",
+    [
+        (None, SetupCheckStatus.PASSED, ""),
+        (True, SetupCheckStatus.PASSED, ""),
+        (False, SetupCheckStatus.FAILED, "Validation returned False."),
+        (0, SetupCheckStatus.PASSED, ""),
+        ("", SetupCheckStatus.PASSED, ""),
+        ([], SetupCheckStatus.PASSED, ""),
+    ],
+)
+def test_run_setup_check_return_values(
+    mocker: MockerFixture,
+    return_value: Any,
+    expected_status: SetupCheckStatus,
+    expected_message: str,
+) -> None:
+    """Verify that only an explicit False return value causes failure."""
+    mock_check = mocker.MagicMock(return_value=return_value)
+
+    result = TaskManager._run_setup_check("Example check", mock_check)
+
+    assert result == SetupCheckResult(
+        name="Example check",
+        status=expected_status,
+        message=expected_message,
+    )
+
+    mock_check.assert_called_once_with()
+
+
+@pytest.mark.parametrize(
+    "error, expected_message",
+    [
+        (
+            RuntimeError("Verification failed."),
+            "RuntimeError: Verification failed.",
+        ),
+        (
+            ImportError("Unable to import dependency."),
+            "ImportError: Unable to import dependency.",
+        ),
+        (
+            PermissionError("Permission denied."),
+            "PermissionError: Permission denied.",
+        ),
+        (
+            ValueError("Invalid configuration."),
+            "ValueError: Invalid configuration.",
+        ),
+    ],
+)
+def test_run_setup_check_exception(
+    mocker: MockerFixture,
+    error: Exception,
+    expected_message: str,
+) -> None:
+    """Verify that exceptions are converted into failed setup results."""
+    mock_check = mocker.MagicMock(side_effect=error)
+
+    result = TaskManager._run_setup_check("Example check", mock_check)
+
+    assert result == SetupCheckResult(
+        name="Example check",
+        status=SetupCheckStatus.FAILED,
+        message=expected_message,
+    )
+
+    mock_check.assert_called_once_with()
+
+
+@pytest.mark.parametrize(
+    "error",
+    [KeyboardInterrupt(), SystemExit(1)],
+)
+def test_run_setup_check_base_exception(
+    mocker: MockerFixture,
+    error: BaseException,
+) -> None:
+    """Verify that process termination and user interruptions propagate."""
+    mock_check = mocker.MagicMock(side_effect=error)
+
+    with pytest.raises(type(error)):
+        TaskManager._run_setup_check("Example check", mock_check)
+
+
+@pytest.mark.parametrize("suppress_log_files", [True, False])
+@pytest.mark.parametrize("exclude_info_maps", [True, False])
+@pytest.mark.parametrize(
+    "import_status",
+    [SetupCheckStatus.PASSED, SetupCheckStatus.WARNING],
+)
+def test_handle_rufas_setup_success(
+    task_manager: TaskManager,
+    mocker: MockerFixture,
+    suppress_log_files: bool,
+    exclude_info_maps: bool,
+    import_status: SetupCheckStatus,
+) -> None:
+    """Verify successful setup, including warnings and suppressed logs."""
+    output_directory = Path("output/directory")
+    logs_directory = Path("logs/directory")
+
+    mock_im = mocker.MagicMock(spec=InputManager)
+    task_manager.input_manager = mock_im
+
+    startup_results = [
+        SetupCheckResult(
+            name="Python version compatibility",
+            status=SetupCheckStatus.PASSED,
+        ),
+        SetupCheckResult(
+            name="Required dependency versions",
+            status=SetupCheckStatus.PASSED,
+        ),
+    ]
+
+    original_startup_results = startup_results.copy()
+
+    import_results = [
+        SetupCheckResult(
+            name="Example dependency import",
+            status=import_status,
+        ),
+    ]
+
+    mock_check_imports = mocker.patch.object(
+        task_manager,
+        "check_dependency_imports",
+        return_value=import_results,
+    )
+    mock_check_directory = mocker.patch.object(
+        task_manager,
+        "_check_directory_writable",
+        return_value=None,
+    )
+    mock_save_logs = mocker.patch.object(
+        task_manager,
+        "_save_setup_logs",
+        return_value=None,
+    )
+    mock_print_summary = mocker.patch.object(
+        task_manager,
+        "_print_setup_summary",
+    )
+    mock_add_log = mocker.patch.object(
+        task_manager.output_manager,
+        "add_log",
+    )
+    mock_add_error = mocker.patch.object(
+        task_manager.output_manager,
+        "add_error",
+    )
+    mock_input_audit = mocker.patch.object(
+        TaskManager,
+        "handle_input_data_audit",
+    )
+    mock_post_processing = mocker.patch.object(
+        TaskManager,
+        "handle_post_processing",
+    )
+
+    task_manager._handle_rufas_setup(
+        output_directory=output_directory,
+        logs_directory=logs_directory,
+        rufas_version="1.0.0",
+        suppress_log_files=suppress_log_files,
+        exclude_info_maps=exclude_info_maps,
+        startup_results=startup_results,
+    )
+
+    mock_check_imports.assert_called_once_with()
+
+    expected_results = [
+        *original_startup_results,
+        *import_results,
+        SetupCheckResult(
+            name="Output directory permissions",
+            status=SetupCheckStatus.PASSED,
+        ),
+    ]
+
+    if suppress_log_files:
+        mock_check_directory.assert_called_once_with(output_directory)
+        mock_save_logs.assert_not_called()
+
+        expected_results.extend(
+            [
+                SetupCheckResult(
+                    name="Log directory permissions",
+                    status=SetupCheckStatus.SKIPPED,
+                    message="Log files disabled by configuration.",
+                ),
+                SetupCheckResult(
+                    name="Diagnostic log export",
+                    status=SetupCheckStatus.SKIPPED,
+                    message="Log files disabled by configuration.",
+                ),
+            ]
+        )
+    else:
+        assert mock_check_directory.call_args_list == [
+            call(output_directory),
+            call(logs_directory),
+        ]
+
+        mock_save_logs.assert_called_once_with(
+            mock_im,
+            logs_directory,
+            exclude_info_maps,
+        )
+
+        expected_results.extend(
+            [
+                SetupCheckResult(
+                    name="Log directory permissions",
+                    status=SetupCheckStatus.PASSED,
+                ),
+                SetupCheckResult(
+                    name="Diagnostic log export",
+                    status=SetupCheckStatus.PASSED,
+                ),
+            ]
+        )
+
+    mock_print_summary.assert_called_once_with(
+        "1.0.0",
+        expected_results,
+    )
+
+    assert startup_results == original_startup_results
+
+    info_map = {
+        "class": TaskManager.__name__,
+        "function": "_handle_rufas_setup",
+    }
+
+    assert mock_add_log.call_args_list == [
+        call(
+            "RuFaS setup",
+            "Starting RuFaS setup verification.",
+            info_map,
+        ),
+        call(
+            "RuFaS setup complete",
+            "RuFaS setup verification completed successfully.",
+            info_map,
+        ),
+    ]
+
+    mock_add_error.assert_not_called()
+    mock_input_audit.assert_not_called()
+    mock_post_processing.assert_not_called()
+    mock_im.start_data_processing.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "failed_check",
+    [
+        "Dependency import",
+        "Output directory permissions",
+        "Log directory permissions",
+        "Diagnostic log export",
+    ],
+)
+def test_handle_rufas_setup_failure(
+    task_manager: TaskManager,
+    mocker: MockerFixture,
+    failed_check: str,
+) -> None:
+    """Verify that failed setup checks are reported before termination."""
+    output_directory = Path("output/directory")
+    logs_directory = Path("logs/directory")
+
+    mock_im = mocker.MagicMock(spec=InputManager)
+    task_manager.input_manager = mock_im
+
+    startup_results = [
+        SetupCheckResult(
+            name="Python version compatibility",
+            status=SetupCheckStatus.PASSED,
+        ),
+        SetupCheckResult(
+            name="Required dependency versions",
+            status=SetupCheckStatus.PASSED,
+        ),
+    ]
+
+    import_result = SetupCheckResult(
+        name="Dependency import",
+        status=(
+            SetupCheckStatus.FAILED
+            if failed_check == "Dependency import"
+            else SetupCheckStatus.PASSED
+        ),
+        message=(
+            "Unable to import dependency."
+            if failed_check == "Dependency import"
+            else ""
+        ),
+    )
+
+    mocker.patch.object(
+        task_manager,
+        "check_dependency_imports",
+        return_value=[import_result],
+    )
+
+    def check_directory(directory: Path) -> None:
+        """Simulate failure for the selected directory."""
+        if (
+            directory == output_directory
+            and failed_check == "Output directory permissions"
+        ):
+            raise RuntimeError("Output directory is not writable.")
+
+        if (
+            directory == logs_directory
+            and failed_check == "Log directory permissions"
+        ):
+            raise RuntimeError("Log directory is not writable.")
+
+    mock_check_directory = mocker.patch.object(
+        task_manager,
+        "_check_directory_writable",
+        side_effect=check_directory,
+    )
+
+    mock_save_logs = mocker.patch.object(
+        task_manager,
+        "_save_setup_logs",
+        return_value=None,
+        side_effect=(
+            RuntimeError("Unable to export diagnostic logs.")
+            if failed_check == "Diagnostic log export"
+            else None
+        ),
+    )
+
+    mock_print_summary = mocker.patch.object(
+        task_manager,
+        "_print_setup_summary",
+    )
+    mock_add_error = mocker.patch.object(
+        task_manager.output_manager,
+        "add_error",
+    )
+    mock_add_log = mocker.patch.object(
+        task_manager.output_manager,
+        "add_log",
+    )
+
+    with pytest.raises(
+        RuntimeError,
+        match="RuFaS setup verification failed.",
+    ):
+        task_manager._handle_rufas_setup(
+            output_directory=output_directory,
+            logs_directory=logs_directory,
+            rufas_version="1.0.0",
+            suppress_log_files=False,
+            exclude_info_maps=False,
+            startup_results=startup_results,
+        )
+
+    mock_print_summary.assert_called_once()
+
+    version, results = mock_print_summary.call_args.args
+
+    assert version == "1.0.0"
+    assert len(results) == 6
+    assert results[:2] == startup_results
+
+    failed_results = [
+        result
+        for result in results
+        if result.status == SetupCheckStatus.FAILED
+    ]
+
+    assert len(failed_results) == 1
+    assert failed_results[0].name == failed_check
+    assert failed_results[0].message
+
+    assert mock_check_directory.call_args_list == [
+        call(output_directory),
+        call(logs_directory),
+    ]
+
+    mock_save_logs.assert_called_once_with(
+        mock_im,
+        logs_directory,
+        False,
+    )
+
+    info_map = {
+        "class": TaskManager.__name__,
+        "function": "_handle_rufas_setup",
+    }
+
+    mock_add_error.assert_called_once_with(
+        "RuFaS setup failed",
+        "One or more RuFaS setup verification checks failed.",
+        info_map,
+    )
+
+    mock_add_log.assert_called_once_with(
+        "RuFaS setup",
+        "Starting RuFaS setup verification.",
+        info_map,
+    )
+
+
+@pytest.mark.parametrize("exclude_info_maps", [True, False])
+def test_save_setup_logs(
+    task_manager: TaskManager,
+    mocker: MockerFixture,
+    exclude_info_maps: bool,
+) -> None:
+    """Verify that setup diagnostic logs are exported correctly."""
+    logs_directory = Path("logs/directory")
+    mock_im = mocker.MagicMock(spec=InputManager)
+
+    mock_dump_nondata_pools = mocker.patch.object(
+        task_manager.output_manager,
+        "dump_all_nondata_pools",
+    )
+
+    task_manager._save_setup_logs(
+        input_manager=mock_im,
+        logs_directory=logs_directory,
+        exclude_info_maps=exclude_info_maps,
+    )
+
+    mock_im.dump_get_data_logs.assert_called_once_with(logs_directory)
+    mock_im.dump_delete_data_logs.assert_called_once_with(logs_directory)
+
+    mock_dump_nondata_pools.assert_called_once_with(
+        logs_directory,
+        exclude_info_maps,
+        "verbose",
+    )
+
+
+@pytest.mark.parametrize("directory_exists", [True, False])
+def test_check_directory_writable(
+    tmp_path: Path,
+    directory_exists: bool,
+) -> None:
+    """Verify writable existing and newly created directories."""
+    directory = tmp_path / "nested" / "output"
+
+    if directory_exists:
+        directory.mkdir(parents=True)
+
+    TaskManager._check_directory_writable(directory)
+
+    assert directory.is_dir()
+    assert list(directory.iterdir()) == []
+
+
+def test_check_directory_writable_mkdir_failure(
+    tmp_path: Path,
+    mocker: MockerFixture,
+) -> None:
+    """Verify that directory creation errors are converted to RuntimeError."""
+    directory = tmp_path / "output"
+
+    mock_mkdir = mocker.patch.object(
+        Path,
+        "mkdir",
+        side_effect=PermissionError("Permission denied."),
+    )
+    mock_temporary_file = mocker.patch(
+        "RUFAS.task_manager.TemporaryFile",
+    )
+
+    with pytest.raises(RuntimeError, match="Permission denied"):
+        TaskManager._check_directory_writable(directory)
+
+    mock_mkdir.assert_called_once_with(
+        parents=True,
+        exist_ok=True,
+    )
+    mock_temporary_file.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "status, expected_color",
+    [
+        (SetupCheckStatus.PASSED, "\033[32m"),
+        (SetupCheckStatus.FAILED, "\033[31m"),
+        (SetupCheckStatus.WARNING, "\033[33m"),
+        (SetupCheckStatus.SKIPPED, "\033[90m"),
+    ],
+)
+@pytest.mark.parametrize("is_tty", [True, False])
+@pytest.mark.parametrize("no_color", [True, False])
+def test_format_setup_status(
+    mocker: MockerFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    status: SetupCheckStatus,
+    expected_color: str,
+    is_tty: bool,
+    no_color: bool,
+) -> None:
+    """Verify status formatting with and without terminal colors."""
+    mocker.patch(
+        "RUFAS.task_manager.sys.stdout.isatty",
+        return_value=is_tty,
+    )
+
+    if no_color:
+        monkeypatch.setenv("NO_COLOR", "")
+    else:
+        monkeypatch.delenv("NO_COLOR", raising=False)
+
+    result = TaskManager._format_setup_status(status)
+
+    plain_status = f"[{status.value}]"
+
+    if is_tty and not no_color:
+        assert result == f"{expected_color}{plain_status}\033[0m"
+    else:
+        assert result == plain_status
+
+
+@pytest.mark.parametrize("has_failure", [True, False])
+def test_print_setup_summary(
+    mocker: MockerFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    has_failure: bool,
+) -> None:
+    """Verify setup summary content, counts, and overall status."""
+    monkeypatch.setenv("NO_COLOR", "1")
+
+    mocker.patch(
+        "RUFAS.task_manager.platform.python_version",
+        return_value="3.13.16",
+    )
+    mocker.patch(
+        "RUFAS.task_manager.platform.system",
+        return_value="Darwin",
+    )
+    mocker.patch(
+        "RUFAS.task_manager.platform.machine",
+        return_value="arm64",
+    )
+    mocker.patch(
+        "RUFAS.task_manager.sys.executable",
+        "/example/venv/bin/python",
+    )
+
+    results = [
+        SetupCheckResult(
+            name="Python version compatibility",
+            status=SetupCheckStatus.PASSED,
+        ),
+        SetupCheckResult(
+            name="Dependency import",
+            status=SetupCheckStatus.WARNING,
+            message="Unable to identify an importable module.",
+        ),
+        SetupCheckResult(
+            name="Diagnostic log export",
+            status=SetupCheckStatus.SKIPPED,
+            message="Log files disabled by configuration.",
+        ),
+        SetupCheckResult(
+            name="Output directory permissions",
+            status=(
+                SetupCheckStatus.FAILED
+                if has_failure
+                else SetupCheckStatus.PASSED
+            ),
+            message="Permission denied." if has_failure else "",
+        ),
+    ]
+
+    TaskManager._print_setup_summary("1.0.6", results)
+
+    captured = capsys.readouterr()
+    output = captured.out
+
+    assert "RuFaS Setup Verification" in output
+    assert "RuFaS version:     1.0.6" in output
+    assert "Python version:    3.13.16" in output
+    assert "Platform:          Darwin (arm64)" in output
+    assert "Python executable: /example/venv/bin/python" in output
+
+    for result in results:
+        assert any(
+            line.startswith(result.name)
+            and line.endswith(f"[{result.status.value}]")
+            for line in output.splitlines()
+        )
+
+        if result.message:
+            assert f"    {result.message}" in output
+
+    if has_failure:
+        assert "Passed: 1 | Failed: 1 | Warnings: 1 | Skipped: 1" in output
+        assert "RuFaS setup verification FAILED." in output
+        assert "RuFaS setup verification PASSED." not in output
+    else:
+        assert "Passed: 2 | Failed: 0 | Warnings: 1 | Skipped: 1" in output
+        assert "RuFaS setup verification PASSED." in output
+        assert "RuFaS setup verification FAILED." not in output
+
+    assert "No simulation was executed." in output
+    assert "No simulation-related post-processing was performed." in output
+    assert "\033[" not in output
+    assert captured.err == ""
+
+
 def test_parse_input_tasks(
     task_manager: TaskManager,
     sample_task_config: dict[str, Any],
@@ -781,6 +2022,11 @@ def test_parse_input_tasks_no_tasks(
             "SIMULATION_SINGLE_RUN",
             "SIMULATION_MULTI_RUN",
         ],
+        ["RUFAS_SETUP", "SIMULATION_SINGLE_RUN"],
+        ["RUFAS_SETUP", "SIMULATION_MULTI_RUN"],
+        ["RUFAS_SETUP", "INPUT_DATA_AUDIT"],
+        ["RUFAS_SETUP", "END_TO_END_TESTING"],
+        ["RUFAS_SETUP", "UPDATE_E2E_TEST_RESULTS"],
     ],
 )
 def test_parse_input_tasks_exclusive_task_conflict(
