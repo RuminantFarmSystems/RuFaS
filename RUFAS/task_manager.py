@@ -224,7 +224,6 @@ class TaskManager:
             self.output_manager.validate_filter_content(filters_path)
 
         if not is_data_valid:
-            # TODO do we want any postprocessing in setup task?
             TaskManager.handle_post_processing(
                 args={
                     "exclude_info_maps": exclude_info_maps,
@@ -2095,7 +2094,6 @@ class TaskManager:
         RuntimeError
             If the directory cannot be created or written to.
         """
-        # TODO Add to FileManager in PPO?
         try:
             directory.mkdir(parents=True, exist_ok=True)
 
