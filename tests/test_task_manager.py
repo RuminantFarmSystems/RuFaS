@@ -851,22 +851,14 @@ def test_task_manager_start_environment_validation_failure(
         task_manager,
         "check_python_version",
         return_value=None,
-        side_effect=(
-            RuntimeError("Unsupported Python version.")
-            if python_check_fails
-            else None
-        ),
+        side_effect=(RuntimeError("Unsupported Python version.") if python_check_fails else None),
     )
 
     mock_check_dependencies = mocker.patch.object(
         task_manager,
         "check_dependencies",
         return_value=None,
-        side_effect=(
-            RuntimeError("Missing required dependency.")
-            if dependency_check_fails
-            else None
-        ),
+        side_effect=(RuntimeError("Missing required dependency.") if dependency_check_fails else None),
     )
 
     mocker.patch.object(
@@ -914,29 +906,13 @@ def test_task_manager_start_environment_validation_failure(
     expected_results = [
         SetupCheckResult(
             name="Python version compatibility",
-            status=(
-                SetupCheckStatus.FAILED
-                if python_check_fails
-                else SetupCheckStatus.PASSED
-            ),
-            message=(
-                "RuntimeError: Unsupported Python version."
-                if python_check_fails
-                else ""
-            ),
+            status=(SetupCheckStatus.FAILED if python_check_fails else SetupCheckStatus.PASSED),
+            message=("RuntimeError: Unsupported Python version." if python_check_fails else ""),
         ),
         SetupCheckResult(
             name="Required dependency versions",
-            status=(
-                SetupCheckStatus.FAILED
-                if dependency_check_fails
-                else SetupCheckStatus.PASSED
-            ),
-            message=(
-                "RuntimeError: Missing required dependency."
-                if dependency_check_fails
-                else ""
-            ),
+            status=(SetupCheckStatus.FAILED if dependency_check_fails else SetupCheckStatus.PASSED),
+            message=("RuntimeError: Missing required dependency." if dependency_check_fails else ""),
         ),
     ]
 
@@ -1590,16 +1566,8 @@ def test_handle_rufas_setup_failure(
 
     import_result = SetupCheckResult(
         name="Dependency import",
-        status=(
-            SetupCheckStatus.FAILED
-            if failed_check == "Dependency import"
-            else SetupCheckStatus.PASSED
-        ),
-        message=(
-            "Unable to import dependency."
-            if failed_check == "Dependency import"
-            else ""
-        ),
+        status=(SetupCheckStatus.FAILED if failed_check == "Dependency import" else SetupCheckStatus.PASSED),
+        message=("Unable to import dependency." if failed_check == "Dependency import" else ""),
     )
 
     mocker.patch.object(
@@ -1610,16 +1578,10 @@ def test_handle_rufas_setup_failure(
 
     def check_directory(directory: Path) -> None:
         """Simulate failure for the selected directory."""
-        if (
-            directory == output_directory
-            and failed_check == "Output directory permissions"
-        ):
+        if directory == output_directory and failed_check == "Output directory permissions":
             raise RuntimeError("Output directory is not writable.")
 
-        if (
-            directory == logs_directory
-            and failed_check == "Log directory permissions"
-        ):
+        if directory == logs_directory and failed_check == "Log directory permissions":
             raise RuntimeError("Log directory is not writable.")
 
     mock_check_directory = mocker.patch.object(
@@ -1633,9 +1595,7 @@ def test_handle_rufas_setup_failure(
         "_save_setup_logs",
         return_value=None,
         side_effect=(
-            RuntimeError("Unable to export diagnostic logs.")
-            if failed_check == "Diagnostic log export"
-            else None
+            RuntimeError("Unable to export diagnostic logs.") if failed_check == "Diagnostic log export" else None
         ),
     )
 
@@ -1673,11 +1633,7 @@ def test_handle_rufas_setup_failure(
     assert len(results) == 6
     assert results[:2] == startup_results
 
-    failed_results = [
-        result
-        for result in results
-        if result.status == SetupCheckStatus.FAILED
-    ]
+    failed_results = [result for result in results if result.status == SetupCheckStatus.FAILED]
 
     assert len(failed_results) == 1
     assert failed_results[0].name == failed_check
@@ -1870,11 +1826,7 @@ def test_print_setup_summary(
         ),
         SetupCheckResult(
             name="Output directory permissions",
-            status=(
-                SetupCheckStatus.FAILED
-                if has_failure
-                else SetupCheckStatus.PASSED
-            ),
+            status=(SetupCheckStatus.FAILED if has_failure else SetupCheckStatus.PASSED),
             message="Permission denied." if has_failure else "",
         ),
     ]
@@ -1892,9 +1844,7 @@ def test_print_setup_summary(
 
     for result in results:
         assert any(
-            line.startswith(result.name)
-            and line.endswith(f"[{result.status.value}]")
-            for line in output.splitlines()
+            line.startswith(result.name) and line.endswith(f"[{result.status.value}]") for line in output.splitlines()
         )
 
         if result.message:

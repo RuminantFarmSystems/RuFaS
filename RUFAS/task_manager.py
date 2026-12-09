@@ -1810,7 +1810,7 @@ class TaskManager:
         rufas_version: str,
         suppress_log_files: bool,
         exclude_info_maps: bool,
-        startup_results: list[SetupCheckResult]
+        startup_results: list[SetupCheckResult],
     ) -> None:
         """
         Verifies the RuFaS installation and execution environment.
