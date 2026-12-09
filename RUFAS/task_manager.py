@@ -59,8 +59,8 @@ class TaskType(Enum):
     DATA_COLLECTION_APP_UPDATE = "Updates the schema and interface of the Data Collection App"
     UPDATE_E2E_TEST_RESULTS = "Updates end-to-end expected test results with new actual results"
     RUFAS_SETUP = (
-        "Verifies RuFaS installation, environment, and input configuration without running a simulation or "
-        "post-processing."
+        "Verifies the RuFaS installation and execution environment without validating any simulation input data or "
+        "running a simulation."
     )
 
     @staticmethod
@@ -249,13 +249,12 @@ class TaskManager:
 
         if len(parsed_single_run_args) == 1 and parsed_single_run_args[0]["task_type"] == TaskType.RUFAS_SETUP:
             self._handle_rufas_setup(
-                args=parsed_single_run_args[0],
                 output_directory=output_directory,
                 logs_directory=logs_directory,
-                metadata_depth_limit=metadata_depth_limit,
                 rufas_version=rufas_version,
                 suppress_log_files=suppress_log_files,
                 exclude_info_maps=exclude_info_maps,
+                startup_results=startup_results,
             )
             return
 
@@ -477,6 +476,8 @@ class TaskManager:
         distribution_to_modules: dict[str, set[str]] = defaultdict(set)
 
         for module_name, distributions in packages_distributions().items():
+            if module_name == "__pycache__":
+                continue
             for distribution in distributions:
                 distribution_to_modules[canonicalize_name(distribution)].add(module_name)
 
@@ -495,7 +496,7 @@ class TaskManager:
                 results.append(
                     SetupCheckResult(
                         name=f"{package_name} import",
-                        status=SetupCheckStatus.FAILED,
+                        status=SetupCheckStatus.WARNING,
                         message="Unable to identify an importable module for this dependency.",
                     )
                 )
@@ -504,7 +505,7 @@ class TaskManager:
             for module_name in sorted(module_names):
                 results.append(
                     TaskManager._run_setup_check(
-                        name=f"{module_name} import",
+                        name=f"{package_name} ({module_name}) import",
                         check=partial(import_module, module_name),
                     )
                 )
@@ -1804,22 +1805,35 @@ class TaskManager:
 
     def _handle_rufas_setup(
         self,
-        args: dict[str, Any],
         output_directory: Path,
         logs_directory: Path,
-        metadata_depth_limit: int,
         rufas_version: str,
         suppress_log_files: bool,
         exclude_info_maps: bool,
+        startup_results: list[SetupCheckResult]
     ) -> None:
         """
-        Verifies the RuFaS installation and input configuration without
-        executing a simulation or simulation-related post-processing.
+        Verifies the RuFaS installation and execution environment.
+
+        Parameters
+        ----------
+        output_directory : Path
+            Directory in which RuFaS output files are stored.
+        logs_directory : Path
+            Directory in which RuFaS log files are stored.
+        rufas_version : str
+            Current version of RuFaS.
+        suppress_log_files : bool
+            Whether diagnostic log files should be suppressed.
+        exclude_info_maps : bool
+            Whether to exclude information maps from exported logs.
+        startup_results : list[SetupCheckResult]
+            Verification results collected during TaskManager startup.
 
         Raises
         ------
         RuntimeError
-            If any required setup validation checks fail.
+            If any required setup verification checks fail.
         """
         info_map = {
             "class": TaskManager.__name__,
@@ -1832,21 +1846,7 @@ class TaskManager:
             info_map,
         )
 
-        results: list[SetupCheckResult] = [
-            SetupCheckResult(
-                name="Python version compatibility",
-                status=SetupCheckStatus.PASSED,
-                message=platform.python_version(),
-            ),
-            SetupCheckResult(
-                name="Required dependency versions",
-                status=SetupCheckStatus.PASSED,
-            ),
-            SetupCheckResult(
-                name="Task configuration validation",
-                status=SetupCheckStatus.PASSED,
-            ),
-        ]
+        results = startup_results.copy()
 
         results.extend(self.check_dependency_imports())
 
@@ -1858,12 +1858,19 @@ class TaskManager:
         )
 
         if suppress_log_files:
-            results.append(
-                SetupCheckResult(
-                    name="Log directory permissions",
-                    status=SetupCheckStatus.SKIPPED,
-                    message="Log files disabled by configuration.",
-                )
+            results.extend(
+                [
+                    SetupCheckResult(
+                        name="Log directory permissions",
+                        status=SetupCheckStatus.SKIPPED,
+                        message="Log files disabled by configuration.",
+                    ),
+                    SetupCheckResult(
+                        name="Diagnostic log export",
+                        status=SetupCheckStatus.SKIPPED,
+                        message="Log files disabled by configuration.",
+                    ),
+                ]
             )
         else:
             results.append(
@@ -1873,80 +1880,17 @@ class TaskManager:
                 )
             )
 
-        validation_args = args.copy()
-        validation_args["task_id"] = "RUFAS SETUP"
-        validation_args["export_input_data_to_csv"] = False
-        validation_args["suppress_log_files"] = True
-
-        input_manager = InputManager(metadata_depth_limit)
-
-        try:
-            input_validation_result = self._run_setup_check(
-                "Simulation input validation",
-                partial(
-                    TaskManager.handle_input_data_audit,
-                    args=validation_args,
-                    input_manager=input_manager,
-                    output_manager=self.output_manager,
-                    eager_termination=False,
-                ),
-            )
-            results.append(input_validation_result)
-
-            if input_validation_result.status == SetupCheckStatus.PASSED:
-                results.append(
-                    self._run_setup_check(
-                        "Output filter constant validation",
-                        partial(
-                            self.output_manager.validate_filter_constant_content,
-                            Path(args["filters_directory"]),
-                        ),
-                    )
-                )
-            else:
-                results.append(
-                    SetupCheckResult(
-                        name="Output filter constant validation",
-                        status=SetupCheckStatus.SKIPPED,
-                        message="Requires valid simulation input data.",
-                    )
-                )
-
             results.append(
                 self._run_setup_check(
-                    "Logging interface",
+                    "Diagnostic log export",
                     partial(
-                        self.output_manager.add_log,
-                        "RuFaS setup verification",
-                        "Verifying RuFaS logging functionality.",
-                        info_map,
+                        self._save_setup_logs,
+                        self.input_manager,
+                        logs_directory,
+                        exclude_info_maps,
                     ),
                 )
             )
-
-            if suppress_log_files:
-                results.append(
-                    SetupCheckResult(
-                        name="Diagnostic log export",
-                        status=SetupCheckStatus.SKIPPED,
-                        message="Log files disabled by configuration.",
-                    )
-                )
-            else:
-                results.append(
-                    self._run_setup_check(
-                        "Diagnostic log export",
-                        partial(
-                            self._save_setup_logs,
-                            input_manager,
-                            logs_directory,
-                            exclude_info_maps,
-                        ),
-                    )
-                )
-
-        finally:
-            input_manager.flush_pool()
 
         self._print_setup_summary(rufas_version, results)
 
