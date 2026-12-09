@@ -206,7 +206,7 @@ class TaskManager:
 
         if any(result.status == SetupCheckStatus.FAILED for result in startup_results):
             self._print_setup_summary(rufas_version, startup_results)
-            raise RuntimeError("RuFaS environment validation failed.")
+            return
 
         self.output_manager.print_credits(rufas_version)
         info_map = {
