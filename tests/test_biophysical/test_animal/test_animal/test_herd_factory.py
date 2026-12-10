@@ -919,10 +919,12 @@ def _generated_population(
 def test_redraw_generated_animal_genetics(mock_herd_factory: HerdFactory, mocker: MockerFixture) -> None:
     """
     Every generated animal except the replacements gets new genetics for the birth year backtracked from its age,
-    and its genetic history restarts from those genetics.
+    and its genetic history restarts from those genetics. The EBVs and ranking indexes are then updated group by
+    group.
     """
     mocker.patch.object(AnimalConfig, "simulate_genetics", True)
     mock_genetics = mocker.patch("RUFAS.biophysical.animal.herd_factory.Genetics")
+    mock_update_genetic_values = mocker.patch.object(mock_herd_factory, "_update_genetic_values")
     mock_time = MagicMock(auto_spec=RufasTime)
     mock_time.current_date = datetime(2020, 1, 1)
     mock_time.simulation_day = 0
@@ -964,6 +966,7 @@ def test_redraw_generated_animal_genetics(mock_herd_factory: HerdFactory, mocker
         assert animal.genetics is mock_genetics.return_value
         assert animal.genetic_history == []
         cast(MagicMock, animal.update_genetic_history).assert_called_once_with(simulation_day=0)
+    assert mock_update_genetic_values.call_args_list == [call([animal]) for animal in animals.values()]
     assert replacement.genetics is replacement_genetics
 
 
@@ -1012,6 +1015,7 @@ def test_redraw_generated_animal_genetics_follows_birth_year_national_average(
     mock_herd_factory.time = mock_time
     cow = mock_animal(AnimalType.LAC_COW, 1, mocker)
     cow.days_born = 1500
+    cow.calves = 1
     cow.genetic_history = []
     mock_herd_factory.pre_animal_population = _generated_population(
         calves=[], heiferIs=[], heiferIIs=[], heiferIIIs=[], cows=[cow], replacement=[]
@@ -1024,6 +1028,70 @@ def test_redraw_generated_animal_genetics_follows_birth_year_national_average(
     assert cow.genetics.TBV_protein == -30.0
     assert cow.genetics.phenotype_fat == 480.0
     assert cow.genetics.phenotype_protein == 380.0
+
+
+def test_redraw_generated_animal_genetics_updates_ebv_and_ranking_index(
+    mock_herd_factory: HerdFactory, mocker: MockerFixture
+) -> None:
+    """
+    The EBVs and ranking indexes of a generated herd are not left at 0. Within each group, an animal's EBV is its
+    TBV regressed toward the mean TBV of the group, and its ranking index is the weighted sum of its EBVs.
+    """
+    mocker.patch.object(AnimalConfig, "simulate_genetics", True)
+    mocker.patch.object(
+        AnimalConfig,
+        "average_phenotype",
+        {"fat_kg": {2015: 480.0, 2017: 490.0, 2019: 500.0}, "protein_kg": {2015: 380.0, 2017: 385.0, 2019: 390.0}},
+    )
+    mocker.patch.object(
+        AnimalConfig,
+        "national_average_breeding_value",
+        {"fat_kg": {2015: -45.0, 2017: -25.0, 2019: -5.0}, "protein_kg": {2015: -30.0, 2017: -20.0, 2019: -10.0}},
+    )
+    mocker.patch.object(AnimalConfig, "genetic_selection_index_weights", {"fat": 0.318, "protein": 0.13})
+    # Every random draw returns the mean of its distribution, so each TBV is the national average of the birth year
+    # and the EBVs carry no estimation noise.
+    mocker.patch.object(Utility, "generate_bivariate_random_numbers", side_effect=lambda mu_x, mu_y, *_: (mu_x, mu_y))
+    mocker.patch("numpy.random.normal", return_value=0.0)
+    mock_time = MagicMock(auto_spec=RufasTime)
+    mock_time.current_date = datetime(2020, 1, 1)
+    mock_time.simulation_day = 0
+    mock_herd_factory.time = mock_time
+    calf = mock_animal(AnimalType.CALF, 1, mocker)
+    calf.days_born = 30
+    calf.calves = 0
+    first_parity_cow = mock_animal(AnimalType.LAC_COW, 2, mocker)
+    first_parity_cow.days_born = 1500
+    first_parity_cow.calves = 1
+    second_parity_cow = mock_animal(AnimalType.LAC_COW, 3, mocker)
+    second_parity_cow.days_born = 800
+    second_parity_cow.calves = 2
+    mock_herd_factory.pre_animal_population = _generated_population(
+        calves=[calf],
+        heiferIs=[],
+        heiferIIs=[],
+        heiferIIIs=[],
+        cows=[first_parity_cow, second_parity_cow],
+        replacement=[],
+    )
+
+    mock_herd_factory._redraw_generated_animal_genetics()
+
+    # The calf is alone in its group, so the group mean TBV is its own TBV (-5.0 fat, -10.0 protein).
+    assert calf.genetics is not None
+    assert calf.genetics.EBV_fat == pytest.approx(-5.0)
+    assert calf.genetics.EBV_protein == pytest.approx(-10.0)
+    assert calf.genetics.ranking_index == pytest.approx(0.318 * -5.0 + 0.13 * -10.0)
+    # The cows were born in 2015 and 2017, so their group mean TBV is -35.0 for fat and -25.0 for protein. The
+    # reliability is 0.80 in parity 1 and 0.85 in parity 2.
+    assert first_parity_cow.genetics is not None
+    assert first_parity_cow.genetics.EBV_fat == pytest.approx(-35.0 + (-45.0 + 35.0) * 0.80)
+    assert first_parity_cow.genetics.EBV_protein == pytest.approx(-25.0 + (-30.0 + 25.0) * 0.80)
+    assert first_parity_cow.genetics.ranking_index == pytest.approx(0.318 * -43.0 + 0.13 * -29.0)
+    assert second_parity_cow.genetics is not None
+    assert second_parity_cow.genetics.EBV_fat == pytest.approx(-35.0 + (-25.0 + 35.0) * 0.85)
+    assert second_parity_cow.genetics.EBV_protein == pytest.approx(-25.0 + (-20.0 + 25.0) * 0.85)
+    assert second_parity_cow.genetics.ranking_index == pytest.approx(0.318 * -26.5 + 0.13 * -20.75)
 
 
 @pytest.mark.parametrize(
