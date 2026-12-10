@@ -1,0 +1,1591 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>5&nbsp; Emissions Module – Ruminant Farm Systems (RuFaS)</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../qmd/connections.html" rel="next">
+<link href="../qmd/feed_storage.html" rel="prev">
+<link href="../resources/images/rufas_icon.png" rel="icon" type="image/png">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-fd437c11ef914449285a5c26e0daa494.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../resources/templates/styles.css">
+</head>
+
+<body class="nav-sidebar floating slimcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../qmd/emissions.html"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Emissions Module</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Site">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Ruminant Farm Systems (RuFaS)</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface: A Day in the Life on a RuFaS Farm</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/versionupdates.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Highlighted Updates</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/animal.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Animal Module</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/manure.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Manure Module</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/soil_and_crop.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Soil and Crop Module</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/feed_storage.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Feed Storage Module</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/emissions.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Emissions Module</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/connections.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Module Connections</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/abbrevs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Abbreviations</span></span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction"><span class="header-section-number">5.1</span> Introduction</a></li>
+  <li><a href="#purchased-feed-emissions" id="toc-purchased-feed-emissions" class="nav-link" data-scroll-target="#purchased-feed-emissions"><span class="header-section-number">5.2</span> Purchased Feed Emissions</a>
+  <ul class="collapse">
+  <li><a href="#calculation-of-purchased-feed-emissions" id="toc-calculation-of-purchased-feed-emissions" class="nav-link" data-scroll-target="#calculation-of-purchased-feed-emissions"><span class="header-section-number">5.2.1</span> Calculation of Purchased Feed Emissions</a></li>
+  <li><a href="#purchased-feed-emission-factor-database-preparation" id="toc-purchased-feed-emission-factor-database-preparation" class="nav-link" data-scroll-target="#purchased-feed-emission-factor-database-preparation"><span class="header-section-number">5.2.2</span> Purchased Feed Emission Factor Database Preparation</a></li>
+  </ul></li>
+  <li><a href="#homegrown-feed-emissions" id="toc-homegrown-feed-emissions" class="nav-link" data-scroll-target="#homegrown-feed-emissions"><span class="header-section-number">5.3</span> Homegrown Feed Emissions</a>
+  <ul class="collapse">
+  <li><a href="#overview-of-the-allocation-approach" id="toc-overview-of-the-allocation-approach" class="nav-link" data-scroll-target="#overview-of-the-allocation-approach"><span class="header-section-number">5.3.1</span> Overview of the Allocation Approach</a></li>
+  <li><a href="#field-level-emissions-and-resource-use" id="toc-field-level-emissions-and-resource-use" class="nav-link" data-scroll-target="#field-level-emissions-and-resource-use"><span class="header-section-number">5.3.2</span> Field-Level Emissions and Resource Use</a></li>
+  <li><a href="#linking-harvests-to-farmgrown-feeds" id="toc-linking-harvests-to-farmgrown-feeds" class="nav-link" data-scroll-target="#linking-harvests-to-farmgrown-feeds"><span class="header-section-number">5.3.3</span> Linking Harvests to Farmgrown Feeds</a></li>
+  <li><a href="#allocating-field-emissions-and-resources-to-each-harvest" id="toc-allocating-field-emissions-and-resources-to-each-harvest" class="nav-link" data-scroll-target="#allocating-field-emissions-and-resources-to-each-harvest"><span class="header-section-number">5.3.4</span> Allocating Field Emissions and Resources to Each Harvest</a></li>
+  <li><a href="#emission-and-resource-intensity-of-farmgrown-feeds" id="toc-emission-and-resource-intensity-of-farmgrown-feeds" class="nav-link" data-scroll-target="#emission-and-resource-intensity-of-farmgrown-feeds"><span class="header-section-number">5.3.5</span> Emission and Resource Intensity of Farmgrown Feeds</a></li>
+  <li><a href="#emissions-and-resource-use-of-farmgrown-feed-fed" id="toc-emissions-and-resource-use-of-farmgrown-feed-fed" class="nav-link" data-scroll-target="#emissions-and-resource-use-of-farmgrown-feed-fed"><span class="header-section-number">5.3.6</span> Emissions and Resource Use of Farmgrown Feed Fed</a></li>
+  <li><a href="#lca-reference-estimates-for-farmgrown-feeds" id="toc-lca-reference-estimates-for-farmgrown-feeds" class="nav-link" data-scroll-target="#lca-reference-estimates-for-farmgrown-feeds"><span class="header-section-number">5.3.7</span> LCA Reference Estimates for Farmgrown Feeds</a></li>
+  <li><a href="#reported-outputs" id="toc-reported-outputs" class="nav-link" data-scroll-target="#reported-outputs"><span class="header-section-number">5.3.8</span> Reported Outputs</a></li>
+  <li><a href="#illustrative-example" id="toc-illustrative-example" class="nav-link" data-scroll-target="#illustrative-example"><span class="header-section-number">5.3.9</span> Illustrative Example</a></li>
+  <li><a href="#assumptions-and-limitations" id="toc-assumptions-and-limitations" class="nav-link" data-scroll-target="#assumptions-and-limitations"><span class="header-section-number">5.3.10</span> Assumptions and Limitations</a></li>
+  </ul></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references"><span class="header-section-number">5.4</span> References</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content page-columns page-full" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Emissions Module</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><img src="../resources/images/emi_icon.png" class="img-fluid" style="width:25.0%" alt="Emissions module icon"> <!-- reuse code to import functions from "../scripts/": --></p>
+<section id="introduction" class="level2" data-number="5.1">
+<h2 data-number="5.1" class="anchored" data-anchor-id="introduction"><span class="header-section-number">5.1</span> Introduction</h2>
+<p>Throughout the 4 biophysical modules, emissions are estimated and reported directly from the methods within those modules and thus described within the appropriate sections of this documentation. Some emissions estimates are the results of upstream emissions created during the production of items purchased by the farm or are the result of an aggregation and allocation of emissions from a variety of sources. The methodology for those emissions that are not directly described in the biophysical modules are described in this section. The two relevant emissions methods currently represented in RuFaS are for two distinct methods to estimate emissions associated with the production of feed that is fed to animals:</p>
+<ol type="1">
+<li>The <strong>Purchased Feed Emissions</strong> methodology assigns an aggregated emissions factor to each purchased feed with an available emissions factor</li>
+<li>The <strong>Homegrown Feed Emissions</strong> methodology allocates direct emissions from the field as well as fertilizer and manure nutrient applications to each crop harvested, stored, and fed to animals.</li>
+</ol>
+<p>The emissions and resource used associated with feeds are calculated by the <code>EmissionsEstimator</code> class in <code>emissions.py</code> and reported on a daily basis for each feed based on the amount of each feed fed to the herd that day.</p>
+</section>
+<section id="purchased-feed-emissions" class="level2 page-columns page-full" data-number="5.2">
+<h2 data-number="5.2" class="anchored" data-anchor-id="purchased-feed-emissions"><span class="header-section-number">5.2</span> Purchased Feed Emissions</h2>
+<section id="calculation-of-purchased-feed-emissions" class="level3 page-columns page-full" data-number="5.2.1">
+<h3 data-number="5.2.1" class="anchored" data-anchor-id="calculation-of-purchased-feed-emissions"><span class="header-section-number">5.2.1</span> Calculation of Purchased Feed Emissions</h3>
+<p>Purchased feed emissions are calculated multiplying the emission factor associated with feed i (EF<span class="math inline">\(_\text{i}\)</span>) by the total dry matter mass of the feed fed to the herd each day (DM_Fed<span class="math inline">\(_\text{i}\)</span>).</p>
+<div id="eq-em-pfe-1" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{PurchasedFeedEmission}_\text{i} = \text{EF}_\text{i} \times \text{DM\_Fed}_\text{i}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>EM.PFE.1</strong>]</span></div></div>
+</div>
+<p>In <a href="#eq-em-pfe-1">EM.PFE.1</a>, the emission factors are expected to be in units of CO<span class="math inline">\(_2\)</span>-eq / kg feed DM. These emissions factors are provided via a database that contains an emission factor for each RuFaS Feed ID for each US FIPS county code. One set of emissions factors describes the total emissions associated with production of the feed, and the other database separates only the emissions associated with land use change.</p>
+</section>
+<section id="purchased-feed-emission-factor-database-preparation" class="level3 page-columns page-full" data-number="5.2.2">
+<h3 data-number="5.2.2" class="anchored" data-anchor-id="purchased-feed-emission-factor-database-preparation"><span class="header-section-number">5.2.2</span> Purchased Feed Emission Factor Database Preparation</h3>
+<p>The RuFaS model requires a standardized table of emission factors (EF) for all (or as many as possible) of the feeds available in the feed library. These emission factors are expressed in kg CO<span class="math inline">\(_2\)</span>e/kg feed Dry Matter (DM). Preparing this table involves consolidating data from national, regional, and county-specific sources into a unified county-level format compatible with RuFaS.</p>
+<section id="data-sources-and-initial-processing" class="level4 page-columns page-full" data-number="5.2.2.1">
+<h4 data-number="5.2.2.1" class="anchored" data-anchor-id="data-sources-and-initial-processing"><span class="header-section-number">5.2.2.1</span> Data Sources and Initial Processing</h4>
+<p>The methodology draws on three distinct levels of data, each requiring specific conversions to reach the target units (kg CO<span class="math inline">\(_2\)</span>e/kg DM), summarized in <a href="#tbl-em-pfe-sources" class="quarto-xref">Table&nbsp;<span>5.1</span></a>.</p>
+<div class="cell" data-execution_count="2">
+<div id="tbl-em-pfe-sources" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="2">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-em-pfe-sources-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;5.1: Data sources used to construct the purchased feed emission factor database.
+</figcaption>
+<div aria-describedby="tbl-em-pfe-sources-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display cell-output-markdown">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 9%">
+<col style="width: 12%">
+<col style="width: 30%">
+<col style="width: 20%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Source</th>
+<th style="text-align: left;">Scope</th>
+<th style="text-align: left;">Feed Count</th>
+<th style="text-align: left;">Original Units</th>
+<th style="text-align: left;">Intensity Types</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">FoodS3</td>
+<td style="text-align: left;">County/FIPS</td>
+<td style="text-align: left;">7 feeds</td>
+<td style="text-align: left;">kg CO2e/kg As Fed</td>
+<td style="text-align: left;">Total &amp; land use change</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Regional</td>
+<td style="text-align: left;">Regional</td>
+<td style="text-align: left;">22 feeds (17 unique from FoodS3)</td>
+<td style="text-align: left;">kg CO2e/tonne As Fed</td>
+<td style="text-align: left;">Total &amp; land use change</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">National</td>
+<td style="text-align: left;">National</td>
+<td style="text-align: left;">86 feeds</td>
+<td style="text-align: left;">kg CO2e/kg As Fed</td>
+<td style="text-align: left;">Total (no land use change)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>The first data processing step is to convert all emission factors into the common unit of kg CO<span class="math inline">\(_2\)</span>-eq/kg DM. Regional emission factors, originally reported on a tonne basis, are first converted to a kilogram basis:</p>
+<div id="eq-em-pfe-2" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{EF}_\text{i}^\text{as fed, kg} = \frac{\text{EF}_\text{i}^\text{as fed, tonne}}{1000}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>EM.PFE.2</strong>]</span></div></div>
+</div>
+<p>All as-fed emission factors (FoodS3, Regional, and National) are then converted to a dry matter basis using the feed’s percent dry matter:</p>
+<div id="eq-em-pfe-3" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{EF}_\text{i}^\text{DM} = \frac{\text{EF}_\text{i}^\text{as fed}}{\text{DM}_\text{i}}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>EM.PFE.3</strong>]</span></div></div>
+</div>
+<ul>
+<li>EF<sub>i</sub><sup>DM</sup> = emission factor of feed i, expressed on a dry matter basis (kg CO<sub>2</sub>e/kg DM)</li>
+<li>EF<sub>i</sub><sup>as fed</sup> = emission factor of feed i, expressed on an as-fed basis (kg CO<sub>2</sub>e/kg as fed)</li>
+<li>DM<sub>i</sub> = fraction of feed i’s fresh mass that is dry matter</li>
+</ul>
+<p>The percent dry matter assumptions used for this conversion are given in <a href="#tbl-em-pfe-dm-content" class="quarto-xref">Table&nbsp;<span>5.2</span></a>.</p>
+<div class="cell" data-execution_count="3">
+<div id="tbl-em-pfe-dm-content" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="3">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-em-pfe-dm-content-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;5.2: Percent dry matter assumptions used to convert as-fed emission factors to a dry matter basis.
+</figcaption>
+<div aria-describedby="tbl-em-pfe-dm-content-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display cell-output-markdown">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 41%">
+<col style="width: 23%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: center;">Feed Type</th>
+<th style="text-align: center;">% Dry Matter</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;">Corn feed</td>
+<td style="text-align: center;">84.50%</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Corn Silage</td>
+<td style="text-align: center;">45.00%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Alfalfa Hay</td>
+<td style="text-align: center;">91.00%</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Alfalfa Haylage</td>
+<td style="text-align: center;">45.00%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Soymeal</td>
+<td style="text-align: center;">90.00%</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Soymeal (trt)</td>
+<td style="text-align: center;">72.00%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Soy Hulls</td>
+<td style="text-align: center;">91.00%</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">DDGS</td>
+<td style="text-align: center;">88.00%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">WGS</td>
+<td style="text-align: center;">32.00%</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Canola Meal</td>
+<td style="text-align: center;">88.00%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Corn Gluten Feed Meal (Wet)</td>
+<td style="text-align: center;">41.00%</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Corn Gluten Feed Dry</td>
+<td style="text-align: center;">89.70%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Cottonseed</td>
+<td style="text-align: center;">92.00%</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Cereal/Bakery</td>
+<td style="text-align: center;">95.00%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Molasses Cane</td>
+<td style="text-align: center;">73.00%</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Brewers Grain Wet</td>
+<td style="text-align: center;">25.00%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Brewers Grain Dry</td>
+<td style="text-align: center;">93.00%</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Citrus Pulp Wet</td>
+<td style="text-align: center;">19.00%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Corn Cannery Residue</td>
+<td style="text-align: center;">22.00%</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Almond Hulls</td>
+<td style="text-align: center;">87.00%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Malt Sprouts</td>
+<td style="text-align: center;">93.00%</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Whey Condensed</td>
+<td style="text-align: center;">20.00%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Whey Dry</td>
+<td style="text-align: center;">95.00%</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Liquid Whey</td>
+<td style="text-align: center;">7.00%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Wheat Midds</td>
+<td style="text-align: center;">88.30%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+<section id="feed-emission-factors-for-the-rufas-feed-library" class="level4 page-columns page-full" data-number="5.2.2.2">
+<h4 data-number="5.2.2.2" class="anchored" data-anchor-id="feed-emission-factors-for-the-rufas-feed-library"><span class="header-section-number">5.2.2.2</span> Feed Emission Factors for the RuFaS Feed Library</h4>
+<p>The RuFaS feed library contains multiple feeds that are distinct from a ruminant nutrition perspective (e.g., forages of varying maturity or feeds with slightly different compositions) but are not differentiated in the methods used to develop the feed emission factors. Available emission factors are therefore extrapolated to cover as many of the RuFaS feeds as possible. <a href="#tbl-em-pfe-feed-id-xwalk" class="quarto-xref">Table&nbsp;<span>5.3</span></a> cross-references emission factor feed names with the RuFaS Feed IDs that use that feed’s emission factor.</p>
+<div class="cell" data-execution_count="4">
+<div id="tbl-em-pfe-feed-id-xwalk" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="4">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-em-pfe-feed-id-xwalk-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;5.3: Cross-reference between emission factor feed names and RuFaS Feed IDs.
+</figcaption>
+<div aria-describedby="tbl-em-pfe-feed-id-xwalk-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display cell-output-markdown">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 41%">
+<col style="width: 26%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: center;">LEIF Feed Name</th>
+<th style="text-align: left;">RuFaS Feed IDs</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;">Soy Hulls</td>
+<td style="text-align: left;">163, 308</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Canola Meal</td>
+<td style="text-align: left;">30, 31, 32, 153</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Corn Gluten Feed Meal (Wet)</td>
+<td style="text-align: left;">37</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Corn Gluten Feed Dry</td>
+<td style="text-align: left;">36, 38, 39, 42</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Cottonseed</td>
+<td style="text-align: left;">58, 59, 60</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Cereal/Bakery</td>
+<td style="text-align: left;">4, 5, 6, 7, 28</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Molasses Cane</td>
+<td style="text-align: left;">118, 119</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Brewers Grain Wet</td>
+<td style="text-align: left;">25</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Brewers Grain Dry</td>
+<td style="text-align: left;">24</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Citrus Pulp Wet</td>
+<td style="text-align: left;">33, 34</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Corn Cannery Residue</td>
+<td style="text-align: left;">49, 184</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Almond Hulls</td>
+<td style="text-align: left;">2</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Malt Sprouts</td>
+<td style="text-align: left;">11</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Whey Condensed</td>
+<td style="text-align: left;">211</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Whey Dry</td>
+<td style="text-align: left;">209</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Liquid Whey</td>
+<td style="text-align: left;">210</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">DDGS</td>
+<td style="text-align: left;">309</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">WGS</td>
+<td style="text-align: left;">66</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Soymeal</td>
+<td style="text-align: left;">164</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Soymeal (trt)</td>
+<td style="text-align: left;">166</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>The RuFaS feed library also includes four byproduct mixes that represent average regional byproduct feeding rates, as described in a survey and analysis of byproduct feeding <span class="citation" data-cites="deondarza2021">(<a href="#ref-deondarza2021" role="doc-biblioref">Ondarza and Tricarico 2021</a>)</span>. Emission factors for these mixed feeds are calculated by multiplying each component feed’s inclusion rate by its emission factor:</p>
+<div id="eq-em-pfe-4" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{EF}_\text{mix} = \sum_{\text{i}=1}^{n} \text{IncRate}_\text{i} \times \text{EF}_\text{i}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>EM.PFE.4</strong>]</span></div></div>
+</div>
+<ul>
+<li>EF<sub>mix</sub> = emission factor of the byproduct mix (kg CO<sub>2</sub>e/kg DM)</li>
+<li>IncRate<sub>i</sub> = inclusion rate of component feed i in the byproduct mix</li>
+<li>EF<sub>i</sub> = emission factor of component feed i (kg CO<sub>2</sub>e/kg DM)</li>
+<li>n = number of component feeds in the byproduct mix</li>
+</ul>
+<p>Because <span class="citation" data-cites="deondarza2021">Ondarza and Tricarico (<a href="#ref-deondarza2021" role="doc-biblioref">2021</a>)</span> defines fewer, broader regions than the analysis that produced the regional feed emission factors, the feed emission factors of the smaller feed emission regions are combined into each of the broader byproduct regions as a weighted average based on the 2020 milk production of the smaller regions:</p>
+<div id="eq-em-pfe-5" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{EF}_\text{byproduct region} = \frac{\sum_\text{r} \text{MilkProd}_\text{r} \times \text{EF}_\text{r}}{\sum_\text{r} \text{MilkProd}_\text{r}}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>EM.PFE.5</strong>]</span></div></div>
+</div>
+<ul>
+<li>EF<sub>byproduct region</sub> = emission factor for the feed, weighted-averaged up to a byproduct region (kg CO<sub>2</sub>e/kg DM)</li>
+<li>MilkProd<sub>r</sub> = 2020 milk production (million lbs) of feed emission region r</li>
+<li>EF<sub>r</sub> = emission factor for the feed in the smaller feed emission region r (kg CO<sub>2</sub>e/kg DM)</li>
+</ul>
+<p>The crosswalk between the smaller feed emission regions and the four byproduct regions used by <span class="citation" data-cites="deondarza2021">Ondarza and Tricarico (<a href="#ref-deondarza2021" role="doc-biblioref">2021</a>)</span> is given in <a href="#tbl-em-pfe-byprod-region-xwalk" class="quarto-xref">Table&nbsp;<span>5.4</span></a>.</p>
+<div class="cell" data-execution_count="5">
+<div id="tbl-em-pfe-byprod-region-xwalk" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="5">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-em-pfe-byprod-region-xwalk-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;5.4: Crosswalk between feed emission regions and byproduct regions, weighted by 2020 milk production.
+</figcaption>
+<div aria-describedby="tbl-em-pfe-byprod-region-xwalk-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display cell-output-markdown">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 29%">
+<col style="width: 45%">
+<col style="width: 24%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Feed Emission Region</th>
+<th style="text-align: center;">Milk Production 2020 (million lbs)</th>
+<th style="text-align: center;">Byproduct Region</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">New England</td>
+<td style="text-align: center;">4080.9</td>
+<td style="text-align: center;">North East</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Northeast</td>
+<td style="text-align: center;">25676</td>
+<td style="text-align: center;">North East</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Mid-Atlantic</td>
+<td style="text-align: center;">5124.5</td>
+<td style="text-align: center;">South</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Great Lakes</td>
+<td style="text-align: center;">21637</td>
+<td style="text-align: center;">Midwest</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Intermountain</td>
+<td style="text-align: center;">24059.8</td>
+<td style="text-align: center;">West</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Mississippi Valley</td>
+<td style="text-align: center;">1458</td>
+<td style="text-align: center;">South</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Northern Plains</td>
+<td style="text-align: center;">4908</td>
+<td style="text-align: center;">Midwest</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Pacific Northwest</td>
+<td style="text-align: center;">9454</td>
+<td style="text-align: center;">West</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Southeast</td>
+<td style="text-align: center;">4058</td>
+<td style="text-align: center;">South</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Southwest</td>
+<td style="text-align: center;">32672</td>
+<td style="text-align: center;">West</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Upper Midwest</td>
+<td style="text-align: center;">48077</td>
+<td style="text-align: center;">Midwest</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">West</td>
+<td style="text-align: center;">42099</td>
+<td style="text-align: center;">West</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+<section id="geographic-extrapolation" class="level4" data-number="5.2.2.3">
+<h4 data-number="5.2.2.3" class="anchored" data-anchor-id="geographic-extrapolation"><span class="header-section-number">5.2.2.3</span> Geographic Extrapolation</h4>
+<p>To translate the data into a format easily used within RuFaS, the geographically broad data are expanded to the most granular scale used by the model: county-level factors. National and Regional emission factors are extrapolated to the county level using a cross-reference table that links Region <span class="math inline">\(\rightarrow\)</span> State <span class="math inline">\(\rightarrow\)</span> County/FIPS.</p>
+</section>
+<section id="handling-missing-feed-emission-factors" class="level4" data-number="5.2.2.4">
+<h4 data-number="5.2.2.4" class="anchored" data-anchor-id="handling-missing-feed-emission-factors"><span class="header-section-number">5.2.2.4</span> Handling Missing Feed Emission Factors</h4>
+<p>Missing emissions factors were estimated using values from geographically nearby counties within the same state. For each missing value, we began with a 50-km search radius around the county and identified neighboring counties with nonzero values for the same feed ingredient. If no suitable neighbor was found, we expanded the search radius in 50-km increments until one or more valid neighboring values were identified. The missing value was then estimated from the available values within the first successful search radius. For wheat bran and middlings, we used a regional average as a fallback for cases where a suitable value could not be obtained from nearby counties within the same state. An example script is included in the <code>helpful_scripts</code> folder of the RuFaS repository.</p>
+</section>
+</section>
+</section>
+<section id="homegrown-feed-emissions" class="level2 page-columns page-full" data-number="5.3">
+<h2 data-number="5.3" class="anchored" data-anchor-id="homegrown-feed-emissions"><span class="header-section-number">5.3</span> Homegrown Feed Emissions</h2>
+<!-- DRAFT: Homegrown (farmgrown) feed emissions and resource use allocation. Source: "Update Method for Calculating Emissions Associated with Farmgrown Feeds" design doc (Reed & Tomlinson, 2025; refactor notes Aug 2026) and RUFAS/EEE/emissions.py (EmissionsEstimator). -->
+<p>Feeds grown on a RuFaS farm are allocated the direct soil emissions and the nutrient inputs used to produce them. These emissions and inputs occur in the field during field preparation and crop growth, but the feed is fed to animals later, sometimes many months after harvest. Further, crops harvested at different times and from different fields have different emission and resource use intensities and are often mixed in storage and fed to animals at the same time. The Homegrown Feed Emissions methodology connects the time of feed production to feed delivery. It allocates the emissions and resources simulated by the Soil and Crop Module to each harvest of a farmgrown feed. It expresses each emission and resource use per kilogram of harvested dry matter (DM), aggregates them across harvests and fields, and then reports them in proportion to the amount of each farmgrown feed fed to the herd each day.</p>
+<p>For each farmgrown feed fed to animals, the following quantities are reported daily:</p>
+<ul>
+<li>Direct soil nitrous oxide (N<sub>2</sub>O) emissions</li>
+<li>Soil ammonia (NH<sub>3</sub>) emissions</li>
+<li>Synthetic nitrogen (N), phosphorus (P), and potassium (K) fertilizer applied</li>
+<li>Manure N applied</li>
+</ul>
+<p>As a reference value, RuFaS also reports a life cycle assessment (LCA) based estimate of the carbon footprint and land use change emissions for the same feed. This estimate uses the emission factors described in the Purchased Feed Emissions section.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Soil carbon stock change is not included in the reported resource use and emissions production of homegrown feeds.</p>
+</div>
+</div>
+<section id="overview-of-the-allocation-approach" class="level3" data-number="5.3.1">
+<h3 data-number="5.3.1" class="anchored" data-anchor-id="overview-of-the-allocation-approach"><span class="header-section-number">5.3.1</span> Overview of the Allocation Approach</h3>
+<p>The homegrown feed emissions are estimated by the <code>EmissionsEstimator.estimate_farmgrown_feed_emissions()</code> method in <code>emissions.py</code>. This method runs as a post-processing step called by the <code>EEEManager</code> after the daily simulation loop is complete, and only when fields are simulated. It reads the daily and event-based outputs recorded during the simulation by the Soil and Crop and Feed Storage Modules and applies the following steps:</p>
+<ol type="1">
+<li><strong>Aggregate field emissions and resource inputs.</strong> Daily soil N<sub>2</sub>O and NH<sub>3</sub> emissions are summed across soil layers and scaled to a whole-field mass. Fertilizer and manure application events are organized by field and simulation day.</li>
+<li><strong>Link harvests to feeds.</strong> Each harvest is associated with a RuFaS Feed ID based on the field and crop that delivered the harvested crop to feed storage.</li>
+<li><strong>Allocate field emissions and inputs to each harvest.</strong> In chronological order, the emissions and inputs in each harvested field between its previous harvest and the current harvest are assigned to the feed produced by the current harvest.</li>
+<li><strong>Calculate the emission and resource intensity of each feed.</strong> The running total of emissions and inputs allocated to a feed is divided by the running total of DM harvested for that feed to give an intensity (kg per kg harvested DM). This intensity applies from the harvest day until the next harvest of the same feed.</li>
+<li><strong>Scale intensities by the feed fed.</strong> The daily intensity of each feed is multiplied by the DM mass of that feed deducted from farmgrown feed storage to feed the herd on that day.</li>
+<li><strong>Estimate the LCA reference values.</strong> The daily DM mass of each farmgrown feed fed is multiplied by the county-level emission factors from the purchased feed emission factor database.</li>
+</ol>
+<p>The data used in these steps are summarized in <a href="#tbl-em-hfe-inputs" class="quarto-xref">Table&nbsp;<span>5.5</span></a>.</p>
+<div class="cell" data-execution_count="6">
+<div id="tbl-em-hfe-inputs" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="6">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-em-hfe-inputs-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;5.5: Simulation outputs used to estimate homegrown feed emissions and resource use.
+</figcaption>
+<div aria-describedby="tbl-em-hfe-inputs-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display cell-output-markdown">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 8%">
+<col style="width: 41%">
+<col style="width: 40%">
+<col style="width: 8%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Source module</th>
+<th style="text-align: left;">Output (recording method)</th>
+<th style="text-align: left;">Variables used</th>
+<th style="text-align: left;">Units</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Soil and Crop</td>
+<td style="text-align: left;">Daily soil layer N2O emissions (FieldDataReporter.send_soil_layer_daily_variables)</td>
+<td style="text-align: left;">nitrous_oxide_emissions by field and soil layer</td>
+<td style="text-align: left;">kg N2O-N/ha</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Soil and Crop</td>
+<td style="text-align: left;">Daily soil layer NH3 emissions (FieldDataReporter.send_soil_layer_daily_variables)</td>
+<td style="text-align: left;">ammonia_emissions by field and soil layer</td>
+<td style="text-align: left;">kg NH3-N/ha</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Soil and Crop</td>
+<td style="text-align: left;">Fertilizer application events (Field._record_fertilizer_application)</td>
+<td style="text-align: left;">nitrogen, phosphorus, potassium, field_name, year, day</td>
+<td style="text-align: left;">kg</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Soil and Crop</td>
+<td style="text-align: left;">Manure application events (Field._record_manure_application)</td>
+<td style="text-align: left;">nitrogen, field_name, year, day</td>
+<td style="text-align: left;">kg</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Soil and Crop</td>
+<td style="text-align: left;">Harvest events (CropManagement._record_yield)</td>
+<td style="text-align: left;">dry_yield, crop, field_name, field_size, harvest_type, harvest_year, harvest_day</td>
+<td style="text-align: left;">kg DM/ha, ha</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Feed Storage</td>
+<td style="text-align: left;">Crops received into storage (crop_received)</td>
+<td style="text-align: left;">field_name, crop_name, feed_id</td>
+<td style="text-align: left;">–</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Feed Storage</td>
+<td style="text-align: left;">Daily farmgrown feed deductions (FeedManager._log_feed_deductions)</td>
+<td style="text-align: left;">farmgrown_feed_[ID]_fed</td>
+<td style="text-align: left;">kg DM/d</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">EEE</td>
+<td style="text-align: left;">Purchased feed emission factor database (county-level)</td>
+<td style="text-align: left;">Total and land use change emission factors by Feed ID</td>
+<td style="text-align: left;">kg CO2-eq/kg DM</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+<section id="field-level-emissions-and-resource-use" class="level3 page-columns page-full" data-number="5.3.2">
+<h3 data-number="5.3.2" class="anchored" data-anchor-id="field-level-emissions-and-resource-use"><span class="header-section-number">5.3.2</span> Field-Level Emissions and Resource Use</h3>
+<p>The Soil and Crop Module reports N<sub>2</sub>O and NH<sub>3</sub> emissions for each soil layer on a per-hectare, nitrogen-mass basis (kg N ha<sup>-1</sup> d<sup>-1</sup>). For each field <span class="math inline">\(f\)</span> and simulation day <span class="math inline">\(d\)</span>, the emissions from all soil layers are summed and multiplied by the field area to give the total daily emission from the field:</p>
+<div id="eq-em-hfe-1" class="page-columns page-full">
+<div class="page-columns page-full"><p> <span class="math display">\[
+\text{DailyFieldEmission}_\text{x,f,d} = \text{Area}_\text{f} \times \sum_{l=1}^{\text{Layer}_\text{f}} \text{LayerEmission}_\text{x,f,l,d}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>EM.HFE.1</strong>]</span></div></div>
+</div>
+<ul>
+<li>DailyFieldEmission<sub>x,f,d</sub> = total emission of type x (N<sub>2</sub>O-N or NH<sub>3</sub>-N) from field f on simulation day d (kg N)</li>
+<li>Area<sub>f</sub> = area of field f (ha)</li>
+<li>LayerEmission<sub>x,f,l,d</sub> = emission of type x from soil layer l of field f on simulation day d (kg N/ha)</li>
+<li>Layer<sub>f</sub> = number of soil layers in field f</li>
+</ul>
+<p>Synthetic fertilizer applications are recorded by the Soil and Crop Module as the total mass of N, P, and K applied to the field (kg) on the day of application. Manure applications are recorded as the total mass of manure N applied (kg). These event values are used directly as daily values for the application day, with a value of zero on days with no application. The six emission and resource variables tracked for each field and day, DailyFieldEmissionOrResource<span class="math inline">\(_\text{x,f,d}\)</span>, are therefore:</p>
+<ul>
+<li>N<sub>2</sub>O-N emissions (kg N<sub>2</sub>O-N)</li>
+<li>NH<sub>3</sub>-N emissions (kg NH<sub>3</sub>-N)</li>
+<li>Synthetic fertilizer N applied (kg N)</li>
+<li>Synthetic fertilizer P applied (kg P)</li>
+<li>Synthetic fertilizer K applied (kg K)</li>
+<li>Manure N applied (kg N)</li>
+</ul>
+<p>Emissions and resource inputs are only collected for fields that have at least one recorded harvest. Emissions from fields that are never harvested cannot be associated with a farmgrown feed and are not allocated.</p>
+</section>
+<section id="linking-harvests-to-farmgrown-feeds" class="level3 page-columns page-full" data-number="5.3.3">
+<h3 data-number="5.3.3" class="anchored" data-anchor-id="linking-harvests-to-farmgrown-feeds"><span class="header-section-number">5.3.3</span> Linking Harvests to Farmgrown Feeds</h3>
+<p>The Soil and Crop Module records each harvest event with the crop name, field name, harvest type, and DM yield per hectare. The DM mass harvested in each event is:</p>
+<div id="eq-em-hfe-2" class="page-columns page-full">
+<div class="page-columns page-full"><p> <span class="math display">\[
+\text{TotalHarvestYield}_\text{f,h} = \text{YieldPerHa}_\text{f,h} \times \text{Area}_\text{f}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>EM.HFE.2</strong>]</span></div></div>
+</div>
+<ul>
+<li>TotalHarvestYield<sub>f,h</sub> = DM mass of crop harvested from field f in harvest h (kg DM)</li>
+<li>YieldPerHa<sub>f,h</sub> = DM yield of crop harvested from field f in harvest h (kg DM/ha)</li>
+<li>Area<sub>f</sub> = area of field f (ha)</li>
+</ul>
+<p>When a harvested crop is received into feed storage, the Feed Storage Module records the field name, crop name, and RuFaS Feed ID of the stored feed. RuFaS uses these records to build a lookup from each (field, crop) pair to a single Feed ID. Harvests that are not received into a farmgrown feed storage, such as cover crops that are terminated and not harvested for feed, have no Feed ID and are not allocated any emissions or resources.</p>
+</section>
+<section id="allocating-field-emissions-and-resources-to-each-harvest" class="level3 page-columns page-full" data-number="5.3.4">
+<h3 data-number="5.3.4" class="anchored" data-anchor-id="allocating-field-emissions-and-resources-to-each-harvest"><span class="header-section-number">5.3.4</span> Allocating Field Emissions and Resources to Each Harvest</h3>
+<p>The emissions and resources allocated to a harvest are those that occurred in the harvested field during the <em>accumulation window</em> of that harvest. The accumulation window starts on the day after the window-closing harvest that came before it in the same field, and ends on the day of the current harvest (inclusive). For the first harvest in a field, the window starts on the first day of the simulation.</p>
+<div id="eq-em-hfe-3" class="page-columns page-full">
+<div class="page-columns page-full"><p> <span class="math display">\[
+\text{HarvestedFeedEmissionOrResource}_\text{x,f,h} = \sum_\text{d = t\_{f,h-1}+1}^\text{t\_{f,h}} \text{DailyFieldEmissionOrResource}_\text{x,f,d}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>EM.HFE.3</strong>]</span></div></div>
+</div>
+<ul>
+<li>HarvestedFeedEmissionOrResource<sub>x,f,h</sub> = emission or resource x allocated to harvest h in field f (kg)</li>
+<li>DailyFeedEmissionOrResource<sub>x,f,d</sub> = emission or resource x of field f on simulation day d (kg), from <a href="#eq-em-hfe-1">EM.HFE.1</a> or the fertilizer and manure application records</li>
+<li>t<sub>f,h</sub> = simulation day of harvest h in field f</li>
+<li>t<sub>f,h-1</sub> = simulation day of the most recent window-closing harvest event in field f before harvest h (equal to -1 for the first harvest in the field, so the window starts on simulation day 0)</li>
+</ul>
+<p>How each harvest event affects the accumulation window depends on whether it produces a farmgrown feed and on the harvest type:</p>
+<ul>
+<li><strong>Harvest with a Feed ID</strong> (<code>harvest_only</code> or <code>harvest_kill</code>): the emissions and resources in the window are allocated to that feed, and the window for the field is closed. The next window starts the following day. With multiple cuttings of a perennial forage, such as alfalfa hay, each cutting is allocated the emissions and resources since the previous cutting.</li>
+<li><strong>Harvest without a Feed ID</strong> (<code>harvest_only</code> or <code>harvest_kill</code>): no allocation is made, but the window is still closed. The emissions and resources in that period are not allocated to any farmgrown feed.</li>
+<li><strong>Kill without harvest</strong> (<code>kill_only</code>) <strong>without a Feed ID</strong>: the window is not closed. Emissions and resources from that period, for example a cover crop terminated in place, carry forward and are allocated to the next harvest of a farmgrown feed in the same field.</li>
+</ul>
+<p>Harvest events are processed in chronological order across all fields. This keeps the allocation correct when the same feed is harvested from more than one field in different years.</p>
+</section>
+<section id="emission-and-resource-intensity-of-farmgrown-feeds" class="level3 page-columns page-full" data-number="5.3.5">
+<h3 data-number="5.3.5" class="anchored" data-anchor-id="emission-and-resource-intensity-of-farmgrown-feeds"><span class="header-section-number">5.3.5</span> Emission and Resource Intensity of Farmgrown Feeds</h3>
+<p>The same farmgrown feed can be harvested several times and from several fields over a simulation. Each time feed j is harvested, the emissions and resources allocated to that harvest (<a href="#eq-em-hfe-3">EM.HFE.3</a>) and the DM harvested (<a href="#eq-em-hfe-2">EM.HFE.2</a>) are added to running totals for the feed:</p>
+<div id="eq-em-hfe-4" class="page-columns page-full">
+<div class="page-columns page-full"><p> <span class="math display">\[
+\text{TotalEmissionOrResource}_\text{x,j}(\text{t}) = \sum_{\text{(f,h)} \in \text{H\_{j}(t)}} \text{HarvestedFeedEmissionOrResource}_\text{x,f,h}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>EM.HFE.4</strong>]</span></div></div>
+</div>
+<div id="eq-em-hfe-5" class="page-columns page-full">
+<div class="page-columns page-full"><p> <span class="math display">\[
+\text{TotalYield}_\text{j}\text{(t)} = \sum_{\text{(f,h)} \in \text{H\_{j}(t)}} \text{TotalHarvestYield}_\text{f,h}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>EM.HFE.5</strong>]</span></div></div>
+</div>
+<ul>
+<li>TotalEmissionOrResource<sub>x,j</sub>(t) = cumulative emission or resource x allocated to feed j through simulation day t (kg)</li>
+<li>TotalYield<sub>j</sub>(t) = cumulative DM harvested of feed j through simulation day t (kg DM)</li>
+<li>H<sub>j</sub>(t) = the set of all harvests, in any field, that produced feed j on or before simulation day t</li>
+<li>HarvestedFeedEmissionOrResource<sub>x,f,h</sub> = emission or resource x allocated to harvest h in field f (kg), from <a href="#eq-em-hfe-3">EM.HFE.3</a></li>
+<li>TotalHarvestYield<sub>f,h</sub> = DM mass harvested from field f in harvest h (kg DM), from <a href="#eq-em-hfe-2">EM.HFE.2</a></li>
+</ul>
+<p>The emission or resource intensity of feed j is the ratio of the running totals. It is updated on each harvest day of feed j:</p>
+<div id="eq-em-hfe-6" class="page-columns page-full">
+<div class="page-columns page-full"><p> <span class="math display">\[
+\text{CumulativeFeedIntensity}_\text{x,j,d} = \frac{\text{TotalEmissionOrResource}_\text{{x,j}(t\_{j,k})}}{\text{TotalYield}_\text{{j}(t\_{j,k})}}, \quad \text{t\_{j,k}} \le \text{d} \le \text{t\_{j,k+1}}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>EM.HFE.6</strong>]</span></div></div>
+</div>
+<ul>
+<li>CumulativeFeedIntensity<sub>x,j,d</sub> = intensity of emission or resource x for feed j on simulation day d (kg per kg harvested DM; for example, kg N<sub>2</sub>O-N/kg DM)</li>
+<li>t<sub>j,k</sub> = simulation day of the k<sup>th</sup> harvest of feed j (in any field)</li>
+<li>t<sub>j,k+1</sub> = simulation day of the next harvest of feed j, or the last day of the simulation if there are no further harvests of feed j</li>
+</ul>
+<p>The intensity is held constant from a harvest of feed j through the day of its next harvest, when it is recalculated with the new harvest included. On days before the first harvest of feed j, the intensity is set to zero. When feeds from different harvests and fields share storage, the intensity is a DM-weighted average of all harvests of that feed up to that day. Larger harvests therefore have more influence on the intensity of the feed than smaller ones.</p>
+</section>
+<section id="emissions-and-resource-use-of-farmgrown-feed-fed" class="level3 page-columns page-full" data-number="5.3.6">
+<h3 data-number="5.3.6" class="anchored" data-anchor-id="emissions-and-resource-use-of-farmgrown-feed-fed"><span class="header-section-number">5.3.6</span> Emissions and Resource Use of Farmgrown Feed Fed</h3>
+<p>Each day, the Feed Storage Module records the DM mass of each farmgrown feed deducted from storage to meet the herd’s ration. The emissions and resources associated with the farmgrown feed fed on that day are:</p>
+<div id="eq-em-hfe-7" class="page-columns page-full">
+<div class="page-columns page-full"><p> <span class="math display">\[
+\text{HomegrownFeedEmissionOrResource}_\text{{x,j,d}} = \text{CumulativeFeedIntensity}_\text{x,j,d} \times \text{DM\_Fed}_\text{j,d}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>EM.HFE.7</strong>]</span></div></div>
+</div>
+<ul>
+<li>HomegrownFeedEmissionOrResource<sub>x,j,d</sub> = emission or resource x associated with the farmgrown feed j fed on simulation day d (kg)</li>
+<li>I<sub>x,j,d</sub> = intensity of emission or resource x for feed j on simulation day d (kg/kg DM), from <a href="#eq-em-hfe-6">EM.HFE.6</a></li>
+<li>DM_Fed<sub>j,d</sub> = DM mass of farmgrown feed j deducted from storage and fed to the herd on simulation day d (kg DM)</li>
+</ul>
+<p>Only farmgrown feeds that have both a harvest record and a feed deduction record get these values. On days when no feed j is fed, all values for feed j are zero.</p>
+</section>
+<section id="lca-reference-estimates-for-farmgrown-feeds" class="level3 page-columns page-full" data-number="5.3.7">
+<h3 data-number="5.3.7" class="anchored" data-anchor-id="lca-reference-estimates-for-farmgrown-feeds"><span class="header-section-number">5.3.7</span> LCA Reference Estimates for Farmgrown Feeds</h3>
+<p>To give a point of comparison for the process-based estimates above, RuFaS also estimates the carbon footprint and land use change emissions of each farmgrown feed fed. These estimates use the same county-level emission factor database and method as the Purchased Feed Emissions (<a href="#eq-em-pfe-1">EM.PFE.1</a>), applied to the daily DM mass of farmgrown feed fed:</p>
+<div id="eq-em-hfe-8" class="page-columns page-full">
+<div class="page-columns page-full"><p> <span class="math display">\[
+\text{HomegrownFeedLCAEmissions}_\text{j,d} = \text{EF}_\text{j} \times \text{DM\_Fed}_\text{j,d}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>EM.HFE.8</strong>]</span></div></div>
+</div>
+<div id="eq-em-hfe-9" class="page-columns page-full">
+<div class="page-columns page-full"><p> <span class="math display">\[
+\text{HomegrownFeedLUC}_\text{j,d} = \text{EF}^{\text{LUC}}_\text{j} \times \text{DM\_Fed}_\text{j,d}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>EM.HFE.9</strong>]</span></div></div>
+</div>
+<ul>
+<li>HomegrownFeedLCAEmission<sub>j,d</sub> = LCA-based carbon footprint of farmgrown feed j fed on simulation day d (kg CO<sub>2</sub>-eq)</li>
+<li>HomegrownFeedLUC<sub>j,d</sub> = LCA-based land use change emissions of farmgrown feed j fed on simulation day d (kg CO<sub>2</sub>-eq)</li>
+<li>EF<sub>j</sub> = total emission factor for feed j in the simulation’s FIPS county (kg CO<sub>2</sub>-eq/kg DM)</li>
+<li>EF<sup>LUC</sup><sub>j</sub> = land use change emission factor for feed j in the simulation’s FIPS county (kg CO<sub>2</sub>-eq/kg DM)</li>
+<li>DM_Fed<sub>j,d</sub> = DM mass of farmgrown feed j fed on simulation day d (kg DM)</li>
+</ul>
+<p>Feeds with no emission factor in the database are omitted from these estimates. The LCA estimates are not added to the process-based estimates. They are reported separately, as an independent reference for the same feed.</p>
+</section>
+<section id="reported-outputs" class="level3" data-number="5.3.8">
+<h3 data-number="5.3.8" class="anchored" data-anchor-id="reported-outputs"><span class="header-section-number">5.3.8</span> Reported Outputs</h3>
+<p><a href="#tbl-em-hfe-outputs" class="quarto-xref">Table&nbsp;<span>5.6</span></a> lists the daily outputs reported for each farmgrown feed. In each variable name, <code>[ID]</code> is the RuFaS Feed ID. The per-kg DM intensities (<a href="#eq-em-hfe-6">EM.HFE.6</a>) and the totals for the feed fed (<a href="#eq-em-hfe-7">EM.HFE.7</a>) have the same variable names. They are told apart by the reporting function recorded with each variable in the output: <code>_report_daily_farmgrown_feed_emissions_and_resource_intensity</code> for the intensities and <code>_report_daily_farmgrown_feed_fed_emissions_and_resources</code> for the totals.</p>
+<div class="cell" data-execution_count="7">
+<div id="tbl-em-hfe-outputs" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="7">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-em-hfe-outputs-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;5.6: Daily homegrown feed emissions and resource use outputs reported for each farmgrown feed.
+</figcaption>
+<div aria-describedby="tbl-em-hfe-outputs-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display cell-output-markdown">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 31%">
+<col style="width: 44%">
+<col style="width: 22%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Variable name</th>
+<th style="text-align: left;">Description</th>
+<th style="text-align: left;">Units (feed fed / intensity)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">direct_n2o_nitrogen_emissions_for_feed_[ID]</td>
+<td style="text-align: left;">Direct soil N2O emissions allocated to the feed</td>
+<td style="text-align: left;">kg N2O-N / kg N2O-N per kg DM</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">ammonia_nitrogen_emissions_for_feed_[ID]</td>
+<td style="text-align: left;">Soil NH3 emissions allocated to the feed</td>
+<td style="text-align: left;">kg NH3-N / kg NH3-N per kg DM</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">nitrogen_fertilizer_applied_for_feed_[ID]</td>
+<td style="text-align: left;">Synthetic fertilizer N allocated to the feed</td>
+<td style="text-align: left;">kg N / kg N per kg DM</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">phosphorus_fertilizer_applied_for_feed_[ID]</td>
+<td style="text-align: left;">Synthetic fertilizer P allocated to the feed</td>
+<td style="text-align: left;">kg P / kg P per kg DM</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">potassium_fertilizer_applied_for_feed_[ID]</td>
+<td style="text-align: left;">Synthetic fertilizer K allocated to the feed</td>
+<td style="text-align: left;">kg K / kg K per kg DM</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">manure_nitrogen_applied_for_feed_[ID]</td>
+<td style="text-align: left;">Manure N allocated to the feed</td>
+<td style="text-align: left;">kg N / kg N per kg DM</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">lca_carbon_emissions_for_feed_[ID]</td>
+<td style="text-align: left;">LCA-based carbon footprint of the feed fed (EM.HFE.8)</td>
+<td style="text-align: left;">kg CO2-eq</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">lca_land_use_change_emissions_for_feed_[ID]</td>
+<td style="text-align: left;">LCA-based land use change emissions of the feed fed (EM.HFE.9)</td>
+<td style="text-align: left;">kg CO2-eq</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+<section id="illustrative-example" class="level3" data-number="5.3.9">
+<h3 data-number="5.3.9" class="anchored" data-anchor-id="illustrative-example"><span class="header-section-number">5.3.9</span> Illustrative Example</h3>
+<p>Consider corn silage (one Feed ID) grown in two fields:</p>
+<ul>
+<li>Field 1 (40 ha) is harvested on simulation day 250 and yields 600,000 kg DM. Over its accumulation window (days 0–250), the field emits 120 kg N<sub>2</sub>O-N and receives 6,000 kg of synthetic fertilizer N.</li>
+<li>Field 2 (20 ha) is harvested on day 260 and yields 280,000 kg DM. Over days 0–260, it emits 70 kg N<sub>2</sub>O-N and receives 3,600 kg of fertilizer N.</li>
+</ul>
+<p>From day 250 to day 260, the corn silage N<sub>2</sub>O intensity is 120 / 600,000 = 2.0 × 10<sup>-4</sup> kg N<sub>2</sub>O-N/kg DM. On day 260, the Field 2 harvest is added, and the intensity becomes (120 + 70) / (600,000 + 280,000) = 2.16 × 10<sup>-4</sup> kg N<sub>2</sub>O-N/kg DM. This value applies until the next corn silage harvest. If the herd is fed 1,500 kg DM of corn silage on day 300, the N<sub>2</sub>O allocated to that feed is 2.16 × 10<sup>-4</sup> × 1,500 = 0.32 kg N<sub>2</sub>O-N. The fertilizer N allocated is (6,000 + 3,600) / 880,000 × 1,500 = 16.4 kg N.</p>
+</section>
+<section id="assumptions-and-limitations" class="level3" data-number="5.3.10">
+<h3 data-number="5.3.10" class="anchored" data-anchor-id="assumptions-and-limitations"><span class="header-section-number">5.3.10</span> Assumptions and Limitations</h3>
+<ul>
+<li><strong>Running average over the simulation.</strong> The totals in <a href="#eq-em-hfe-4">EM.HFE.4</a> and <a href="#eq-em-hfe-5">EM.HFE.5</a> build up from the start of the simulation and are not reset. The intensity of a feed is therefore the average across all harvests to date, rather than the intensity of the specific harvest currently in storage.</li>
+<li><strong>Timing of intensity updates.</strong> A new harvest updates the feed intensity on the harvest day, even though feed from earlier harvests may still be in storage and being fed.</li>
+<li><strong>Length of the accumulation window.</strong> The window covers the whole period since the previous window-closing harvest in the field, with no maximum length.</li>
+<li><strong>Unallocated emissions.</strong> Emissions and resources are not allocated in three cases: (a) in fields never harvested, (b) after the last harvest in a field, and (c) in windows closed by a harvest with no Feed ID.</li>
+<li><strong>Nitrogen basis.</strong> N<sub>2</sub>O and NH<sub>3</sub> emissions are reported as N mass (kg N<sub>2</sub>O-N and kg NH<sub>3</sub>-N). They are not converted to CO<sub>2</sub>-eq in this method.</li>
+<li><strong>Upstream emissions.</strong> Fertilizer and manure applications are reported as resources used. The upstream emissions from fertilizer manufacture and from fuel used in field operations are not included in these values.</li>
+</ul>
+</section>
+</section>
+<section id="references" class="level2" data-number="5.4">
+<h2 data-number="5.4" class="anchored" data-anchor-id="references"><span class="header-section-number">5.4</span> References</h2>
+
+
+<div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-deondarza2021" class="csl-entry" role="listitem">
+Ondarza, M. B. de, and J. M. Tricarico. 2021. <span>“Nutritional Contributions and Non-<span>CO2</span> Greenhouse Gas Emissions from Human-Inedible Byproduct Feeds Consumed by Dairy Cows in the United States.”</span> <em>Journal of Cleaner Production</em> 315: 128125. <a href="https://doi.org/10.1016/j.jclepro.2021.128125">https://doi.org/10.1016/j.jclepro.2021.128125</a>.
+</div>
+</div>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+<nav class="page-navigation" aria-label="Page">
+  <div class="nav-page nav-page-previous">
+      <a href="../qmd/feed_storage.html" class="pagination-link" aria-label="Feed Storage Module">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Feed Storage Module</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../qmd/connections.html" class="pagination-link" aria-label="Module Connections">
+        <span class="nav-page-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Module Connections</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

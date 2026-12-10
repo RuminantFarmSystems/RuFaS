@@ -76,6 +76,7 @@
 <p class="caption" role="heading"><span class="caption-text">Documentation:</span></p>
 <ul class="current">
 <li class="toctree-l1 current"><a class="reference internal" href="modules.html">RuFaS</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://ruminantfarmsystems.github.io/RuFaS/scientific/">Scientific Documentation</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Getting Started:</span></p>
 <ul>
@@ -278,22 +279,36 @@ or the application depth for nutrient applications.</p>
 </dd>
 </dl>
 </section>
+<section id="id8">
+<h3>Raises<a class="headerlink" href="#id8" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id8'"><span>#</span></a></h3>
+<dl class="simple">
+<dt>ValueError</dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">application_depth</span></code> is not provided or is negative.</p>
+</dd>
+</dl>
+</section>
 </dd></dl>
 <dl class="py method">
 <dt class="sig sig-object py" id="RUFAS.EEE.tractor.Tractor._determine_manure_application_operation_types">
 <span class="sig-name descname"><span class="pre">_determine_manure_application_operation_types</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">application_depth</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="RUFAS.data_structures.tillage_implements.html#RUFAS.data_structures.tillage_implements.OperationType" title="RUFAS.data_structures.tillage_implements.OperationType"><span class="pre">OperationType</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#RUFAS.EEE.tractor.Tractor._determine_manure_application_operation_types" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.EEE.tractor.Tractor._determine_manure_application_operation_types'"><span>#</span></a></dt>
 <dd><p>Determines the types of manure application operations required based on the application depth.</p>
-<section id="id8">
-<h3>Parameters<a class="headerlink" href="#id8" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id8'"><span>#</span></a></h3>
+<section id="id9">
+<h3>Parameters<a class="headerlink" href="#id9" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id9'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>application_depth<span class="classifier">float | None</span></dt><dd><p>The depth of the manure application (mm).</p>
 </dd>
 </dl>
 </section>
-<section id="id9">
-<h3>Returns<a class="headerlink" href="#id9" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id9'"><span>#</span></a></h3>
+<section id="id10">
+<h3>Returns<a class="headerlink" href="#id10" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id10'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>list[OperationType]</dt><dd><p>A list of operation types required for the manure application.</p>
+</dd>
+</dl>
+</section>
+<section id="id11">
+<h3>Raises<a class="headerlink" href="#id11" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id11'"><span>#</span></a></h3>
+<dl class="simple">
+<dt>ValueError</dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">application_depth</span></code> is not provided or is negative.</p>
 </dd>
 </dl>
 </section>
@@ -302,8 +317,8 @@ or the application depth for nutrient applications.</p>
 <dt class="sig sig-object py" id="RUFAS.EEE.tractor.Tractor._determine_harvest_operation_types">
 <span class="sig-name descname"><span class="pre">_determine_harvest_operation_types</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="RUFAS.data_structures.tillage_implements.html#RUFAS.data_structures.tillage_implements.OperationType" title="RUFAS.data_structures.tillage_implements.OperationType"><span class="pre">OperationType</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#RUFAS.EEE.tractor.Tractor._determine_harvest_operation_types" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.EEE.tractor.Tractor._determine_harvest_operation_types'"><span>#</span></a></dt>
 <dd><p>Determines the types of harvest operations required based on the crop type.</p>
-<section id="id10">
-<h3>Returns<a class="headerlink" href="#id10" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id10'"><span>#</span></a></h3>
+<section id="id12">
+<h3>Returns<a class="headerlink" href="#id12" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id12'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>list[OperationType]</dt><dd><p>A list of operation types required for harvesting the crop.</p>
 </dd>
@@ -314,8 +329,8 @@ or the application depth for nutrient applications.</p>
 <dt class="sig sig-object py" id="RUFAS.EEE.tractor.Tractor.PTO_kW">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">PTO_kW</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#RUFAS.EEE.tractor.Tractor.PTO_kW" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.EEE.tractor.Tractor.PTO_kW'"><span>#</span></a></dt>
 <dd><p>Power take-off (PTO) power available from the tractor based on its size (kW).</p>
-<section id="id11">
-<h3>References<a class="headerlink" href="#id11" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id11'"><span>#</span></a></h3>
+<section id="id13">
+<h3>References<a class="headerlink" href="#id13" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id13'"><span>#</span></a></h3>
 <p>Constants 589, 592, and 595 in the EEE Functions file.</p>
 </section>
 </dd></dl>
@@ -323,8 +338,8 @@ or the application depth for nutrient applications.</p>
 <dt class="sig sig-object py" id="RUFAS.EEE.tractor.Tractor.power_available_kW">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">power_available_kW</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#RUFAS.EEE.tractor.Tractor.power_available_kW" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.EEE.tractor.Tractor.power_available_kW'"><span>#</span></a></dt>
 <dd><p>Power available from the tractor based on its size, derived from the PTO power (kW).</p>
-<section id="id12">
-<h3>References<a class="headerlink" href="#id12" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id12'"><span>#</span></a></h3>
+<section id="id14">
+<h3>References<a class="headerlink" href="#id14" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id14'"><span>#</span></a></h3>
 <p>Constants 590, 593, and 596 in the EEE Functions file.</p>
 </section>
 </dd></dl>
@@ -332,8 +347,8 @@ or the application depth for nutrient applications.</p>
 <dt class="sig sig-object py" id="RUFAS.EEE.tractor.Tractor.mass_kg">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">mass_kg</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#RUFAS.EEE.tractor.Tractor.mass_kg" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.EEE.tractor.Tractor.mass_kg'"><span>#</span></a></dt>
 <dd><p>Mass of the tractor based on its size (kg).</p>
-<section id="id13">
-<h3>References<a class="headerlink" href="#id13" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id13'"><span>#</span></a></h3>
+<section id="id15">
+<h3>References<a class="headerlink" href="#id15" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id15'"><span>#</span></a></h3>
 <p>Constants 591, 594, and 597 in the EEE Functions file.</p>
 </section>
 </dd></dl>
@@ -341,8 +356,8 @@ or the application depth for nutrient applications.</p>
 <dt class="sig sig-object py" id="RUFAS.EEE.tractor.Tractor.speed_km_hr">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">speed_km_hr</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#RUFAS.EEE.tractor.Tractor.speed_km_hr" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.EEE.tractor.Tractor.speed_km_hr'"><span>#</span></a></dt>
 <dd><p>Travel speed of the tractor (km/hr).</p>
-<section id="id14">
-<h3>References<a class="headerlink" href="#id14" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id14'"><span>#</span></a></h3>
+<section id="id16">
+<h3>References<a class="headerlink" href="#id16" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id16'"><span>#</span></a></h3>
 <p>Constant 598 in the EEE Functions file.</p>
 </section>
 </dd></dl>
@@ -351,22 +366,22 @@ or the application depth for nutrient applications.</p>
 <span class="sig-name descname"><span class="pre">calculate_axel_power</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">implement</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="RUFAS.EEE.tractor_implement.html#RUFAS.EEE.tractor_implement.TractorImplement" title="RUFAS.EEE.tractor_implement.TractorImplement"><span class="pre">TractorImplement</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">float</span></span></span><a class="headerlink" href="#RUFAS.EEE.tractor.Tractor.calculate_axel_power" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.EEE.tractor.Tractor.calculate_axel_power'"><span>#</span></a></dt>
 <dd><p>Calculates the total axle power required by the tractor wheels to move the tractor and implement where
 applicable.</p>
-<section id="id15">
-<h3>Parameters<a class="headerlink" href="#id15" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id15'"><span>#</span></a></h3>
+<section id="id17">
+<h3>Parameters<a class="headerlink" href="#id17" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id17'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>implement<span class="classifier">TractorImplement</span></dt><dd><p>The specifications of the implement.</p>
 </dd>
 </dl>
 </section>
-<section id="id16">
-<h3>Returns<a class="headerlink" href="#id16" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id16'"><span>#</span></a></h3>
+<section id="id18">
+<h3>Returns<a class="headerlink" href="#id18" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id18'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>float</dt><dd><p>The total axle power required to move the tractor and implement (kW).</p>
 </dd>
 </dl>
 </section>
-<section id="id17">
-<h3>References<a class="headerlink" href="#id17" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id17'"><span>#</span></a></h3>
+<section id="id19">
+<h3>References<a class="headerlink" href="#id19" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id19'"><span>#</span></a></h3>
 <p>Implements Helper Function 413 in the EEE Functions file.</p>
 </section>
 </dd></dl>

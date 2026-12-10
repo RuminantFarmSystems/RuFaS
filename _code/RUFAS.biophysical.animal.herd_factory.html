@@ -76,6 +76,7 @@
 <p class="caption" role="heading"><span class="caption-text">Documentation:</span></p>
 <ul class="current">
 <li class="toctree-l1 current"><a class="reference internal" href="modules.html">RuFaS</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://ruminantfarmsystems.github.io/RuFaS/scientific/">Scientific Documentation</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Getting Started:</span></p>
 <ul>
@@ -171,7 +172,11 @@ save_animals is True.</p>
 <section id="attributes">
 <h2>Attributes<a class="headerlink" href="#attributes" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#attributes'"><span>#</span></a></h2>
 <dl class="simple">
-<dt>breed<span class="classifier">str</span></dt><dd><p>The breed of the animals in the simulation, retrieved from input data.</p>
+<dt>HERD_GENERATION_MAX_NON_PREGNANT_COW_DIM<span class="classifier">int</span></dt><dd><p>Maximum days in milk for non-pregnant cows during herd population
+generation, (days). Cows exceeding this threshold are removed from
+the generated population. Does not apply to the mainstream simulation.</p>
+</dd>
+<dt>breed<span class="classifier">Breed</span></dt><dd><p>The breed of the animals in the simulation, retrieved from input data.</p>
 </dd>
 <dt>CI<span class="classifier">int</span></dt><dd><p>Calving interval from the animal configuration, retrieved from input data.</p>
 </dd>
@@ -182,10 +187,14 @@ save_animals is True.</p>
 <dt>pre_animal_population<span class="classifier">AnimalPopulation</span></dt><dd><p>An instance of AnimalPopulation representing the animal population
 before random sampling with replacement.</p>
 </dd>
-<dt>post_animal_population<span class="classifier">AnimalPopulation</span></dt><dd><p>An instance of AnimalPopulation representing the animal population
+<dt>post_animal_population<span class="classifier">AnimalPopulation | None</span></dt><dd><p>An instance of AnimalPopulation representing the animal population
 after random sampling with replacement.</p>
 </dd>
 </dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="RUFAS.biophysical.animal.herd_factory.HerdFactory.HERD_GENERATION_MAX_NON_PREGNANT_COW_DIM">
+<span class="sig-name descname"><span class="pre">HERD_GENERATION_MAX_NON_PREGNANT_COW_DIM</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">400</span></span><a class="headerlink" href="#RUFAS.biophysical.animal.herd_factory.HerdFactory.HERD_GENERATION_MAX_NON_PREGNANT_COW_DIM" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.biophysical.animal.herd_factory.HerdFactory.HERD_GENERATION_MAX_NON_PREGNANT_COW_DIM'"><span>#</span></a></dt>
+<dd></dd></dl>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="RUFAS.biophysical.animal.herd_factory.HerdFactory.post_animal_population">
 <span class="sig-name descname"><span class="pre">post_animal_population</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">AnimalPopulation</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#RUFAS.biophysical.animal.herd_factory.HerdFactory.post_animal_population" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.biophysical.animal.herd_factory.HerdFactory.post_animal_population'"><span>#</span></a></dt>
@@ -415,6 +424,7 @@ randomly sampled with replacement, and set as the class attribute <cite>post_ani
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
 <li><a :data-current="activeSection === '#RUFAS.biophysical.animal.herd_factory.HerdFactory'" class="reference internal" href="#RUFAS.biophysical.animal.herd_factory.HerdFactory"><code class="docutils literal notranslate"><span class="pre">HerdFactory</span></code></a><ul>
+<li><a :data-current="activeSection === '#RUFAS.biophysical.animal.herd_factory.HerdFactory.HERD_GENERATION_MAX_NON_PREGNANT_COW_DIM'" class="reference internal" href="#RUFAS.biophysical.animal.herd_factory.HerdFactory.HERD_GENERATION_MAX_NON_PREGNANT_COW_DIM"><code class="docutils literal notranslate"><span class="pre">HerdFactory.HERD_GENERATION_MAX_NON_PREGNANT_COW_DIM</span></code></a></li>
 <li><a :data-current="activeSection === '#RUFAS.biophysical.animal.herd_factory.HerdFactory.post_animal_population'" class="reference internal" href="#RUFAS.biophysical.animal.herd_factory.HerdFactory.post_animal_population"><code class="docutils literal notranslate"><span class="pre">HerdFactory.post_animal_population</span></code></a></li>
 <li><a :data-current="activeSection === '#RUFAS.biophysical.animal.herd_factory.HerdFactory.__init__'" class="reference internal" href="#RUFAS.biophysical.animal.herd_factory.HerdFactory.__init__"><code class="docutils literal notranslate"><span class="pre">HerdFactory.__init__()</span></code></a></li>
 <li><a :data-current="activeSection === '#RUFAS.biophysical.animal.herd_factory.HerdFactory.set_post_animal_population'" class="reference internal" href="#RUFAS.biophysical.animal.herd_factory.HerdFactory.set_post_animal_population"><code class="docutils literal notranslate"><span class="pre">HerdFactory.set_post_animal_population()</span></code></a></li>

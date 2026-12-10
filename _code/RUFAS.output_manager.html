@@ -76,6 +76,7 @@
 <p class="caption" role="heading"><span class="caption-text">Documentation:</span></p>
 <ul class="current">
 <li class="toctree-l1 current"><a class="reference internal" href="modules.html">RuFaS</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://ruminantfarmsystems.github.io/RuFaS/scientific/">Scientific Documentation</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Getting Started:</span></p>
 <ul>
@@ -1869,13 +1870,28 @@ the corresponding <code class="docutils literal notranslate"><span class="pre">O
 </dd>
 </dl>
 </section>
+<section id="id100">
+<h3>Raises<a class="headerlink" href="#id100" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id100'"><span>#</span></a></h3>
+<dl>
+<dt>ValueError</dt><dd><ul class="simple">
+<li><p>If <code class="docutils literal notranslate"><span class="pre">omit_none_values</span></code> is <code class="docutils literal notranslate"><span class="pre">True</span></code> and <code class="docutils literal notranslate"><span class="pre">vertical_aggregation</span></code> is missing or <code class="docutils literal notranslate"><span class="pre">horizontal_aggregation</span></code></p></li>
+</ul>
+<p>is set.</p>
+</dd>
+</dl>
+</section>
+<section id="id101">
+<h3>Notes<a class="headerlink" href="#id101" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id101'"><span>#</span></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">omit_none_values</span></code> only works with <code class="docutils literal notranslate"><span class="pre">vertical_aggregation</span></code> alone, because removing <code class="docutils literal notranslate"><span class="pre">None</span></code> values makes
+the columns different lengths, which breaks non-aggregated reports and <code class="docutils literal notranslate"><span class="pre">horizontal_aggregation</span></code>.</p>
+</section>
 </dd></dl>
 <dl class="py method">
 <dt class="sig sig-object py" id="RUFAS.output_manager.OutputManager.validate_filter_constant_content">
 <span class="sig-name descname"><span class="pre">validate_filter_constant_content</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filters_dir_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Path</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#RUFAS.output_manager.OutputManager.validate_filter_constant_content" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.output_manager.OutputManager.validate_filter_constant_content'"><span>#</span></a></dt>
 <dd><p>Validates the content of the filters, including keys and values.</p>
-<section id="id100">
-<h3>Parameters<a class="headerlink" href="#id100" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id100'"><span>#</span></a></h3>
+<section id="id102">
+<h3>Parameters<a class="headerlink" href="#id102" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id102'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>filters_dir_path<span class="classifier">Path</span></dt><dd><p>Path of the directory containing the files containing the keys for filtering.</p>
 </dd>
@@ -1886,8 +1902,8 @@ the corresponding <code class="docutils literal notranslate"><span class="pre">O
 <dt class="sig sig-object py" id="RUFAS.output_manager.OutputManager.validate_direction">
 <span class="sig-name descname"><span class="pre">validate_direction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">content_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">filter_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#RUFAS.output_manager.OutputManager.validate_direction" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.output_manager.OutputManager.validate_direction'"><span>#</span></a></dt>
 <dd><p>Validates the direction of CSV outputs.</p>
-<section id="id101">
-<h3>Parameters<a class="headerlink" href="#id101" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id101'"><span>#</span></a></h3>
+<section id="id103">
+<h3>Parameters<a class="headerlink" href="#id103" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id103'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>value<span class="classifier">Any</span></dt><dd><p>The aggregator option to validate.</p>
 </dd>
@@ -1902,8 +1918,8 @@ the corresponding <code class="docutils literal notranslate"><span class="pre">O
 <dt class="sig sig-object py" id="RUFAS.output_manager.OutputManager.validate_graph_details">
 <span class="sig-name descname"><span class="pre">validate_graph_details</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">content_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">filter_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#RUFAS.output_manager.OutputManager.validate_graph_details" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.output_manager.OutputManager.validate_graph_details'"><span>#</span></a></dt>
 <dd><p>Validate the graph details provided.</p>
-<section id="id102">
-<h3>Parameters<a class="headerlink" href="#id102" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id102'"><span>#</span></a></h3>
+<section id="id104">
+<h3>Parameters<a class="headerlink" href="#id104" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id104'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>value<span class="classifier">Any</span></dt><dd><p>The graph details to validate.</p>
 </dd>
@@ -1918,8 +1934,8 @@ the corresponding <code class="docutils literal notranslate"><span class="pre">O
 <dt class="sig sig-object py" id="RUFAS.output_manager.OutputManager.validate_type">
 <span class="sig-name descname"><span class="pre">validate_type</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">content_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">filter_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">expected</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">type_label</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#RUFAS.output_manager.OutputManager.validate_type" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.output_manager.OutputManager.validate_type'"><span>#</span></a></dt>
 <dd><p>Generic type checker.</p>
-<section id="id103">
-<h3>Parameters<a class="headerlink" href="#id103" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id103'"><span>#</span></a></h3>
+<section id="id105">
+<h3>Parameters<a class="headerlink" href="#id105" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id105'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>value<span class="classifier">Any</span></dt><dd><p>The value to check.</p>
 </dd>
@@ -1938,8 +1954,8 @@ the corresponding <code class="docutils literal notranslate"><span class="pre">O
 <dt class="sig sig-object py" id="RUFAS.output_manager.OutputManager.validate_aggregator">
 <span class="sig-name descname"><span class="pre">validate_aggregator</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">content_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">filter_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#RUFAS.output_manager.OutputManager.validate_aggregator" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.output_manager.OutputManager.validate_aggregator'"><span>#</span></a></dt>
 <dd><p>Validate the aggregator option provided.</p>
-<section id="id104">
-<h3>Parameters<a class="headerlink" href="#id104" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id104'"><span>#</span></a></h3>
+<section id="id106">
+<h3>Parameters<a class="headerlink" href="#id106" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id106'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>value<span class="classifier">Any</span></dt><dd><p>The aggregator option to validate.</p>
 </dd>
@@ -1954,8 +1970,8 @@ the corresponding <code class="docutils literal notranslate"><span class="pre">O
 <dt class="sig sig-object py" id="RUFAS.output_manager.OutputManager.validate_list_of_strings">
 <span class="sig-name descname"><span class="pre">validate_list_of_strings</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">content_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">filter_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#RUFAS.output_manager.OutputManager.validate_list_of_strings" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.output_manager.OutputManager.validate_list_of_strings'"><span>#</span></a></dt>
 <dd><p>Validate filter content that should be a list of strings.</p>
-<section id="id105">
-<h3>Parameters<a class="headerlink" href="#id105" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id105'"><span>#</span></a></h3>
+<section id="id107">
+<h3>Parameters<a class="headerlink" href="#id107" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id107'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>value<span class="classifier">Any</span></dt><dd><p>The filter content to validate.</p>
 </dd>
@@ -1970,8 +1986,8 @@ the corresponding <code class="docutils literal notranslate"><span class="pre">O
 <dt class="sig sig-object py" id="RUFAS.output_manager.OutputManager.validate_dict_of_numbers">
 <span class="sig-name descname"><span class="pre">validate_dict_of_numbers</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">content_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">filter_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#RUFAS.output_manager.OutputManager.validate_dict_of_numbers" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.output_manager.OutputManager.validate_dict_of_numbers'"><span>#</span></a></dt>
 <dd><p>Validate filter content that should be a dictionary with string type as keys and int or float as values.</p>
-<section id="id106">
-<h3>Parameters<a class="headerlink" href="#id106" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id106'"><span>#</span></a></h3>
+<section id="id108">
+<h3>Parameters<a class="headerlink" href="#id108" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id108'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>value<span class="classifier">Any</span></dt><dd><p>The filter content to validate.</p>
 </dd>
@@ -1986,8 +2002,8 @@ the corresponding <code class="docutils literal notranslate"><span class="pre">O
 <dt class="sig sig-object py" id="RUFAS.output_manager.OutputManager.validate_graph_type">
 <span class="sig-name descname"><span class="pre">validate_graph_type</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">content_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">filter_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#RUFAS.output_manager.OutputManager.validate_graph_type" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.output_manager.OutputManager.validate_graph_type'"><span>#</span></a></dt>
 <dd><p>Validate the provided graph type in the filter contents.</p>
-<section id="id107">
-<h3>Parameters<a class="headerlink" href="#id107" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id107'"><span>#</span></a></h3>
+<section id="id109">
+<h3>Parameters<a class="headerlink" href="#id109" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id109'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>value<span class="classifier">Any</span></dt><dd><p>The filter content to validate.</p>
 </dd>
@@ -2002,8 +2018,8 @@ the corresponding <code class="docutils literal notranslate"><span class="pre">O
 <dt class="sig sig-object py" id="RUFAS.output_manager.OutputManager.validate_customization_details">
 <span class="sig-name descname"><span class="pre">validate_customization_details</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">content_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">filter_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#RUFAS.output_manager.OutputManager.validate_customization_details" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.output_manager.OutputManager.validate_customization_details'"><span>#</span></a></dt>
 <dd><p>Validate the graph customization details in the filter contents.</p>
-<section id="id108">
-<h3>Parameters<a class="headerlink" href="#id108" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id108'"><span>#</span></a></h3>
+<section id="id110">
+<h3>Parameters<a class="headerlink" href="#id110" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id110'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>value<span class="classifier">Any</span></dt><dd><p>The filter content to validate.</p>
 </dd>

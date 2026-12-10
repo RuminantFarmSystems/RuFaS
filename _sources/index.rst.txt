@@ -27,6 +27,7 @@ Navigation
    :caption: Documentation:
 
    _code/modules
+   Scientific Documentation <https://ruminantfarmsystems.github.io/RuFaS/scientific/>
 
 .. toctree::
    :maxdepth: 1

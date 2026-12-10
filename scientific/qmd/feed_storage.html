@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>4&nbsp; Feed Storage Module – Ruminant Farm Systems (RuFaS)</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../qmd/emissions.html" rel="next">
+<link href="../qmd/soil_and_crop.html" rel="prev">
+<link href="../resources/images/rufas_icon.png" rel="icon" type="image/png">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-fd437c11ef914449285a5c26e0daa494.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../resources/templates/styles.css">
+</head>
+
+<body class="nav-sidebar floating slimcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../qmd/feed_storage.html"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Feed Storage Module</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Site">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Ruminant Farm Systems (RuFaS)</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface: A Day in the Life on a RuFaS Farm</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/versionupdates.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Highlighted Updates</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/animal.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Animal Module</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/manure.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Manure Module</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/soil_and_crop.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Soil and Crop Module</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/feed_storage.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Feed Storage Module</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/emissions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Emissions Module</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/connections.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Module Connections</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/abbrevs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Abbreviations</span></span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction"><span class="header-section-number">4.1</span> Introduction</a>
+  <ul class="collapse">
+  <li><a href="#feed-quality-assessment" id="toc-feed-quality-assessment" class="nav-link" data-scroll-target="#feed-quality-assessment"><span class="header-section-number">4.1.1</span> Feed Quality Assessment</a></li>
+  </ul></li>
+  <li><a href="#feed-storage-inputs" id="toc-feed-storage-inputs" class="nav-link" data-scroll-target="#feed-storage-inputs"><span class="header-section-number">4.2</span> Feed Storage Inputs</a></li>
+  <li><a href="#storage-classifications" id="toc-storage-classifications" class="nav-link" data-scroll-target="#storage-classifications"><span class="header-section-number">4.3</span> Storage Classifications</a>
+  <ul class="collapse">
+  <li><a href="#grain" id="toc-grain" class="nav-link" data-scroll-target="#grain"><span class="header-section-number">4.3.1</span> Grain</a></li>
+  <li><a href="#hay" id="toc-hay" class="nav-link" data-scroll-target="#hay"><span class="header-section-number">4.3.2</span> Hay</a></li>
+  <li><a href="#silage" id="toc-silage" class="nav-link" data-scroll-target="#silage"><span class="header-section-number">4.3.3</span> Silage</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content page-columns page-full" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Feed Storage Module</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><img src="../resources/images/fee_icon.png" class="img-fluid" style="width:25.0%" alt="Feed Storage module icon"> <!-- reuse code to import functions from "../scripts/": --></p>
+<section id="introduction" class="level2" data-number="4.1">
+<h2 data-number="4.1" class="anchored" data-anchor-id="introduction"><span class="header-section-number">4.1</span> Introduction</h2>
+<p>The Feed Module’s primary purpose is to serve as an inventory of purchased and farm-grown feed. Feed is added via purchase (Animal Module) and from on-farm harvest (Soil and Crop Module). Feed is removed when it is fed out in the Animal Module. In addition, stored feed quantity and quality changes are simulated over the duration of storage depending on crop type, crop quality, user-specified storage conditions, and ambient climate conditions. The feed storage module currently accepts Corn (silage, dry/high-moisture grain), Alfalfa, Grass, Triticale/Cereal, and Soybean. Forage and/or feed quality can also be user-specified, offering flexibility and modularity of user needs. Feed component values, proportions, digestibility, and availability subject to change during storage are: mass, DM content, CP, NPN, nNDF, ADF, starch, and WSC. These changes must be tracked to accurately reflect the remaining feed and its qualities. Overall stored feed quality is assessed prior to consumption in the Animal Module.</p>
+<section id="feed-quality-assessment" class="level3" data-number="4.1.1">
+<h3 data-number="4.1.1" class="anchored" data-anchor-id="feed-quality-assessment"><span class="header-section-number">4.1.1</span> Feed Quality Assessment</h3>
+<p>This section allocates farm grown feeds to be used for single or multiple animal classes and is illustrated in <a href="#fig-fee-allocate-feed" class="quarto-xref">Figure&nbsp;<span>4.1</span></a>. Priority is to reserve high-quality forage for lactating cows. Feeds are generally categorized into grains or forages. If the feed is a grain then it is available to all animal classes. The model assumes that grains can be purchased to supplement farm grown grain inventory.</p>
+<p>If the feed is a forage, then some farms will assess the quality of the forage and preserve the high quality forage for the lactating cows. If they do not differentiate their forages based on quality, then the forage is available to all animals.</p>
+<div id="fig-fee-allocate-feed" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-fee-allocate-feed-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../resources/images/fee_allocate_feed.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-fee-allocate-feed-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4.1: Farm grown feed allocation to cattle groups.
+</figcaption>
+</figure>
+</div>
+<p>We currently represent the quality assessment for the feeds based on a single differentiating nutrient composition value. The differentiating nutrient and levels of the nutrient are given in the feed library.</p>
+<p>The feed library that includes both NRC and NASEM feeds does not have feed quality embedded in the feed IDs. Instead, a quality assessment should be made independent of the feed ID number and added as an additional attribute of the stored feed.</p>
+</section>
+</section>
+<section id="feed-storage-inputs" class="level2" data-number="4.2">
+<h2 data-number="4.2" class="anchored" data-anchor-id="feed-storage-inputs"><span class="header-section-number">4.2</span> Feed Storage Inputs</h2>
+<p>Farmgrown feeds have storage inputs that are described in depth below and consist of the following:</p>
+<ul>
+<li>Storage classification: <code>Grain</code>, <code>Hay</code>, <code>Silage</code>, <code>Baleage</code>.</li>
+<li>Name: Each storage has a unique name e.g.&nbsp;<code>alfalfa_silage_storage_1</code></li>
+<li><code>crop_name</code>: The name of the crop being stored</li>
+<li><code>field_name</code>: The name of the field the crop was grown in</li>
+<li><code>storage_type</code>: The sub-type of the storage class e.g.&nbsp;“Dry” for grain storage</li>
+<li><code>dm_loss_coefficient</code>: An input used for grain storages that specifies a loss of DM e.g.&nbsp;“0.01”</li>
+<li><code>initial_storage_dry_matter</code>: The dry matter content upon receipt by the feed storage module.</li>
+<li><code>post_wilting_moisture_percentage</code>: The DM content of silage or baleage after wilting</li>
+<li><code>target_dry_matter</code>: The final DM content of hay</li>
+<li><code>additional_dry_matter_loss_coefficient</code>: An optional input to represent DM loss in excess of normal processes</li>
+<li><code>bale_size</code>: An input used for baleage to specify the diameter of the bale in meters</li>
+<li><code>rufas_id</code>: The RuFaS feed ID of the stored crop</li>
+<li><code>capacity</code>: The maximum mass capacity of the storage</li>
+</ul>
+</section>
+<section id="storage-classifications" class="level2 page-columns page-full" data-number="4.3">
+<h2 data-number="4.3" class="anchored" data-anchor-id="storage-classifications"><span class="header-section-number">4.3</span> Storage Classifications</h2>
+<p>The agricultural production of harvested animal feed is dependent on season, climate, and farm management. In most cases, this means that feed is produced in large quantities when growing conditions are suitable and must be preserved to meet daily animal feed requirements. Microbial spoilage of wet feed products rapidly degrades their nutritional quality and can harm livestock that consume spoiled feed. Viable, cost-effective methods of preservation depend on the crop type and climate, but practically are limited to drying feed beyond the ability to support microbial growth and fermenting feed in the absence of oxygen to produce acid and reduce pH to inhibit spoilage. Feed Storage functions are primarily based on those in <span class="citation" data-cites="Rotz2023">Rotz et al. (<a href="#ref-Rotz2023" role="doc-biblioref">2023</a>)</span> but modified to accommodate a daily time-step and remove explicit spatial components.</p>
+<section id="grain" class="level3 page-columns page-full" data-number="4.3.1">
+<h3 data-number="4.3.1" class="anchored" data-anchor-id="grain"><span class="header-section-number">4.3.1</span> Grain</h3>
+<p>Grains (e.g., corn, rice, soybeans, and wheat) under 15% moisture are considered dry grain. Higher moisture grains are considered high-moisture. Field harvested grains are not always sufficiently dry for safe storage (&lt; 15% moisture) and supplemental drying is often used to achieve target moisture content. Air-drying is a lower-energy drying method for drying grain to ambient levels that consists of passing ambient air through wet grains via fan. Heated-air drying is higher-energy and faster than air-drying, but can reduce moisture below ambient levels. In practice, DM loss from grains are small and are modeled as a fixed percentage loss of dry matter; 1% for dry grain, 5% for high-moisture grain.</p>
+<div id="eq-fs-grn-1" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{L}_\text{gaseous} = \text{M}_\text{i} \times 0.01
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>FS.GRN.1</strong>]</span></div></div>
+</div>
+<div id="eq-fs-grn-2" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{L}_\text{gaseous} = \text{M}_\text{i} \times 0.05
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>FS.GRN.2</strong>]</span></div></div>
+</div>
+<p>High-moisture grain as a feed must be managed (fed, fermented, or dried) quickly for this to be accurate, but that is a well-understood requirement and is not explicitly modeled. Nutritional quality changes are variable, but proportional to DM loss. Nutrient values of finished grain not currently tracked are referenced from <span class="citation" data-cites="nrc_2021">National Academies of Sciences, Engineering, and Medicine (<a href="#ref-nrc_2021" role="doc-biblioref">2021</a>)</span> for use in the Animal Module.</p>
+</section>
+<section id="hay" class="level3 page-columns page-full" data-number="4.3.2">
+<h3 data-number="4.3.2" class="anchored" data-anchor-id="hay"><span class="header-section-number">4.3.2</span> Hay</h3>
+<p>Hay is forage that has been dried with a safe preservation moisture content of 12-15%. Bale storage conditions are separated into protected and unprotected storage with a total of four storage categories in order of decreasing protection from the elements: protected-indoor, protected-wrapped, protected-tarped, and unprotected-outdoor. Less protected hay storages experience additional losses as compared to the most protected storage (indoor) due to exposure to increased airflow and weather according to <a href="#eq-fs-hay-1">FS.HAY.1</a>. Baled hay loses DM and quality as a function of storage conditions and its moisture content. Bale density plays a role, but is too complex to model directly and is instead estimated as a function of moisture content.</p>
+<div id="eq-fs-hay-1" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{L}_\text{gaseous} = \text{L}_\text{base} + \text{L}_\text{additional}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>FS.HAY.1</strong>]</span></div></div>
+</div>
+<p>Where we know that, in order to capture the differing rates of DM loss before and after the forage has reached its target DM content:</p>
+<ul>
+<li>L<sub>base</sub> (kg) = the minimum loss expected from <code>protected-indoor</code> as the sum of DM lost in the first 30 days of storage</li>
+<li>L<sub>first 30 days</sub> (kg) = the sum of DM lost in the first 30 days of storage</li>
+<li>L<sub>post 30 days</sub> (kg) = the loss after 30 days</li>
+</ul>
+<div id="eq-fs-hay-2" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{L}_\text{base} = \text{L}_\text{first 30 days} + \text{L}_\text{post 30 days}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>FS.HAY.2</strong>]</span></div></div>
+</div>
+<div id="eq-fs-hay-3" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{L}_\text{first 30 days} = \frac{\text{Q} + 2433 \times \frac{\text{MF}(1-\text{moisture})}{1-\text{MF}}}{(1-\text{moisture}) \times (14206 - \frac{2433 \times \text{MF}}{1-\text{MF}})} \times \frac{min(30,d)}{30}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>FS.HAY.3</strong>]</span></div></div>
+</div>
+<div id="eq-fs-hay-4" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{Q} = 104 \times \text{moisture}^{2.81} \times {\text{b}_\text{density}}^{0.5} + 5.72 \times (\text{moisture}^{1.23} \times {\text{b}_{\text{density}}}^{0.94})
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>FS.HAY.4</strong>]</span></div></div>
+</div>
+<ul>
+<li>Q = sensible heat generated in the hay (kJ/kg) based on bale density</li>
+</ul>
+<div id="eq-fs-hay-5" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{b}_\text{density} = 100 + 440 \times \text{moisture}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>FS.HAY.5</strong>]</span></div></div>
+</div>
+<ul>
+<li>Moisture = fraction of water mass at time of storage (unitless)</li>
+<li>MF = target final moisture percent of hay (percent) as defined by the user (default: 12)</li>
+<li>d = number of days the hay has been stored for</li>
+</ul>
+<div id="eq-fs-hay-6" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{L}_{post 30 days} = 0.0001 \times max(0, d-30)
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>FS.HAY.6</strong>]</span></div></div>
+</div>
+<div id="eq-fs-hay-7" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{L}_{additional} = 0.0001 \times max(0, d-30)
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>FS.HAY.7</strong>]</span></div></div>
+</div>
+<ul>
+<li>d = number of days the hay has been stored for,</li>
+<li>i = day of storage that dry matter loss is being calculated for,</li>
+<li>l = loss coefficient (unitless) from <a href="#tbl-fs-hay-type" class="quarto-xref">Table&nbsp;<span>4.1</span></a>; <a href="#eq-fs-hay-7">FS.HAY.7</a></li>
+<li>rain<sub>i</sub> = amount of rain on day i (cm)</li>
+<li>high<sub>i</sub> = high temperature on day i (<span class="math inline">\(^∘\)</span>C)</li>
+<li>low<sub>i</sub> = low temperature on day (<span class="math inline">\(^∘\)</span>C)</li>
+<li>b<sub>density</sub> = bale density (kg/m<span class="math inline">\(^2\)</span>) <a href="#eq-fs-hay-5">FS.HAY.5</a></li>
+<li>b<sub>size</sub> = diameter of the hay bale (m)</li>
+</ul>
+<div class="cell" data-execution_count="2">
+<div id="tbl-fs-hay-type" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="2">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-fs-hay-type-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;4.1: Hay storage types and associated fractional loss coefficients.
+</figcaption>
+<div aria-describedby="tbl-fs-hay-type-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display cell-output-markdown">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 30%">
+<col style="width: 48%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: center;">Hay Storage Type</th>
+<th style="text-align: center;">Fractional Loss Coefficients</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;">Protected Wrapped</td>
+<td style="text-align: center;">2.16e-05</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Protected Tarped</td>
+<td style="text-align: center;">1.08e-05</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Unprotected Outdoor</td>
+<td style="text-align: center;">6e-05</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Protected Indoor</td>
+<td style="text-align: center;">0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<div id="eq-fs-hay-8" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{M} = \text{F}_\text{i} \times \frac{max(0.0, \text{moisture} - \text{MF})}{100} \times \frac{min(30,\text{d})}{30}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>FS.HAY.8</strong>]</span></div></div>
+</div>
+<p>The lowest energy method for hay drying is passive drying in the field when conditions are suitable, but, similarly to grains, hay can receive supplemental drying via ambient or heated air. DM loss from protected, baled hay is preferentially from starch and water soluble carbohydrates (60%), and CP (40%) which, over time, leads to a proportional increase in NDF and a minor increase in CP over time. Unprotected bales experience increased proportional CP loss (50% of protected bale DM loss) due to leaching and an additional 17% loss of NDF dry matter compared to protected bales.</p>
+<div class="cell" data-execution_count="3">
+<div id="tbl-fs-hay-unpro-nutr" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="3">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-fs-hay-unpro-nutr-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;4.2: Nutrients and associated fractional loss coefficients for unprotected hay storage.
+</figcaption>
+<div aria-describedby="tbl-fs-hay-unpro-nutr-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display cell-output-markdown">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 36%">
+<col style="width: 48%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: center;">Nutrient</th>
+<th style="text-align: center;">Fractional Loss Coefficients</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;">Acid detergent fiber</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Neutral detergent fiber</td>
+<td style="text-align: center;">0.17</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Crude Protein</td>
+<td style="text-align: center;">0.4</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<div class="cell" data-execution_count="4">
+<div id="tbl-fs-hay-pro-nutr" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="4">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-fs-hay-pro-nutr-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;4.3: Nutrients and associated fractional loss coefficients for protected or indoor hay storage.
+</figcaption>
+<div aria-describedby="tbl-fs-hay-pro-nutr-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display cell-output-markdown">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 36%">
+<col style="width: 48%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: center;">Nutrient</th>
+<th style="text-align: center;">Fractional Loss Coefficients</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;">Acid detergent fiber</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Neutral detergent fiber</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Crude Protein</td>
+<td style="text-align: center;">0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+<section id="silage" class="level3 page-columns page-full" data-number="4.3.3">
+<h3 data-number="4.3.3" class="anchored"><span class="header-section-number">4.3.3</span> Silage</h3>
+<p>Silage is the product of anaerobic acidification of non-dry forage, a process called ensiling, and has traditionally been produced as a method of animal feed preservation viable in wet, cool climates where forage production cannot sustain livestock year-round and drying hay at the required scale is challenging <span class="citation" data-cites="pahlow2003microbiology">(<a href="#ref-pahlow2003microbiology" role="doc-biblioref">Pahlow et al. 2003</a>)</span>. Typically, forage fermentation is the product of lactic acid bacteria (LAB) consuming WSC present in harvested forage and metabolizing it to a mix of organic products, including the desirable lactic and acetic acids, as well as CO<sub>2</sub> and ethanol. A well-preserved silage relies on a rapid fermentation for retention of optimal feed quality because insufficient or slow acidification is associated with prolonged proteolytic activity, additional dry matter loss, and increased risk of spoilage (<span class="citation" data-cites="pahlow2003microbiology">(<a href="#ref-pahlow2003microbiology" role="doc-biblioref">Pahlow et al. 2003</a>)</span>; <span class="citation" data-cites="muck2013recent">(<a href="#ref-muck2013recent" role="doc-biblioref">Muck 2013</a>)</span>).</p>
+<p>Fermented forages experience DM loss and nutrient changes post-harvest, during fermentation, and during storage. Wilting losses are not currently modeled.</p>
+<p>Alfalfa fermentation daily dry matter loss (fraction) is calculated with the equation:</p>
+<div id="eq-fs-sil-1" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{L}_\text{fermentation} = \sum^d_{\text{i=1}} \text{drymass}_\text{i-1} \times (0.0052-0.001213 \times (\text{dryfrac}_\text{i-1} - 0.2))
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>FS.SIL.1</strong>]</span></div></div>
+</div>
+<ul>
+<li>d = number of days the alfalfa has been ensiled for</li>
+<li>i = days since ensiling that dry matter loss is being calculated for</li>
+<li>drymass<sub>i-1</sub> = dry matter mass of ensiled alfalfa on day i-1</li>
+<li>dryfrac<sub>i-1</sub> = fraction of ensiled alfalfa fresh mass that is dry matter on day i-1.</li>
+<li>When i is 1:
+<ul>
+<li>drymass<sub>i-1</sub> = initial amount of ensiled alfalfa dry mass</li>
+<li>dryfrac<sub>i-1</sub> = initial dry matter fraction of the ensiled alfalfa.</li>
+</ul></li>
+<li>This equation is only appropriate for use if dryfrac<sub>i-1</sub> is in the range [0.2, 0.6] and the average temperature on day and i is in the range [5, 45] (<span class="math inline">\(^∘\)</span>C)</li>
+</ul>
+<p>Corn, grass, and small grain daily dry matter loss (fraction) is calculated with the equation:</p>
+<div id="eq-fs-sil-2" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{L}_\text{fermentation} = \sum^d_{\text{i=1}} \text{drymass}_\text{i-1} \times (0.000288 - 0.000643 \times (\text{dryfrac}_\text{i-1} - 0.15))
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>FS.SIL.2</strong>]</span></div></div>
+</div>
+<ul>
+<li>d = number of days the forage has been ensiled for</li>
+<li>i = days since ensiling that dry matter loss is being calculated for</li>
+<li>drymass<sub>i-1</sub> = dry matter mass of ensiled forage on day i-1</li>
+<li>dryfrac<sub>i-1</sub> = fraction of ensiled forage fresh mass that is dry matter on day i-1</li>
+<li>When i is 1
+<ul>
+<li>drymass<sub>i-1</sub> = initial amount of ensiled forage dry mass</li>
+<li>dryfrac<sub>i-1</sub> = initial dry matter fraction of the ensiled forage.</li>
+</ul></li>
+<li>This equation is only appropriate for use if dryfrac<sub>i-1</sub> is in the range [0.15, 0.6] and the average temperature on day i is in the range [0, 40] (<span class="math inline">\(^∘\)</span>C)</li>
+</ul>
+<div class="cell" data-execution_count="5">
+<div id="tbl-fs-silage-nutr" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="5">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-fs-silage-nutr-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;4.4: Nutrients and associated fractional loss coefficients for silage.
+</figcaption>
+<div aria-describedby="tbl-fs-silage-nutr-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display cell-output-markdown">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 36%">
+<col style="width: 48%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: center;">Nutrient</th>
+<th style="text-align: center;">Fractional Loss Coefficients</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;">Acid detergent fiber</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Neutral detergent fiber</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">Crude Protein</td>
+<td style="text-align: center;">0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>Ensiled crops may also lose dry matter through effluent efflux. Crops that are ensiled with a dry matter content less than 30% lose both water and dry matter according to the following equations:</p>
+<div id="eq-fs-sil-4" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{L}_\text{effluent} = \text{dryfrac}_\text{effluent} \times \text{M}_\text{effluent} \times 0.1 \times max(10,d)
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>FS.SIL.4</strong>]</span></div></div>
+</div>
+<ul>
+<li>dryfrac<sub>effluent</sub> = fraction of dry matter in the effluent that is lost</li>
+<li>M<sub>effluent</sub> = estimated maximum effluent (kg)</li>
+<li>d = number of days the crop has been ensiled for</li>
+</ul>
+<div id="eq-fs-sil-5" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{ML}_\text{effluent} = (1 - \text{dryfrac}_\text{effluent}) \times \text{M}_\text{effluent} \times 0.1 \times max(10,d)
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>FS.SIL.5</strong>]</span></div></div>
+</div>
+<ul>
+<li>dryfrac<sub>effluent</sub> = fraction of dry matter in the effluent that is lost</li>
+<li>M<sub>effluent</sub> = estimated maximum effluent (kg)</li>
+<li>d = number of days the crop has been ensiled for</li>
+</ul>
+<p>The fraction of dry matter in effluent is a constant defined as:</p>
+<div id="eq-fs-sil-6" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{dryfrac}_\text{effluent} = 0.1035 \text{tag}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>FS.SIL.6</strong>]</span></div></div>
+</div>
+<div id="eq-fs-sil-7" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{M}_\text{effluent} = \text{mass}_\text{fresh} \times ((1 - \text{dryfrac}) - 0.7)
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>FS.SIL.7</strong>]</span></div></div>
+</div>
+<ul>
+<li>mass<sub>fresh</sub> = fresh mass of the crop when it is ensiled (kg)</li>
+<li>dryfrac = fraction of the crop’s fresh mass which is dry matter when it is ensiled</li>
+</ul>
+<p>Dry matter lost in effluent is preferentially from CP, water soluble carbohydrates, and non-protein nitrogen each of which is recalculated by the following equations:</p>
+<p>Percent crude protein is calculated as:</p>
+<div id="eq-fs-sil-8" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{CP}_\text{updated} = \frac{(\text{CP}_\text{initial} \times 0.01) - (0.3 \times \text{DL}_\text{fraction})}{1 - \text{DL}_\text{fraction}} \times 100
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>FS.SIL.8</strong>]</span></div></div>
+</div>
+<ul>
+<li>CP<sub>initial</sub> = percentage of dry matter mass that is crude protein in the ensiled crop before accounting for dry matter loss to effluent</li>
+<li>DL<sub>initial</sub> = fraction of dry matter mass lost to effluent</li>
+<li>The percentage of crude protein is lower-bounded at 0</li>
+</ul>
+<p>The percentage of NPN is calculated with the equation:</p>
+<div id="eq-fs-sil-9" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{NPN}_\text{updated} = \frac{(\text{NPN}_\text{initial} \times 0.01) \times (\text{CP}_\text{initial} \times 0.01) - (0.3 \times \text{DL}_\text{fraction})}{(\text{CP}_\text{initial} \times 0.01) - \text{DL}_\text{fraction}} \times 100
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>FS.SIL.9</strong>]</span></div></div>
+</div>
+<ul>
+<li>NPN<sub>initial</sub> = percentage of dry matter mass that is non-protein nitrogen in the ensiled crop before accounting for dry matter loss to effluent</li>
+<li>CP<sub>initial</sub> = percentage of dry matter mass that is crude protein before accounting for dry matter loss to effluent</li>
+<li>DL<sub>initial</sub> = fraction of dry matter mass lost to effluent</li>
+<li>The percentage of non-protein nitrogen is lower-bounded at 0</li>
+</ul>
+<p>DL<sub>fraction</sub> is calculated with the equation:</p>
+<div id="eq-fs-sil-10" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{DL}_\text{fraction} = \frac{\text{DM}_\text{lost}}{\text{DM}_\text{initial}}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>FS.SIL.10</strong>]</span></div></div>
+<ul>
+<li>DM<sub>lost</sub> = amount of dry matter mass in the ensiled crop after accounting for dry matter lost to effluent</li>
+<li>DM<sub>initial</sub> = amount of dry matter mass in the ensiled crop before accounting for dry matter lost to effluent</li>
+</ul>
+<section id="baleage" class="level3" data-number="4.3.4">
+<h3 data-number="4.3.4" class="anchored" data-anchor-id="baleage"><span class="header-section-number">4.3.4</span> Baleage</h3>
+<p>Baleage is an ensiled forage with a DM content between 50-65% that is baled and wrapped to allow ensiling. The higher DM content of baleage lowers the amount of acid needed to achieve effective preservation and allows it to be consolidated into a bale. Fermentation DM losses for baleage are calculated by <a href="#eq-fs-sil-1">FS.SIL.1</a> and <a href="#eq-fs-sil-2">FS.SIL.2</a> with fractional nutrient loss coefficients from <a href="#tbl-fs-silage-nutr" class="quarto-xref">Table&nbsp;<span>4.4</span></a>. Baleage does not experience effluent losses.</p>
+</section>
+<section id="nutrient-composition" class="level3 page-columns page-full" data-number="4.3.5">
+<h3 data-number="4.3.5" class="anchored" data-anchor-id="nutrient-composition"><span class="header-section-number">4.3.5</span> Nutrient Composition</h3>
+<p>Changes in dry matter and moisture of stored feed often alter their total and fractional nutrient composition. Recalculating nutrient fractions of stored feeds uses the following equation:</p>
+<div id="eq-fs-nut-1" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{n}_\text{updated} = \frac{max(0,\frac{\text{n}_\text{initial}}{100} - \text{C}) \times \text{DL}_\text{fraction}}{1-\text{DL}_\text{fraction}} \times 100
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>FS.NUT.1</strong>]</span></div></div>
+</div>
+<p>Where we know that:</p>
+<ul>
+<li>n<sub>updated</sub> = percentage of the target nutrient in the stored crop’s dry matter mass after accounting for dry matter loss</li>
+<li>n<sub>initial</sub> = percentage of the target nutrient in the stored crop’s dry matter mass before accounting for dry matter loss</li>
+<li>C = fractional loss coefficient specific to the nutrient and storage type</li>
+<li>DL<sub>fraction</sub> = fraction of dry matter lost</li>
+</ul>
+<div id="eq-fs-nut-2" class="page-columns page-full">
+<div class="page-columns page-full"><p><br>
+<span class="math display">\[
+\text{DL}_\text{fraction} = \frac{\text{DM}_\text{updated}}{\text{DM}_\text{updated}}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>FS.NUT.2</strong>]</span></div></div>
+</div>
+</section>
+<section id="references" class="level2" data-number="4.4">
+<h2 data-number="4.4" class="anchored" data-anchor-id="references"><span class="header-section-number">4.4</span> References</h2>
+
+
+</section>
+</div>
+<div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-muck2013recent" class="csl-entry" role="listitem">
+Muck, R. E. 2013. <span>“Recent Advances in Silage Microbiology.”</span> <em>Agricultural and Food Science</em> 22 (1): 3–15. https://doi.org/<a href="https://10.23986/afsci.6718">https://10.23986/afsci.6718</a>.
+</div>
+<div id="ref-nrc_2021" class="csl-entry" role="listitem">
+National Academies of Sciences, Engineering, and Medicine. 2021. <em>Nutrient Requirements of Dairy Cattle: Eighth Revised Edition</em>. The National Academies Press.
+</div>
+<div id="ref-pahlow2003microbiology" class="csl-entry" role="listitem">
+Pahlow, G., R. E. Muck, F. Driehuis, S. J. W. H. O. Elferink, and S. F. Spoelstra. 2003. <span>“Microbiology of Ensiling.”</span> In <em>Silage Science and Technology</em>, edited by D. R. Buxton, R. E. Muck, and J. H. Harrison. American Society of Agronomy, Inc.
+</div>
+<div id="ref-Rotz2023" class="csl-entry" role="listitem">
+Rotz, C. A., M. S. Corson, D. S. Chianese, et al. 2023. <em>The Integrated Farm System Model. Reference Manual, Version 4.7</em>. Pasture Systems; Watershed Management Research Unit, USDA-ARS.
+</div>
+</div>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+<nav class="page-navigation" aria-label="Page">
+  <div class="nav-page nav-page-previous">
+      <a href="../qmd/soil_and_crop.html" class="pagination-link" aria-label="Soil and Crop Module">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Soil and Crop Module</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../qmd/emissions.html" class="pagination-link" aria-label="Emissions Module">
+        <span class="nav-page-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Emissions Module</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

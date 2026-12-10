@@ -76,6 +76,7 @@
 <p class="caption" role="heading"><span class="caption-text">Documentation:</span></p>
 <ul class="current">
 <li class="toctree-l1 current"><a class="reference internal" href="modules.html">RuFaS</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://ruminantfarmsystems.github.io/RuFaS/scientific/">Scientific Documentation</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Getting Started:</span></p>
 <ul>
@@ -367,9 +368,9 @@ otherwise.</p>
 </section>
 </dd></dl>
 <dl class="py method">
-<dt class="sig sig-object py" id="RUFAS.biophysical.animal.ration.ration_manager.RationManager.effective_dmi_requirement_boost">
-<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">effective_dmi_requirement_boost</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">animal_combination</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">AnimalCombination</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">float</span></span></span><a class="headerlink" href="#RUFAS.biophysical.animal.ration.ration_manager.RationManager.effective_dmi_requirement_boost" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.biophysical.animal.ration.ration_manager.RationManager.effective_dmi_requirement_boost'"><span>#</span></a></dt>
-<dd><p>Returns the effective DMI requirement boost for the given animal combination.</p>
+<dt class="sig sig-object py" id="RUFAS.biophysical.animal.ration.ration_manager.RationManager.effective_dmi_retry_increase_factor">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">effective_dmi_retry_increase_factor</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">animal_combination</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">AnimalCombination</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">float</span></span></span><a class="headerlink" href="#RUFAS.biophysical.animal.ration.ration_manager.RationManager.effective_dmi_retry_increase_factor" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.biophysical.animal.ration.ration_manager.RationManager.effective_dmi_retry_increase_factor'"><span>#</span></a></dt>
+<dd><p>Returns the effective DMI retry increase factor for the given animal combination.</p>
 <section id="id13">
 <h3>Parameters<a class="headerlink" href="#id13" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id13'"><span>#</span></a></h3>
 <dl class="simple">
@@ -379,26 +380,6 @@ otherwise.</p>
 </section>
 <section id="id14">
 <h3>Returns<a class="headerlink" href="#id14" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id14'"><span>#</span></a></h3>
-<dl class="simple">
-<dt>float</dt><dd><p>1.0 when a DMI input option is used, so the ingredient inclusion bounds are centered on
-the user-provided target; the DMI_REQUIREMENT_BOOST constant otherwise.</p>
-</dd>
-</dl>
-</section>
-</dd></dl>
-<dl class="py method">
-<dt class="sig sig-object py" id="RUFAS.biophysical.animal.ration.ration_manager.RationManager.effective_dmi_retry_increase_factor">
-<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">effective_dmi_retry_increase_factor</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">animal_combination</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">AnimalCombination</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">float</span></span></span><a class="headerlink" href="#RUFAS.biophysical.animal.ration.ration_manager.RationManager.effective_dmi_retry_increase_factor" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.biophysical.animal.ration.ration_manager.RationManager.effective_dmi_retry_increase_factor'"><span>#</span></a></dt>
-<dd><p>Returns the effective DMI retry increase factor for the given animal combination.</p>
-<section id="id15">
-<h3>Parameters<a class="headerlink" href="#id15" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id15'"><span>#</span></a></h3>
-<dl class="simple">
-<dt>animal_combination<span class="classifier">AnimalCombination | None</span></dt><dd><p>The combination of animals in the pen, or None when no combination applies.</p>
-</dd>
-</dl>
-</section>
-<section id="id16">
-<h3>Returns<a class="headerlink" href="#id16" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id16'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>float</dt><dd><p>1.0 when a DMI input option is used, so formulation retries never adjust the
 user-provided target; the DMI_RETRY_INCREASE_FACTOR constant otherwise.</p>
@@ -410,8 +391,8 @@ user-provided target; the DMI_RETRY_INCREASE_FACTOR constant otherwise.</p>
 <dt class="sig sig-object py" id="RUFAS.biophysical.animal.ration.ration_manager.RationManager.resolve_target_dmi">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">resolve_target_dmi</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">animal_combination</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">AnimalCombination</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pen</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">float</span></span></span><a class="headerlink" href="#RUFAS.biophysical.animal.ration.ration_manager.RationManager.resolve_target_dmi" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.biophysical.animal.ration.ration_manager.RationManager.resolve_target_dmi'"><span>#</span></a></dt>
 <dd><p>Resolves the target dry matter intake for a pen based on its dry matter intake option.</p>
-<section id="id17">
-<h3>Parameters<a class="headerlink" href="#id17" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id17'"><span>#</span></a></h3>
+<section id="id15">
+<h3>Parameters<a class="headerlink" href="#id15" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id15'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>animal_combination<span class="classifier">AnimalCombination</span></dt><dd><p>The combination of animals in the pen.</p>
 </dd>
@@ -420,8 +401,8 @@ RationManager, so importing Pen here would create a circular import.</p>
 </dd>
 </dl>
 </section>
-<section id="id18">
-<h3>Returns<a class="headerlink" href="#id18" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id18'"><span>#</span></a></h3>
+<section id="id16">
+<h3>Returns<a class="headerlink" href="#id16" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id16'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>float</dt><dd><p>The target dry matter intake (kg/animal/day). For the set DMI option this is the
 user-provided intake value, and for the DMI per X option it is the intake value
@@ -431,15 +412,15 @@ matter requirement, or the fixed calf dry matter intake for calf pens.</p>
 </dd>
 </dl>
 </section>
-<section id="id19">
-<h3>Raises<a class="headerlink" href="#id19" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id19'"><span>#</span></a></h3>
+<section id="id17">
+<h3>Raises<a class="headerlink" href="#id17" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id17'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>ValueError</dt><dd><p>If a DMI input option is configured without an intake value.</p>
 </dd>
 </dl>
 </section>
-<section id="id20">
-<h3>Notes<a class="headerlink" href="#id20" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id20'"><span>#</span></a></h3>
+<section id="id18">
+<h3>Notes<a class="headerlink" href="#id18" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id18'"><span>#</span></a></h3>
 <p>If the DMI per X option is selected but the pen’s X value (average milk production or
 average daily gain) is not positive, e.g. before the first daily growth update, the
 predicted dry matter requirement is used for that formulation and a warning is logged.</p>
@@ -449,8 +430,8 @@ predicted dry matter requirement is used for that formulation and a warning is l
 <dt class="sig sig-object py" id="RUFAS.biophysical.animal.ration.ration_manager.RationManager.get_user_defined_ration">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">get_user_defined_ration</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">animal_combination</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">AnimalCombination</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_dry_matter_intake</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#RUFAS.biophysical.animal.ration.ration_manager.RationManager.get_user_defined_ration" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.biophysical.animal.ration.ration_manager.RationManager.get_user_defined_ration'"><span>#</span></a></dt>
 <dd><p>Generate a ration for the given animal type scaled to the target dry matter intake.</p>
-<section id="id21">
-<h3>Parameters<a class="headerlink" href="#id21" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id21'"><span>#</span></a></h3>
+<section id="id19">
+<h3>Parameters<a class="headerlink" href="#id19" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id19'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>animal_combination<span class="classifier">AnimalCombination</span></dt><dd><p>The combination of animals in the pen.</p>
 </dd>
@@ -459,8 +440,8 @@ resolve_target_dmi.</p>
 </dd>
 </dl>
 </section>
-<section id="id22">
-<h3>Returns<a class="headerlink" href="#id22" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id22'"><span>#</span></a></h3>
+<section id="id20">
+<h3>Returns<a class="headerlink" href="#id20" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id20'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>dict[RUFAS_ID, float]</dt><dd><p>A mapping of feed RuFaS IDs to the amount of feed required in the ration (kg dry matter).</p>
 </dd>
@@ -471,15 +452,15 @@ resolve_target_dmi.</p>
 <dt class="sig sig-object py" id="RUFAS.biophysical.animal.ration.ration_manager.RationManager.get_user_defined_ration_feeds">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">get_user_defined_ration_feeds</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">animal_combination</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">AnimalCombination</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#RUFAS.biophysical.animal.ration.ration_manager.RationManager.get_user_defined_ration_feeds" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.biophysical.animal.ration.ration_manager.RationManager.get_user_defined_ration_feeds'"><span>#</span></a></dt>
 <dd><p>Generate a list of feed RuFaS IDs for the given animal combination that user defined to be used as the ration.</p>
-<section id="id23">
-<h3>Parameters<a class="headerlink" href="#id23" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id23'"><span>#</span></a></h3>
+<section id="id21">
+<h3>Parameters<a class="headerlink" href="#id21" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id21'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>animal_combination<span class="classifier">AnimalCombination</span></dt><dd><p>The combination of animals in the pen.</p>
 </dd>
 </dl>
 </section>
-<section id="id24">
-<h3>Returns<a class="headerlink" href="#id24" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id24'"><span>#</span></a></h3>
+<section id="id22">
+<h3>Returns<a class="headerlink" href="#id22" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id22'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>list[RUFAS_ID]</dt><dd><p>A list of feed RuFaS IDs that user defined to be used as the feed for the given animal combination.</p>
 </dd>
@@ -509,7 +490,6 @@ resolve_target_dmi.</p>
 <li><a :data-current="activeSection === '#RUFAS.biophysical.animal.ration.ration_manager.RationManager.get_intake_option'" class="reference internal" href="#RUFAS.biophysical.animal.ration.ration_manager.RationManager.get_intake_option"><code class="docutils literal notranslate"><span class="pre">RationManager.get_intake_option()</span></code></a></li>
 <li><a :data-current="activeSection === '#RUFAS.biophysical.animal.ration.ration_manager.RationManager.uses_dmi_input_option'" class="reference internal" href="#RUFAS.biophysical.animal.ration.ration_manager.RationManager.uses_dmi_input_option"><code class="docutils literal notranslate"><span class="pre">RationManager.uses_dmi_input_option()</span></code></a></li>
 <li><a :data-current="activeSection === '#RUFAS.biophysical.animal.ration.ration_manager.RationManager.effective_dmi_constraint_fraction'" class="reference internal" href="#RUFAS.biophysical.animal.ration.ration_manager.RationManager.effective_dmi_constraint_fraction"><code class="docutils literal notranslate"><span class="pre">RationManager.effective_dmi_constraint_fraction()</span></code></a></li>
-<li><a :data-current="activeSection === '#RUFAS.biophysical.animal.ration.ration_manager.RationManager.effective_dmi_requirement_boost'" class="reference internal" href="#RUFAS.biophysical.animal.ration.ration_manager.RationManager.effective_dmi_requirement_boost"><code class="docutils literal notranslate"><span class="pre">RationManager.effective_dmi_requirement_boost()</span></code></a></li>
 <li><a :data-current="activeSection === '#RUFAS.biophysical.animal.ration.ration_manager.RationManager.effective_dmi_retry_increase_factor'" class="reference internal" href="#RUFAS.biophysical.animal.ration.ration_manager.RationManager.effective_dmi_retry_increase_factor"><code class="docutils literal notranslate"><span class="pre">RationManager.effective_dmi_retry_increase_factor()</span></code></a></li>
 <li><a :data-current="activeSection === '#RUFAS.biophysical.animal.ration.ration_manager.RationManager.resolve_target_dmi'" class="reference internal" href="#RUFAS.biophysical.animal.ration.ration_manager.RationManager.resolve_target_dmi"><code class="docutils literal notranslate"><span class="pre">RationManager.resolve_target_dmi()</span></code></a></li>
 <li><a :data-current="activeSection === '#RUFAS.biophysical.animal.ration.ration_manager.RationManager.get_user_defined_ration'" class="reference internal" href="#RUFAS.biophysical.animal.ration.ration_manager.RationManager.get_user_defined_ration"><code class="docutils literal notranslate"><span class="pre">RationManager.get_user_defined_ration()</span></code></a></li>

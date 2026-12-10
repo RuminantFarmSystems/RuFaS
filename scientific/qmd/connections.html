@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>6&nbsp; Module Connections – Ruminant Farm Systems (RuFaS)</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../qmd/abbrevs.html" rel="next">
+<link href="../qmd/emissions.html" rel="prev">
+<link href="../resources/images/rufas_icon.png" rel="icon" type="image/png">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-fd437c11ef914449285a5c26e0daa494.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../resources/templates/styles.css">
+</head>
+
+<body class="nav-sidebar floating slimcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../qmd/connections.html"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Module Connections</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Site">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Ruminant Farm Systems (RuFaS)</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface: A Day in the Life on a RuFaS Farm</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/versionupdates.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Highlighted Updates</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/animal.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Animal Module</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/manure.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Manure Module</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/soil_and_crop.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Soil and Crop Module</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/feed_storage.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Feed Storage Module</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/emissions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Emissions Module</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/connections.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Module Connections</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../qmd/abbrevs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Abbreviations</span></span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#animal-and-manure-module-connection" id="toc-animal-and-manure-module-connection" class="nav-link active" data-scroll-target="#animal-and-manure-module-connection"><span class="header-section-number">6.1</span> Animal and Manure Module Connection</a>
+  <ul class="collapse">
+  <li><a href="#introduction" id="toc-introduction" class="nav-link" data-scroll-target="#introduction"><span class="header-section-number">6.1.1</span> Introduction</a></li>
+  <li><a href="#expected-outputs" id="toc-expected-outputs" class="nav-link" data-scroll-target="#expected-outputs"><span class="header-section-number">6.1.2</span> Expected Outputs</a></li>
+  <li><a href="#methodology" id="toc-methodology" class="nav-link" data-scroll-target="#methodology"><span class="header-section-number">6.1.3</span> Methodology</a></li>
+  <li><a href="#recommended-defaults" id="toc-recommended-defaults" class="nav-link" data-scroll-target="#recommended-defaults"><span class="header-section-number">6.1.4</span> Recommended Defaults</a></li>
+  <li><a href="#passing-information-to-the-manure-module" id="toc-passing-information-to-the-manure-module" class="nav-link" data-scroll-target="#passing-information-to-the-manure-module"><span class="header-section-number">6.1.5</span> Passing Information to the Manure Module</a></li>
+  </ul></li>
+  <li><a href="#manure-module-and-soil-and-crop-module-connection" id="toc-manure-module-and-soil-and-crop-module-connection" class="nav-link" data-scroll-target="#manure-module-and-soil-and-crop-module-connection"><span class="header-section-number">6.2</span> Manure Module and Soil and Crop Module Connection</a>
+  <ul class="collapse">
+  <li><a href="#introduction-1" id="toc-introduction-1" class="nav-link" data-scroll-target="#introduction-1"><span class="header-section-number">6.2.1</span> Introduction</a></li>
+  <li><a href="#methodology-1" id="toc-methodology-1" class="nav-link" data-scroll-target="#methodology-1"><span class="header-section-number">6.2.2</span> Methodology</a></li>
+  </ul></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references"><span class="header-section-number">6.3</span> References</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content page-columns page-full" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Module Connections</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<!-- reuse code to import functions from "../scripts/": -->
+<section id="animal-and-manure-module-connection" class="level2 page-columns page-full" data-number="6.1">
+<h2 data-number="6.1" class="anchored" data-anchor-id="animal-and-manure-module-connection"><span class="header-section-number">6.1</span> Animal and Manure Module Connection</h2>
+<section id="introduction" class="level3" data-number="6.1.1">
+<h3 data-number="6.1.1" class="anchored" data-anchor-id="introduction"><span class="header-section-number">6.1.1</span> Introduction</h3>
+<p>Though animals are typically fed and managed in groups, referred to as pens in RuFaS, manure from a single group of animals may not always remain in or be transported to the same location on the farm. For example, lactating cows who must travel to a milking parlor deposit some proportion of their manure outside of their pen. Or, in open lot systems, manure deposited in the concrete feed alley apron is often removed and managed separately from manure deposited on the lot surface. Additionally, more than one type of bedding may be used in a pen (e.g., no bedding during summer but straw provided in winter), which also eventually becomes part of manure. Considering this, RuFaS accommodates routing of manure from a single group (pen) of animals to multiple locations, which are then received by the Manure module. This document describes how a pen’s total manure excretion and bedding are allocated to one or more discrete quantities of manure, referred to as manure streams, and passed to the Manure module. How the user configures this manure routing and bedding options and addition of bedding to manure are also described here.</p>
+<section id="implementation-in-rufas" class="level4" data-number="6.1.1.1">
+<h4 data-number="6.1.1.1" class="anchored" data-anchor-id="implementation-in-rufas"><span class="header-section-number">6.1.1.1</span> Implementation in RuFaS</h4>
+<p>The Animal module is responsible for calculating manure excretion mass and composition based on animal attributes, ration composition and intake, and other factors. The Animal module must then pass this manure on to the Manure module, where manure nutrient gains and losses are quantified through field application or export. The Animal module currently calculates manure excretion at the pen level (i.e., values representative of the total manure from animals in a single pen), and several additional steps must occur before manure information can be sent to the Manure module. These steps include:</p>
+<ul>
+<li>Splitting manure from individual pens into one or more user-defined manure streams</li>
+<li>Repackaging manure information into the form and units utilized by the Manure module</li>
+<li>Applying bedding mass or nutrients to manure streams</li>
+</ul>
+<p>The direct connection between Animal module, which captures the animal lifecycle, nutrient intake and excretion, and other factors, and the Manure module is a crucial part of the nutrient cycle in RuFaS.</p>
+<p>This document describes how the user defines the partitioning of manure from a single pen of animals into one or more manure streams, and the basic mathematical procedure for generating manure streams from excreted manure. Later it will review the options for and application of bedding to manure streams.</p>
+</section>
+<section id="classes" class="level4" data-number="6.1.1.2">
+<h4 data-number="6.1.1.2" class="anchored" data-anchor-id="classes"><span class="header-section-number">6.1.1.2</span> Classes</h4>
+<div class="cell" data-execution_count="2">
+<div id="tbl-an-man-conxn-classes" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="2">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-an-man-conxn-classes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;6.1: List of Python classes for Animal to Manure Module connection.
+</figcaption>
+<div aria-describedby="tbl-an-man-conxn-classes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display cell-output-markdown">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 5%">
+<col style="width: 94%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: center;">Class</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;">Pen</td>
+<td style="text-align: left;"><code>pen.py</code> - Translates pen-level manure information into the format and units required by the Manure module; Translates pen-level manure information into one or more <code>ManureStream</code> instance(s), if applicable, and creates accompanying <code>PenManureData</code> instances</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">PenManureData</td>
+<td style="text-align: left;"><code>animal_to_manure_connection.py</code>Generates <code>PenManureData</code> and <code>ManureStream</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+<section id="required-user-inputs" class="level4" data-number="6.1.1.3">
+<h4 data-number="6.1.1.3" class="anchored" data-anchor-id="required-user-inputs"><span class="header-section-number">6.1.1.3</span> Required User Inputs</h4>
+<div class="cell" data-execution_count="3">
+<div id="tbl-manure-inputs-stream" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="3">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-manure-inputs-stream-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;6.2: User inputs for the Stream Formation section.
+</figcaption>
+<div aria-describedby="tbl-manure-inputs-stream-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display cell-output-markdown">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 9%">
+<col style="width: 75%">
+<col style="width: 4%">
+<col style="width: 2%">
+<col style="width: 2%">
+<col style="width: 3%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Variable</th>
+<th style="text-align: left;">Definition</th>
+<th style="text-align: center;">Default</th>
+<th style="text-align: center;">Min</th>
+<th style="text-align: center;">Max</th>
+<th style="text-align: center;">Values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">minutes_away_for_milking</td>
+<td style="text-align: left;">The total time (minutes) per day that animals spend walking to/from the parlor, waiting in holding areas, or being actively milked. For non?lactating animals, this value may be omitted or entered as ï¿½nullï¿½.</td>
+<td style="text-align: center;">–</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">1440</td>
+<td style="text-align: center;">–</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">first_parlor_processor</td>
+<td style="text-align: left;">The name of the processor defined in the Manure module inputs that manure from the milking parlor should enter.</td>
+<td style="text-align: center;">–</td>
+<td style="text-align: center;">–</td>
+<td style="text-align: center;">–</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">parlor_stream_name</td>
+<td style="text-align: left;">The user-defined name of this pens parlor stream.</td>
+<td style="text-align: center;">–</td>
+<td style="text-align: center;">–</td>
+<td style="text-align: center;">–</td>
+<td style="text-align: center;">–</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">stream_name</td>
+<td style="text-align: left;">The user-defined name of this stream.</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;">–</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">bedding_name</td>
+<td style="text-align: left;">The name of the specific bedding configuration used with this stream. See section 2 for more information.</td>
+<td style="text-align: center;">–</td>
+<td style="text-align: center;">–</td>
+<td style="text-align: center;">–</td>
+<td style="text-align: center;">–</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">stream_proportion</td>
+<td style="text-align: left;">The proportion of daily manure excreted outside of the parlor and while traveling to/from the parlor that enters this stream. All stream proportions within a pen must sum to 1.0. Optional if only one stream.</td>
+<td style="text-align: center;">–</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">–</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">first_processor</td>
+<td style="text-align: left;">The name of the processor defined in the Manure module inputs that this ManureStream should enter.</td>
+<td style="text-align: center;">–</td>
+<td style="text-align: center;">–</td>
+<td style="text-align: center;">–</td>
+<td style="text-align: center;">–</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<div class="cell" data-execution_count="4">
+<div id="tbl-manure-inputs-bedding" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="4">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-manure-inputs-bedding-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;6.3: User inputs for the Bedding section.
+</figcaption>
+<div aria-describedby="tbl-manure-inputs-bedding-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display cell-output-markdown">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 8%">
+<col style="width: 66%">
+<col style="width: 3%">
+<col style="width: 2%">
+<col style="width: 2%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Variable</th>
+<th style="text-align: center;">Definition</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Min</th>
+<th style="text-align: left;">Max</th>
+<th style="text-align: left;">Values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">bedding_type</td>
+<td style="text-align: center;">The type of bedding material. Options: sand, straw, sawdust, manure solids, or none.</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">sand, straw, sawdust, manure solids, CBPB sawdust, none</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">bedding_mass_per_day</td>
+<td style="text-align: center;">Daily mass of fresh bedding added per animal per day (wet weight). Bedding mass is applied based on the total number of animals in the pen, and is not based on the stream proportion of the manure stream the bedding is assigned to.</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">kg/day</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">bedding_density</td>
+<td style="text-align: center;">Density of the bedding on a wet weight basis.</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">kg/m<span class="math inline">\(^3\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">bedding_dry_matter_content</td>
+<td style="text-align: center;">Bedding dry matter content as a fraction of total mass.</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">fraction</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">bedding_carbon_fraction</td>
+<td style="text-align: center;">Bedding carbon content as a fraction of total mass.</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">fraction</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">bedding_phosphorus_content</td>
+<td style="text-align: center;">Bedding phosphorus content as a fraction of total mass.</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">fraction</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">sand_removal_efficiency</td>
+<td style="text-align: center;">The proportion (0.XX) of the fresh sand added each day that is assumed to be removed by a sand separator, settling lane, etc. immediately following manure removal from the barn</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">fraction</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+<section id="other-inputs" class="level4" data-number="6.1.1.4">
+<h4 data-number="6.1.1.4" class="anchored" data-anchor-id="other-inputs"><span class="header-section-number">6.1.1.4</span> Other Inputs</h4>
+<p>Instances of PenManure objects that represent manure excreted by single pens of animals in the Animal module. See Animal Excretions documentation for further details.</p>
+</section>
+</section>
+<section id="expected-outputs" class="level3" data-number="6.1.2">
+<h3 data-number="6.1.2" class="anchored" data-anchor-id="expected-outputs"><span class="header-section-number">6.1.2</span> Expected Outputs</h3>
+<section id="stream-formation" class="level4" data-number="6.1.2.1">
+<h4 data-number="6.1.2.1" class="anchored" data-anchor-id="stream-formation"><span class="header-section-number">6.1.2.1</span> Stream Formation</h4>
+<p>Instance(s) of a ManureStream for each manure stream defined by the user that represent the attributes of the manure in the specific manure stream. ManureStream instances include the following variables (all in kg except for volume, m³ and manure methane potential, m³/kgVS):</p>
+<ul>
+<li>water</li>
+<li>ammoniacal_nitrogen</li>
+<li>nitrogen</li>
+<li>phosphorus</li>
+<li>potassium</li>
+<li>ash</li>
+<li>manure_degradable_volatile_solids</li>
+<li>manure_non_degradable_volatile_solids</li>
+<li>bedding_non_degradable_volatile_solids</li>
+<li>total_solids</li>
+<li>mass (equal to sum of water and total solids)</li>
+<li>total_volatile_solids (equal to sum of degradable and non degradable volatile solids)</li>
+<li>volume</li>
+<li>methane_production_potential</li>
+</ul>
+<p>A PenManureData class instance for each manure stream defined by the user, that represents the attributes of the animals and pen from which the manure originated. PenManureData instances include the following variables, reported by the Animal module:</p>
+<ul>
+<li>num_animals: number of animals present in the pen from which the manure stream originated. Note that this variable does not correspond to the number of animals that generated the manure contained in the stream.</li>
+<li>manure_deposition_surface_area: the surface area soiled with manure, used in the determination of housing emissions. See the Manure Handler document for information on determination of this value <a href="#eq-mn-hdl-4">MN.HDL.4</a>.</li>
+<li>animal_combination: the type of animal contained in the pen (calf, growing, closeup, or lactating).</li>
+<li>pen_type: the type of pen (freestall, tiestall, open lot, or bedded pack barn) the manure in this stream originated from.</li>
+<li>manure_urine_mass (kg): mass of urine in the manure.</li>
+<li>manure_urine_nitrogen (kg): mass of urine N in the manure.</li>
+<li>steam_type: the type of ManureStream (parlor stream or general stream).</li>
+<li>first_processor: the name of the processor defined in the Manure module inputs that this ManureStream should enter.</li>
+</ul>
+</section>
+<section id="bedding" class="level4" data-number="6.1.2.2">
+<h4 data-number="6.1.2.2" class="anchored" data-anchor-id="bedding"><span class="header-section-number">6.1.2.2</span> Bedding</h4>
+<ul>
+<li>total_bedding_mass (kg): the total mass of bedding added to this stream.</li>
+<li>total_bedding_volume (m³): the total volume of bedding added to this stream.</li>
+</ul>
+</section>
+</section>
+<section id="methodology" class="level3 page-columns page-full" data-number="6.1.3">
+<h3 data-number="6.1.3" class="anchored" data-anchor-id="methodology"><span class="header-section-number">6.1.3</span> Methodology</h3>
+<section id="stream-formation-1" class="level4" data-number="6.1.3.1">
+<h4 data-number="6.1.3.1" class="anchored" data-anchor-id="stream-formation-1"><span class="header-section-number">6.1.3.1</span> Stream Formation</h4>
+<p>How many discrete locations/quantities (i.e., manure streams) a single pen’s manure is split into is determined by the user. There are two types of manure streams in the model:</p>
+<p><strong>Parlor</strong></p>
+<p>A stream representing manure deposited in or while traveling to/from the milking parlor, along with (fresh, non-recycled) wash water.</p>
+<ul>
+<li><p>A parlor stream is not directly defined by the user for each pen in the way general streams are; parlor streams are created automatically for each lactating pen. The user specifies the proportion of each lactating pen’s total manure that enters the parlor stream via the minutes away for milking input. Time away from the pen for milking can vary greatly between farms but also is typically known by the farm management, as fetching and pushing cows to the parlor is an intentional daily activity. This makes time away from the pen for milking (<code>minutes_away_for_milking</code>) a simple and relatively reliable metric for determining the basic split of manure in the housing area vs.&nbsp;milking parlor.</p></li>
+<li><p>Only one parlor stream can be created per lactating cow pen. However, more than one milking parlor (destination for milking parlor manure) may be defined for a farm; the user simply assigns parlor streams to differing instances of a parlor cleaning handler, which represents the milking parlor. See Manure Handler documentation for more information.</p>
+<ul>
+<li>No bedding can be applied to parlor streams.</li>
+</ul></li>
+</ul>
+<p><strong>General</strong></p>
+<p>A stream representing all or a portion of non-parlor manure and bedding. Manure in this stream or streams represents manure excreted outside the milking parlor or traveling to/from the parlor.</p>
+<ul>
+<li>All pens must have at least one general stream defined.</li>
+<li>Theoretically, an infinite number of general streams can be defined per pen, as long as stream proportions are provided for all of them. However, most practical farm simulation scenarios will require only one or two general manure streams per pen.</li>
+<li>The number of general streams and the proportion of non-parlor manure entering each stream is directly defined by the user. Stream proportion logic is covered below.</li>
+</ul>
+<p>General-type manure streams are defined in the animal inputs, within each Pen blob. Each pen includes a <code>manure_streams</code> array input in which the user defines the one or more general manure streams generated by this specific pen. The required inputs and their definitions are described above in the Inputs section; these inputs must be provided for each manure stream as outlined in <a href="#fig-man-code-streams" class="quarto-xref">Figure&nbsp;<span>6.1</span></a> below.</p>
+<!-- Treat this code block as a figure -->
+<div id="fig-man-code-streams" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-man-code-streams-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode json code-with-copy"><code class="sourceCode json"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="st">"manure_streams"</span><span class="er">:</span> <span class="ot">[</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">{</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">"stream_name"</span><span class="fu">:</span> <span class="st">"lac_exercise_lot"</span><span class="fu">,</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">"bedding_name"</span><span class="fu">:</span> <span class="st">"no_bedding"</span><span class="fu">,</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="dt">"stream_proportion"</span><span class="fu">:</span> <span class="fl">0.25</span><span class="fu">,</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="dt">"first_processor"</span><span class="fu">:</span> <span class="st">"lac_alley_scrapper"</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span><span class="ot">,</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">{</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="dt">"stream_name"</span><span class="fu">:</span> <span class="st">"lac_bedding_pen"</span><span class="fu">,</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="dt">"bedding_name"</span><span class="fu">:</span> <span class="st">"lac_and_growing_sand"</span><span class="fu">,</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="dt">"stream_proportion"</span><span class="fu">:</span> <span class="fl">0.75</span><span class="fu">,</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="dt">"first_processor"</span><span class="fu">:</span> <span class="st">"lac_bedded_pack"</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="ot">]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-man-code-streams-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6.1: Sample input illustrating configuration of manure streams <!-- This is the figure caption text -->
+</figcaption>
+</figure>
+</div>
+<p>If manure from a pen is routed to two different general manure streams, two sets of manure stream inputs must be defined. An example of a single pen’s manure stream inputs is above - in this example, manure from this pen is routed to two locations, one representing an exercise lot, the other representing a bedded pack area.</p>
+</section>
+<section id="stream-proportion-logic" class="level4 page-columns page-full" data-number="6.1.3.2">
+<h4 data-number="6.1.3.2" class="anchored" data-anchor-id="stream-proportion-logic"><span class="header-section-number">6.1.3.2</span> Stream Proportion Logic</h4>
+<p>The stream proportion refers to the user-defined proportion (0 to 1) of manure generated by animals in a single pen that enters a specific manure stream. The translation of user-defined stream proportions into the effective stream proportion utilized by the model is described below. This effective proportion is referred to as the <em>split ratio</em> in the model code — it is the value by which total manure excretions are multiplied to determine the quantity of any single nutrient allocated to a stream of any type (e.g., 20% (0.20) to parlor stream, 40% (0.40) to general stream 1, 40% (0.40) to general stream 2. These values are the split ratios).</p>
+<p><strong>Non-lactating pens</strong></p>
+<p>If more than one general stream is defined for a single pen, a stream proportion must be provided for each stream, and manure will be allocated according to these proportions. Essentially, the split ratio is equal to the user-defined stream proportion.</p>
+<p><strong>Lactating pens</strong></p>
+<p><em>Parlor streams</em></p>
+<p>The user-defined <code>minutes_away_for_milking</code> is used to calculate the stream proportion value for the milking parlor:</p>
+<div id="eq-an-pen-1" class="page-columns page-full">
+<div class="page-columns page-full"><p> <span class="math display">\[
+\text{parlor\_stream\_proportion} = \frac{\text{minutes\_away\_for\_milking}}{1440}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>AN.PEN.1</strong>]</span></div></div>
+</div>
+<p><em>Where</em>:</p>
+<ul>
+<li>minutes_away_for_milking = user-defined total minutes per day lactating cows spend out of the pen traveling to/from the parlor or being milked</li>
+<li>1440 = minutes per day</li>
+</ul>
+<p><em>General streams</em></p>
+<p>Each general stream proportion represents the fraction of manure—excluding that deposited in or during travel to/from the milking parlor—that enters a specific manure stream. For example, if all manure outside the parlor enters one stream, its proportion would be 1.0. If manure outside the parlor was split evenly between two general streams, each stream’s proportion would be 0.50. With this, the effective proportion of total manure entering this stream (the split ratio) must be calculated according to the parlor stream proportion.</p>
+<p>First, we determine the proportion of manure entering any and all general streams vs.&nbsp;the parlor stream.</p>
+<div id="eq-an-pen-2" class="page-columns page-full">
+<div class="page-columns page-full"><p> <span class="math display">\[
+\text{total\_general\_stream\_portion} = 1 - \text{parlor\_stream\_proportion}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>AN.PEN.2</strong>]</span></div></div>
+</div>
+<p><em>Where</em>:</p>
+<ul>
+<li>parlor_stream_proportion = proportion of total manure allocated to the parlor stream, calculated in <a href="#eq-an-pen-1">AN.PEN.1</a></li>
+</ul>
+<p>Once we have derived the proportion of manure entering any/all general streams, we multiply this proportion by the user-defined general stream proportion(s), to determine the split ratio for each general stream.</p>
+<div id="eq-an-pen-3" class="page-columns page-full">
+<div class="page-columns page-full"><p> <span class="math display">\[
+\text{general\_stream\_portion} = \text{total\_general\_stream\_proportion} \times \text{stream\_proportion}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>AN.PEN.3</strong>]</span></div></div>
+</div>
+<p><em>Where</em>:</p>
+<ul>
+<li>total_general_stream_proportion = proportion of total manure entering general streams, calculated in <a href="#eq-an-pen-2">AN.PEN.2</a></li>
+<li>stream_proportion = user-defined proportion of manure deposited outside the parlor that enters this stream</li>
+</ul>
+<p>To continue with our example from above, if cows spent 200 minutes per day in the milking parlor, their split ratios would be as follows:</p>
+<p><em>Parlor:</em> <span class="math display">\[
+\frac{200}{1440} = 0.140
+\]</span></p>
+<p><em>General:</em> <span class="math display">\[
+\text{lac\_exercise\_lot} = (1 - 0.139) \times 0.25 = 0.215
+\]</span></p>
+<p><span class="math display">\[
+\text{lac\_bedded\_pen} = (1 - 0.139) \times 0.75 = 0.645
+\]</span></p>
+</section>
+</section>
+<section id="recommended-defaults" class="level3" data-number="6.1.4">
+<h3 data-number="6.1.4" class="anchored" data-anchor-id="recommended-defaults"><span class="header-section-number">6.1.4</span> Recommended Defaults</h3>
+<p>Although the time away from a pen is highly variable and specific to each farm’s infrastructure and management, some recommended defaults for situations where actual information is not available are provided below.</p>
+<section id="minutes-away-for-milking" class="level4" data-number="6.1.4.1">
+<h4 data-number="6.1.4.1" class="anchored" data-anchor-id="minutes-away-for-milking"><span class="header-section-number">6.1.4.1</span> Minutes Away For Milking</h4>
+<p>Recommended <code>minutes_away_for_milking</code> values for lactating cows are based on cow time budgets from published literature and are not official model defaults. The purpose of these time budgets at the time of writing is strictly related to estimating manure deposition in specific locations and is not related to larger Animal module activities. The use of time budgets for this purpose relies on the assumption that cows excrete urine and feces at a constant rate throughout the day and across various locations.</p>
+<div class="cell" data-execution_count="5">
+<div id="tbl-mn-min-milking" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="5">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-mn-min-milking-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;6.4: Recommended minutes away for milking values for lactating cows in various housing systems.
+</figcaption>
+<div aria-describedby="tbl-mn-min-milking-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display cell-output-markdown">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 11%">
+<col style="width: 13%">
+<col style="width: 7%">
+<col style="width: 67%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Pen Type<span class="math inline">\(^1\)</span></th>
+<th style="text-align: center;">minutes_away_for_milking</th>
+<th style="text-align: center;">Proportion</th>
+<th style="text-align: left;">Special Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Freestall</td>
+<td style="text-align: center;">200 m (3.33 h)</td>
+<td style="text-align: center;">0.139</td>
+<td style="text-align: left;">–</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Tiestall</td>
+<td style="text-align: center;">200 m (3.33 h)</td>
+<td style="text-align: center;">0.139</td>
+<td style="text-align: left;">Limited data; value is based on the assumption that daily time away from pen for milking will be broadly similar between freestall and tiestall barns.<span class="math inline">\(^2\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Open lot</td>
+<td style="text-align: center;">300 m (5 h)</td>
+<td style="text-align: center;">0.208</td>
+<td style="text-align: left;">Assumption that open lot pens tend to be considerably larger than indoor-housed systems (greater travel distance).<span class="math inline">\(^3\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Compost bedded pack barn</td>
+<td style="text-align: center;">200 m (3.33 h)</td>
+<td style="text-align: center;">0.139</td>
+<td style="text-align: left;">Limited data; value is based on the assumption that daily time away from pen for milking will be broadly similar between freestall and tiestall barns.<span class="math inline">\(^2\)</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>¹ <span class="citation" data-cites="gomez2010time">Gomez and Cook (<a href="#ref-gomez2010time" role="doc-biblioref">2010</a>)</span>; <span class="citation" data-cites="espejo2007herd">Espejo and Endres (<a href="#ref-espejo2007herd" role="doc-biblioref">2007</a>)</span> ² <span class="citation" data-cites="jewell2019prevalence">Jewell et al. (<a href="#ref-jewell2019prevalence" role="doc-biblioref">2019</a>)</span> ³ <span class="citation" data-cites="meyer2019contract">Meyer et al. (<a href="#ref-meyer2019contract" role="doc-biblioref">2019</a>)</span></p>
+</section>
+<section id="open-lot-and-bedded-pack-systems" class="level4" data-number="6.1.4.2">
+<h4 data-number="6.1.4.2" class="anchored" data-anchor-id="open-lot-and-bedded-pack-systems"><span class="header-section-number">6.1.4.2</span> Open Lot and Bedded Pack Systems</h4>
+<p>The management of open lot and bedded pack barn pens often results in manure from a single pen being managed in multiple ways. These types of pens often have designated resting areas (i.e.&nbsp;the harrowed lot or bedded pack) where manure is managed in place for an extended period, as well as a separate feeding area, such as a concrete apron along a feed alley. Manure deposited in this area may be scraped back into the resting area, or it may be flushed, vacuumed or scraped to another separate storage area. Two distinct manure management routines within a single pen indicate that two manure streams should likely be used. If this is the case, the user may reference the tables below as a starting point for defining stream proportions representing the resting vs.&nbsp;feeding area. Defining two separate manure streams is recommended where appropriate to ensure that manure is not over-allocated to the parlor manure stream (where it does not contribute to housing emission estimations) and bedding is allocated appropriately.</p>
+<p>The following streams and proportions are based on literature data and are not official model defaults. They are provided for user informational purposes; they may be used as a starting point to adjust proportions specific to a farm, or can be used for theoretical modeling scenarios.</p>
+<div class="cell" data-execution_count="6">
+<div id="tbl-mn-manure-props-ol-bp" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="6">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-mn-manure-props-ol-bp-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;6.5: Suggested values for manure stream proportion inputs for lactating cows based on data from <span class="citation" data-cites="meyer2019contract">Meyer et al. (<a href="#ref-meyer2019contract" role="doc-biblioref">2019</a>)</span> and the assumption that open lot pens tend to be considerably larger than indoor-housed systems (greater travel distance).
+</figcaption>
+<div aria-describedby="tbl-mn-manure-props-ol-bp-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display cell-output-markdown">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 32%">
+<col style="width: 17%">
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Animal Class</th>
+<th style="text-align: center;">Lactating</th>
+<th style="text-align: center;">Closeup</th>
+<th style="text-align: center;">Growing</th>
+<th style="text-align: center;">Calves</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">General stream, lot</td>
+<td style="text-align: center;">0.796</td>
+<td style="text-align: center;">0.76</td>
+<td style="text-align: center;">0.76</td>
+<td style="text-align: center;">1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">General stream, feed alley</td>
+<td style="text-align: center;">0.204</td>
+<td style="text-align: center;">0.24</td>
+<td style="text-align: center;">0.24</td>
+<td style="text-align: center;">–</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">minutes_away_for_milking</td>
+<td style="text-align: center;">300</td>
+<td style="text-align: center;">–</td>
+<td style="text-align: center;">–</td>
+<td style="text-align: center;">–</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<div class="cell" data-execution_count="7">
+<div id="tbl-mn-manure-props-bp" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="7">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-mn-manure-props-bp-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;6.6: Suggested values for manure stream proportion inputs for lactating cows based on data from <span class="citation" data-cites="endres2007behavior">Endres and Barberg (<a href="#ref-endres2007behavior" role="doc-biblioref">2007</a>)</span>, which suggests behavior of cows in compost bedded pack barns is broadly similar to other housing systems. Freestall data from <span class="citation" data-cites="gomez2010time">Gomez and Cook (<a href="#ref-gomez2010time" role="doc-biblioref">2010</a>)</span> was used, which reported 4.3 hours feeding, 3.33 hours away for milking, and the remainder spent in the housing area.
+</figcaption>
+<div aria-describedby="tbl-mn-manure-props-bp-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display cell-output-markdown">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 17%">
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Animal Class</th>
+<th style="text-align: center;">Lactating</th>
+<th style="text-align: center;">Closeup</th>
+<th style="text-align: center;">Growing</th>
+<th style="text-align: center;">Calves</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">General stream, bedded pack</td>
+<td style="text-align: center;">0.792</td>
+<td style="text-align: center;">0.819</td>
+<td style="text-align: center;">0.819</td>
+<td style="text-align: center;">1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">General stream, feed alley</td>
+<td style="text-align: center;">0.208</td>
+<td style="text-align: center;">0.179</td>
+<td style="text-align: center;">0.179</td>
+<td style="text-align: center;">–</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">minutes_away_for_milking</td>
+<td style="text-align: center;">200</td>
+<td style="text-align: center;">–</td>
+<td style="text-align: center;">–</td>
+<td style="text-align: center;">–</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+</section>
+<section id="passing-information-to-the-manure-module" class="level3 page-columns page-full" data-number="6.1.5">
+<h3 data-number="6.1.5" class="anchored" data-anchor-id="passing-information-to-the-manure-module"><span class="header-section-number">6.1.5</span> Passing Information to the Manure Module</h3>
+<p>Once split ratios have been determined for each manure stream in each pen, Animal module manure and pen data can be translated into ManureStream objects. The variables contained in ManureStream are below; this dataclass is used both to move information from Animal to Manure module, as well as move information between processors within the Manure module.</p>
+<p>The majority of the variables are calculated in the Animal module and translated directly into a ManureStream object. Subbullets below a variable indicate how variables not directly reported by the Animal module are calculated.</p>
+<section id="bedding-1" class="level4 page-columns page-full" data-number="6.1.5.1">
+<h4 data-number="6.1.5.1" class="anchored" data-anchor-id="bedding-1"><span class="header-section-number">6.1.5.1</span> Bedding</h4>
+<p>Bedding is assigned and applied by manure stream, not by pen. The following calculations describe how bedding mass, nutrients, and volume are calculated, and how bedding is added to a manure stream.</p>
+<p><strong>Calculate total bedding mass</strong> <code>calc_total_bedding_mass</code></p>
+<div id="eq-an-pen-7" class="page-columns page-full">
+<div class="page-columns page-full"><p> <span class="math display">\[
+\text{total\_bedding\_mass (kg)} = \text{bedding\_mass\_per\_day} \times \text{num\_animals} \times \text{sand\_removal\_efficiency}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>AN.PEN.7</strong>]</span></div></div>
+</div>
+<p><em>Where</em>:</p>
+<ul>
+<li>bedding_mass_per_day (kg/animal) = bedding mass applied per animal per day<br>
+</li>
+<li>num_animals = animals in the pen from which the manure stream originated</li>
+<li>sand_removal_efficiency = proportion of sand bedding removed via sand recovery technology (only used when bedding type = sand)</li>
+</ul>
+<p><strong>Calculate total bedding volume</strong> <code>calc_total_bedding_volume</code></p>
+<div id="eq-an-pen-8" class="page-columns page-full">
+<div class="page-columns page-full"><p> <span class="math display">\[
+\text{total\_bedding\_volume} (\text{m}^3) = \frac{\text{total\_bedding\_mass}}{\text{bedding\_density}}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>AN.PEN.8</strong>]</span></div></div>
+</div>
+<p><em>Where</em>:</p>
+<ul>
+<li>total_bedding_mass (kg) = calculated in <a href="#eq-an-pen-7">AN.PEN.7</a></li>
+<li>bedding_density (kg/m³) = user‑defined density of the bedding</li>
+</ul>
+<p><strong>Calculate total bedding dry solids</strong> <code>calc_total_bedding_dry_solids</code></p>
+<div id="eq-an-pen-9" class="page-columns page-full">
+<div class="page-columns page-full"><p> <span class="math display">\[
+\text{total\_bedding\_dry\_solids (kg)} = \text{total\_bedding\_mass} \times \text{bedding\_dry\_matter\_content}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>AN.PEN.9</strong>]</span></div></div>
+</div>
+<p><em>Where</em>:</p>
+<ul>
+<li>total_bedding_mass (kg) = calculated in <a href="#eq-an-pen-7">AN.PEN.7</a></li>
+<li>bedding_dry_matter_content = user‑defined dry matter content</li>
+</ul>
+<p><strong>Calculate total bedding water</strong> <code>calc_total_bedding_water</code></p>
+<div id="eq-an-pen-10" class="page-columns page-full">
+<div class="page-columns page-full"><p> <span class="math display">\[
+\text{total\_bedding\_water (kg)} = \text{total\_bedding\_mass} \times (1 - \text{bedding\_dry\_matter\_content})
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>AN.PEN.10</strong>]</span></div></div>
+</div>
+<p><em>Where</em>:</p>
+<ul>
+<li>total_bedding_mass (kg) = calculated in <a href="#eq-an-pen-7">AN.PEN.7</a><br>
+</li>
+<li>bedding_dry_matter_content = user‑defined dry matter content</li>
+</ul>
+</section>
+<section id="update-manurestream-values-to-reflect-bedding" class="level4" data-number="6.1.5.2">
+<h4 data-number="6.1.5.2" class="anchored" data-anchor-id="update-manurestream-values-to-reflect-bedding"><span class="header-section-number">6.1.5.2</span> Update ManureStream values to reflect bedding</h4>
+<div class="cell" data-execution_count="8">
+<div id="tbl-mn-calcd-characteristics" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="8">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-mn-calcd-characteristics-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;6.7: Equations for calculatued manure and bedding characteristics
+</figcaption>
+<div aria-describedby="tbl-mn-calcd-characteristics-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display cell-output-markdown">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 21%">
+<col style="width: 7%">
+<col style="width: 69%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Variable</th>
+<th style="text-align: center;">Units</th>
+<th style="text-align: left;">Calculation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">water</td>
+<td style="text-align: center;">kg</td>
+<td style="text-align: left;">ManureStream water + bedding_water</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">ash</td>
+<td style="text-align: center;">kg</td>
+<td style="text-align: left;">If bedding type = sand, ash = total_bedding_mass; otherwise, ash = 0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">phosphorus</td>
+<td style="text-align: center;">kg</td>
+<td style="text-align: left;">ManureStream phosphorus + total_bedding_mass × bedding_phosphorus_content</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">non_degradable_volatile_solids</td>
+<td style="text-align: center;">kg</td>
+<td style="text-align: left;">If bedding type = sand, ManureStream NDVS = ash; otherwise, ManureStream NDVS + total_bedding_dry_solids</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">total_solids</td>
+<td style="text-align: center;">kg</td>
+<td style="text-align: left;">ManureStream total_solids + total_bedding_dry_solids</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">volume</td>
+<td style="text-align: center;">m³</td>
+<td style="text-align: left;">ManureStream volume + total_bedding_volume</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+</section>
+</section>
+<section id="manure-module-and-soil-and-crop-module-connection" class="level2 page-columns page-full" data-number="6.2">
+<h2 data-number="6.2" class="anchored" data-anchor-id="manure-module-and-soil-and-crop-module-connection"><span class="header-section-number">6.2</span> Manure Module and Soil and Crop Module Connection</h2>
+<section id="introduction-1" class="level3 page-columns page-full" data-number="6.2.1">
+<h3 data-number="6.2.1" class="anchored" data-anchor-id="introduction-1"><span class="header-section-number">6.2.1</span> Introduction</h3>
+<p>On most dairies, the amount of manure applied to a field is determined by the amount of nitrogen (N) and phosphorus (P) needed by the crop to support production, or by the maximum amount of that nutrient that can be applied based on environmental regulations. These amounts are often established in the farm’s detailed nutrient management plan and updated with crop yields and manure quantities and compositions.</p>
+<p>Often, application of manure alone cannot fulfill all crop nutrient needs due to a mismatch between the N:P ratio required by the crop and the N:P ratio of the available manure. The manure application is therefore referred to as being <strong>limited</strong> by the nutrient whose requirement is met first through manure application.</p>
+<p>In RuFaS, the user provides the desired amount of manure N and P for each manure application and specifies whether the model should supplement the application with imported manure or fertilizer if the exact amounts of both N and P are not met by the manure available on-farm. If both N and P cannot be supplied by manure in storage on the day of application, the total amount of the limiting nutrient (N or P) is used to determine the amount of the other nutrient, the total manure mass, and other accompanying nutrients (e.g., volatile solids (VS), potassium (K)) based on manure composition. This information is then passed to the Soil and Crop Module for application of nutrients to fields and to the Manure Module for removal of stored nutrients.</p>
+<p><strong>Implementation in RuFaS</strong></p>
+<p>In RuFaS, manure accumulates in storage until it is removed for field application, transferred to another storage, or exported off-farm. This accumulated manure represents the manure available for field application. Manure applications, referred to as <em>manure nutrient requests</em>, originate from the Soil and Crop Module and are scheduled by year and Julian day. Each request contains a specified quantity of manure N and P.</p>
+<p>Nutrient requests may be made for either solid or liquid manure. Manure is designated as liquid or solid based on storage type: slurry storage and anaerobic lagoons contain liquid manure, while all other storage types contain solid manure.</p>
+<p>Exchange of the information about the manure nutrient application request and the availability of manure nutrients is executed in the simulation engine to ensure independence of the Manure Module and the Soil and Crop Module (<a href="#fig-man-sc-connect" class="quarto-xref">Figure&nbsp;<span>6.2</span></a>).</p>
+<div id="fig-man-sc-connect" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-man-sc-connect-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca" class="page-columns page-full">
+<img src="../resources/images/man_flow_nutr_req.png" class="img-fluid figure-img column-page">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-man-sc-connect-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6.2: Flow of information between the Manure and Soile and Crop Modules for manure application <!-- Figure caption text -->
+</figcaption>
+</figure>
+</div>
+<p>Each day, the SimulationEngine calls the <code>generate_daily_manure_applications()</code> method to check with the <code>FieldManager</code> to see if there is a manure application scheduled and, when there is, pass the manure nutrient request created by the <code>FieldManager</code> to the <code>ManureManager</code>. The <code>ManureManager</code>, in turn, checks with the <code>ManureNutrientManager</code> to see if the manure nutrient request can be fulfilled via the <code>request_nutrients()</code> in the <code>ManureManager</code>, which calls the <code>evaluate_nutrient_request()</code> function from the <code>ManureNutrientManager</code> class. The <code>ManureNutrientManager</code> then evaluates the nutrient request, determines the limiting nutrient to be used, and calculates the amount of each manure nutrient and the total mass that can be provided by the manure in storage using the following logic. At this time, nutrients from all storages are pooled by <code>ManureNutrientManager</code> to determine the total quantity of nutrients available. Once the nutrient request is returned, an identical proportion (not amount) of manure is removed from all storages. In other words, the user cannot specify at this time which storage(s) should be pulled from for a manure application.</p>
+</section>
+<section id="methodology-1" class="level3 page-columns page-full" data-number="6.2.2">
+<h3 data-number="6.2.2" class="anchored" data-anchor-id="methodology-1"><span class="header-section-number">6.2.2</span> Methodology</h3>
+<p><strong>Step 1: Determination of the Limiting Nutrient</strong></p>
+<p>Determine the nutrient that manure storage removal will be based on using the composition of N and P in the manure nutrient pool. This step is executed by <code>evaluate_nutrient_request</code>:</p>
+<p><span class="math display">\[
+\text{manure\_mass\_N} = \frac{\text{mass\_N\_requested}}{\text{manure\_nitrogen\_frac}}
+\]</span></p>
+<p><span class="math display">\[
+\text{manure\_mass\_P} = \frac{\text{mass\_P\_requested}}{\text{manure\_phosphorus\_frac}}
+\]</span></p>
+<p>The projected manure mass is then calculated as:</p>
+<div id="eq-mn-msc-1" class="page-columns page-full">
+<div class="page-columns page-full"><p> <span class="math display">\[
+\text{projected manure mass} = \min(\text{mass\_N\_requested}, \text{mass\_P\_requested})
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>MN.MSC.1</strong>]</span></div></div>
+</div>
+<p><em>Where</em>:</p>
+<ul>
+<li>mass_N_requested = mass of manure (kg) required to meet the requested mass of N</li>
+<li>mass_P_requested = mass of manure (kg) required to meet the requested mass of P</li>
+</ul>
+<p>The limiting nutrient is the nutrient (N or P) with a smaller projected mass required to meet the nutrient request. The projected manure mass based on the limiting nutrient is used to determine the removal of manure from the manure storages.</p>
+<p><strong>Step 2: Proportion of Limiting Nutrient Removed</strong></p>
+<p>Using the limiting nutrient identified in Step 1 and considering the total quantity of that nutrient available in the aggregated <code>ManureNutrient</code> pool, the proportion of the limiting nutrient to be removed from each storage is calculated as:</p>
+<div id="eq-mn-msc-2" class="page-columns page-full">
+<div class="page-columns page-full"><p> <span class="math display">\[
+\text{nutrient\_proportion\_to\_be\_removed} = \min(\frac{\text{mass\_requested\_nutrient}}{\text{manure\_nutrient\_available}},1)
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>MN.MSC.2</strong>]</span></div></div>
+</div>
+<p><strong>Step 3: Removal of Nutrients from Individual Storages</strong></p>
+<p>Next, the amount of the limiting nutrient and projected mass of manure to be removed from the aggregated ManureNutrient pool are determined. If there is sufficient manure available to fulfill the nutrient request, the quantity of the limiting nutrient removed will be equal to the requested amount; otherwise, the amount removed will be lower than the requested amount.</p>
+<p>For each nutrient and each storage, the nutrient removal is calculated as:</p>
+<div id="eq-mn-msc-3" class="page-columns page-full">
+<div class="page-columns page-full"><p> <span class="math display">\[
+\begin{aligned}
+\text{nutrient\_to\_be\_removed\_from\_storage} &amp;= \text{nutrient\_in\_storage} \\[8pt]
+&amp;\qquad \times \text{nutrient\_proportion\_to\_be\_removed}
+\end{aligned}
+\]</span></p><div class="no-row-height column-margin column-container"><span class="margin-aside">[<strong>MN.MSC.3</strong>]</span></div></div>
+</div>
+<p><em>Where</em>:</p>
+<ul>
+<li>nutrient_to_be_removed_from_storage = mass of the nutrient removed from a specific manure storage (kg)</li>
+<li>nutrient_in_storage = mass of the nutrient in the storage prior to manure application (kg)</li>
+</ul>
+<p>The <code>ManureNutrientManager</code> then passes the result of the manure nutrient request with the total amount of the limiting nutrient to be supplied and the <code>ManureManager</code> calculates the mass of manure and nutrients to be removed from each individual storage. The <code>ManureManager</code> returns the final results of the manure application to the <code>SimulationEngine</code>, including:</p>
+<ul>
+<li>Total nitrogen mass supplied (kg)</li>
+<li>Total phosphorus mass supplied (kg)</li>
+<li>Total manure mass supplied (kg)</li>
+<li>Total dry matter supplied (kg)</li>
+<li>Dry matter fraction of the manure (%)</li>
+<li>A Boolean indicator of whether the nutrient request was fulfilled</li>
+</ul>
+<p>After the nutrient request is partially or fully fulfilled, the corresponding quantities of mass and nutrients are quarsubtracted from each individual manure storage.</p>
+</section>
+</section>
+<section id="references" class="level2" data-number="6.3">
+<h2 data-number="6.3" class="anchored" data-anchor-id="references"><span class="header-section-number">6.3</span> References</h2>
+
+
+<div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-endres2007behavior" class="csl-entry" role="listitem">
+Endres, M. I., and A. E. Barberg. 2007. <span>“Behavior of Dairy Cows in an Alternative Bedded-Pack Housing System.”</span> <em>Journal of Dairy Science</em> 90: 4192–200.
+</div>
+<div id="ref-espejo2007herd" class="csl-entry" role="listitem">
+Espejo, L. A., and M. I. Endres. 2007. <span>“Herd-Level Risk Factors for Lameness in High-Producing Holstein Cows Housed in Freestall Barns.”</span> <em>Journal of Dairy Science</em> 90 (1): 306–14. https://doi.org/<a href="https://10.3168/jds.S0022-0302(07)72631-0">https://10.3168/jds.S0022-0302(07)72631-0</a>.
+</div>
+<div id="ref-gomez2010time" class="csl-entry" role="listitem">
+Gomez, A., and N. B. Cook. 2010. <span>“Time Budgets of Lactating Dairy Cattle in Commercial Freestall Herds.”</span> <em>Journal of Dairy Science</em> 93 (12): 5772–81. https://doi.org/<a href="https://10.3168/jds.2010-3436">https://10.3168/jds.2010-3436</a>.
+</div>
+<div id="ref-jewell2019prevalence" class="csl-entry" role="listitem">
+Jewell, M. T., M. Cameron, J. Spears, et al. 2019. <span>“Prevalence of Lameness and Associated Risk Factors on Dairy Farms in the Maritime Provinces of Canada.”</span> <em>Journal of Dairy Science</em> 102 (4): 3392–405.
+</div>
+<div id="ref-meyer2019contract" class="csl-entry" role="listitem">
+Meyer, D., J. Heguy, B. Karle, and P. Robinson. 2019. <em>Contract No. 16RD002</em>. California Air Resources Board; California Environmental Protection Agency.
+</div>
+</div>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+<nav class="page-navigation" aria-label="Page">
+  <div class="nav-page nav-page-previous">
+      <a href="../qmd/emissions.html" class="pagination-link" aria-label="Emissions Module">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Emissions Module</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../qmd/abbrevs.html" class="pagination-link" aria-label="Abbreviations">
+        <span class="nav-page-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Abbreviations</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

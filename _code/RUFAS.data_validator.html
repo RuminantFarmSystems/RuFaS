@@ -76,6 +76,7 @@
 <p class="caption" role="heading"><span class="caption-text">Documentation:</span></p>
 <ul class="current">
 <li class="toctree-l1 current"><a class="reference internal" href="modules.html">RuFaS</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://ruminantfarmsystems.github.io/RuFaS/scientific/">Scientific Documentation</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Getting Started:</span></p>
 <ul>
@@ -1502,7 +1503,15 @@ with <code class="docutils literal notranslate"><span class="pre">value_to_compa
 <section id="id90">
 <h3>Returns<a class="headerlink" href="#id90" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id90'"><span>#</span></a></h3>
 <dl class="simple">
-<dt>Callable[[dict[str, Any]], list[Any]] or None</dt><dd><p>A callable <code class="docutils literal notranslate"><span class="pre">(entry)</span> <span class="pre">-&gt;</span> <span class="pre">list</span></code> on success, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if alias resolution fails.</p>
+<dt>Callable[[dict[str, Any]], list[Any]] or None</dt><dd><p>A callable <code class="docutils literal notranslate"><span class="pre">(entry)</span> <span class="pre">-&gt;</span> <span class="pre">list</span></code> on success, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if alias resolution fails or neither
+comparison target is given.</p>
+</dd>
+</dl>
+</section>
+<section id="id91">
+<h3>Raises<a class="headerlink" href="#id91" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id91'"><span>#</span></a></h3>
+<dl class="simple">
+<dt>ValueError</dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">eager_termination</span></code> is <code class="docutils literal notranslate"><span class="pre">True</span></code> and neither comparison target is given.</p>
 </dd>
 </dl>
 </section>
@@ -1511,8 +1520,8 @@ with <code class="docutils literal notranslate"><span class="pre">value_to_compa
 <dt class="sig sig-object py" id="RUFAS.data_validator.CrossValidator._evaluate_for_each_block">
 <span class="sig-name descname"><span class="pre">_evaluate_for_each_block</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">iter_block</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eager_termination</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">outer_relationship</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#RUFAS.data_validator.CrossValidator._evaluate_for_each_block" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.data_validator.CrossValidator._evaluate_for_each_block'"><span>#</span></a></dt>
 <dd><p>Evaluates a <code class="docutils literal notranslate"><span class="pre">for_each</span></code> block against a list of dicts in the alias pool.</p>
-<section id="id91">
-<h3>Parameters<a class="headerlink" href="#id91" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id91'"><span>#</span></a></h3>
+<section id="id92">
+<h3>Parameters<a class="headerlink" href="#id92" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id92'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>iter_block<span class="classifier">dict[str, Any]</span></dt><dd><p>Dictionary describing how to iterate the array.</p>
 </dd>
@@ -1523,8 +1532,8 @@ error handling.</p>
 </dd>
 </dl>
 </section>
-<section id="id92">
-<h3>Returns<a class="headerlink" href="#id92" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id92'"><span>#</span></a></h3>
+<section id="id93">
+<h3>Returns<a class="headerlink" href="#id93" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id93'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>tuple[Any, bool]</dt><dd><ul class="simple">
 <li><p>The result of the evaluation.</p></li>
@@ -1533,8 +1542,8 @@ error handling.</p>
 </dd>
 </dl>
 </section>
-<section id="id93">
-<h3>Notes<a class="headerlink" href="#id93" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id93'"><span>#</span></a></h3>
+<section id="id94">
+<h3>Notes<a class="headerlink" href="#id94" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id94'"><span>#</span></a></h3>
 <p>Expected keys in <code class="docutils literal notranslate"><span class="pre">iter_block</span></code>:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">in</span></code>: alias for the <code class="docutils literal notranslate"><span class="pre">list[dict]</span></code> value in the alias pool.</p></li>
@@ -1551,8 +1560,8 @@ entry. When provided, the result is a flat list of that field’s values
 instead of a list of full dict objects.</p></li>
 </ul>
 </section>
-<section id="id94">
-<h3>Examples<a class="headerlink" href="#id94" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id94'"><span>#</span></a></h3>
+<section id="id95">
+<h3>Examples<a class="headerlink" href="#id95" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id95'"><span>#</span></a></h3>
 <p>Filter entries where <code class="docutils literal notranslate"><span class="pre">"status"</span></code> equals a scalar alias:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="p">{</span>
 </span><span id="line-2">    <span class="s2">"in"</span><span class="p">:</span> <span class="s2">"alias_list"</span><span class="p">,</span>
@@ -1593,8 +1602,8 @@ instead of a list of full dict objects.</p></li>
 <p>This method checks the validity of an expression block if it includes complex variables
 (such as lists or dictionaries) and ensures it adheres to predefined rules. Validation
 errors are logged, and eager termination behavior is enforced if specified.</p>
-<section id="id95">
-<h3>Parameters<a class="headerlink" href="#id95" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id95'"><span>#</span></a></h3>
+<section id="id96">
+<h3>Parameters<a class="headerlink" href="#id96" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id96'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>expression_block<span class="classifier">dict[str, Any]</span></dt><dd><p>A dictionary representing the expression block to be validated.</p>
 </dd>
@@ -1606,8 +1615,8 @@ encountered.</p>
 </dd>
 </dl>
 </section>
-<section id="id96">
-<h3>Raises<a class="headerlink" href="#id96" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id96'"><span>#</span></a></h3>
+<section id="id97">
+<h3>Raises<a class="headerlink" href="#id97" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id97'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>ValueError</dt><dd><p>-If multiple complex variables are selected for cross-validation in a single expression block.
 -If the ‘mode’ key is missing in the expression block when a complex variable is selected.
@@ -1615,8 +1624,8 @@ encountered.</p>
 </dd>
 </dl>
 </section>
-<section id="id97">
-<h3>Returns<a class="headerlink" href="#id97" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id97'"><span>#</span></a></h3>
+<section id="id98">
+<h3>Returns<a class="headerlink" href="#id98" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id98'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>bool</dt><dd><p>Returns True if the expression block is valid, otherwise False if eager termination
 is disabled.</p>
@@ -1630,8 +1639,8 @@ is disabled.</p>
 <dd><p>Validates the structure of an expression block before evaluation.</p>
 <p>Dispatches to the appropriate sub-validator based on which top-level key
 is present.</p>
-<section id="id98">
-<h3>Parameters<a class="headerlink" href="#id98" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id98'"><span>#</span></a></h3>
+<section id="id99">
+<h3>Parameters<a class="headerlink" href="#id99" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id99'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>expression_block<span class="classifier">dict[str, Any]</span></dt><dd><p>The expression block to validate.</p>
 </dd>
@@ -1639,22 +1648,22 @@ is present.</p>
 </dd>
 </dl>
 </section>
-<section id="id99">
-<h3>Returns<a class="headerlink" href="#id99" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id99'"><span>#</span></a></h3>
+<section id="id100">
+<h3>Returns<a class="headerlink" href="#id100" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id100'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>bool</dt><dd><p><code class="docutils literal notranslate"><span class="pre">True</span></code> if the block is structurally valid, <code class="docutils literal notranslate"><span class="pre">False</span></code> otherwise.</p>
 </dd>
 </dl>
 </section>
-<section id="id100">
-<h3>Raises<a class="headerlink" href="#id100" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id100'"><span>#</span></a></h3>
+<section id="id101">
+<h3>Raises<a class="headerlink" href="#id101" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id101'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>ValueError</dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">eager_termination</span></code> is <code class="docutils literal notranslate"><span class="pre">True</span></code> and a structural error is detected.</p>
 </dd>
 </dl>
 </section>
-<section id="id101">
-<h3>Notes<a class="headerlink" href="#id101" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id101'"><span>#</span></a></h3>
+<section id="id102">
+<h3>Notes<a class="headerlink" href="#id102" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id102'"><span>#</span></a></h3>
 <p>The following rules are enforced:</p>
 <ul class="simple">
 <li><dl class="simple">
@@ -1672,8 +1681,8 @@ is present.</p>
 <dt class="sig sig-object py" id="RUFAS.data_validator.CrossValidator._validate_aggregation_block_structure">
 <span class="sig-name descname"><span class="pre">_validate_aggregation_block_structure</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">aggregation_block</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eager_termination</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="headerlink" href="#RUFAS.data_validator.CrossValidator._validate_aggregation_block_structure" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.data_validator.CrossValidator._validate_aggregation_block_structure'"><span>#</span></a></dt>
 <dd><p>Validates the structure of an aggregation block.</p>
-<section id="id102">
-<h3>Parameters<a class="headerlink" href="#id102" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id102'"><span>#</span></a></h3>
+<section id="id103">
+<h3>Parameters<a class="headerlink" href="#id103" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id103'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>aggregation_block<span class="classifier">dict[str, Any]</span></dt><dd><p>The <code class="docutils literal notranslate"><span class="pre">aggregation</span></code> sub-dict to validate.</p>
 </dd>
@@ -1681,22 +1690,22 @@ is present.</p>
 </dd>
 </dl>
 </section>
-<section id="id103">
-<h3>Returns<a class="headerlink" href="#id103" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id103'"><span>#</span></a></h3>
+<section id="id104">
+<h3>Returns<a class="headerlink" href="#id104" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id104'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>bool</dt><dd><p><code class="docutils literal notranslate"><span class="pre">True</span></code> if the block is structurally valid, <code class="docutils literal notranslate"><span class="pre">False</span></code> otherwise.</p>
 </dd>
 </dl>
 </section>
-<section id="id104">
-<h3>Raises<a class="headerlink" href="#id104" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id104'"><span>#</span></a></h3>
+<section id="id105">
+<h3>Raises<a class="headerlink" href="#id105" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id105'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>ValueError</dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">eager_termination</span></code> is <code class="docutils literal notranslate"><span class="pre">True</span></code> and a structural error is detected.</p>
 </dd>
 </dl>
 </section>
-<section id="id105">
-<h3>Notes<a class="headerlink" href="#id105" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id105'"><span>#</span></a></h3>
+<section id="id106">
+<h3>Notes<a class="headerlink" href="#id106" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id106'"><span>#</span></a></h3>
 <p>The following rules are enforced:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">operands</span></code> must be a non-empty list.</p></li>
@@ -1709,8 +1718,8 @@ is present.</p>
 <dt class="sig sig-object py" id="RUFAS.data_validator.CrossValidator._validate_for_each_block_structure">
 <span class="sig-name descname"><span class="pre">_validate_for_each_block_structure</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">for_each_block</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eager_termination</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="headerlink" href="#RUFAS.data_validator.CrossValidator._validate_for_each_block_structure" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.data_validator.CrossValidator._validate_for_each_block_structure'"><span>#</span></a></dt>
 <dd><p>Validates the structure of a <code class="docutils literal notranslate"><span class="pre">for_each</span></code> block.</p>
-<section id="id106">
-<h3>Parameters<a class="headerlink" href="#id106" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id106'"><span>#</span></a></h3>
+<section id="id107">
+<h3>Parameters<a class="headerlink" href="#id107" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id107'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>for_each_block<span class="classifier">dict[str, Any]</span></dt><dd><p>The <code class="docutils literal notranslate"><span class="pre">for_each</span></code> sub-dict to validate.</p>
 </dd>
@@ -1718,22 +1727,22 @@ is present.</p>
 </dd>
 </dl>
 </section>
-<section id="id107">
-<h3>Returns<a class="headerlink" href="#id107" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id107'"><span>#</span></a></h3>
+<section id="id108">
+<h3>Returns<a class="headerlink" href="#id108" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id108'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>bool</dt><dd><p><code class="docutils literal notranslate"><span class="pre">True</span></code> if the block is structurally valid, <code class="docutils literal notranslate"><span class="pre">False</span></code> otherwise.</p>
 </dd>
 </dl>
 </section>
-<section id="id108">
-<h3>Raises<a class="headerlink" href="#id108" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id108'"><span>#</span></a></h3>
+<section id="id109">
+<h3>Raises<a class="headerlink" href="#id109" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id109'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>ValueError</dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">eager_termination</span></code> is <code class="docutils literal notranslate"><span class="pre">True</span></code> and a structural error is detected.</p>
 </dd>
 </dl>
 </section>
-<section id="id109">
-<h3>Notes<a class="headerlink" href="#id109" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id109'"><span>#</span></a></h3>
+<section id="id110">
+<h3>Notes<a class="headerlink" href="#id110" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id110'"><span>#</span></a></h3>
 <p>The following rules are enforced:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">mode</span></code> must be present and be either <code class="docutils literal notranslate"><span class="pre">"enforce"</span></code> or <code class="docutils literal notranslate"><span class="pre">"filter"</span></code>.</p></li>
@@ -1747,8 +1756,8 @@ is present.</p>
 <dt class="sig sig-object py" id="RUFAS.data_validator.CrossValidator._evaluate_condition">
 <span class="sig-name descname"><span class="pre">_evaluate_condition</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">condition_clause</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eager_termination</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="headerlink" href="#RUFAS.data_validator.CrossValidator._evaluate_condition" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.data_validator.CrossValidator._evaluate_condition'"><span>#</span></a></dt>
 <dd><p>Evaluates if a single condition is satisfied based on the provided condition clause.</p>
-<section id="id110">
-<h3>Parameters<a class="headerlink" href="#id110" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id110'"><span>#</span></a></h3>
+<section id="id111">
+<h3>Parameters<a class="headerlink" href="#id111" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id111'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>condition_clause<span class="classifier">dict[str, Any]</span></dt><dd><p>The condition clause to be evaluated.</p>
 </dd>
@@ -1757,8 +1766,8 @@ encountered.</p>
 </dd>
 </dl>
 </section>
-<section id="id111">
-<h3>Returns<a class="headerlink" href="#id111" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id111'"><span>#</span></a></h3>
+<section id="id112">
+<h3>Returns<a class="headerlink" href="#id112" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id112'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>bool</dt><dd><p>A boolean indicating whether the condition is satisfied.</p>
 </dd>
@@ -1769,15 +1778,15 @@ encountered.</p>
 <dt class="sig sig-object py" id="RUFAS.data_validator.CrossValidator._describe_alias">
 <span class="sig-name descname"><span class="pre">_describe_alias</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">alias_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="headerlink" href="#RUFAS.data_validator.CrossValidator._describe_alias" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.data_validator.CrossValidator._describe_alias'"><span>#</span></a></dt>
 <dd><p>Builds a human-readable description of an alias, including its data address when it is a variable.</p>
-<section id="id112">
-<h3>Parameters<a class="headerlink" href="#id112" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id112'"><span>#</span></a></h3>
+<section id="id113">
+<h3>Parameters<a class="headerlink" href="#id113" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id113'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>alias_name<span class="classifier">Any</span></dt><dd><p>The alias name to describe.</p>
 </dd>
 </dl>
 </section>
-<section id="id113">
-<h3>Returns<a class="headerlink" href="#id113" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id113'"><span>#</span></a></h3>
+<section id="id114">
+<h3>Returns<a class="headerlink" href="#id114" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id114'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>str</dt><dd><p>The quoted alias name, followed by its data address in parentheses if the alias is a variable.</p>
 </dd>
@@ -1788,15 +1797,15 @@ encountered.</p>
 <dt class="sig sig-object py" id="RUFAS.data_validator.CrossValidator._describe_for_each_block">
 <span class="sig-name descname"><span class="pre">_describe_for_each_block</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">for_each_block</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="headerlink" href="#RUFAS.data_validator.CrossValidator._describe_for_each_block" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.data_validator.CrossValidator._describe_for_each_block'"><span>#</span></a></dt>
 <dd><p>Builds a human-readable description of the comparison performed by a <code class="docutils literal notranslate"><span class="pre">for_each</span></code> block.</p>
-<section id="id114">
-<h3>Parameters<a class="headerlink" href="#id114" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id114'"><span>#</span></a></h3>
+<section id="id115">
+<h3>Parameters<a class="headerlink" href="#id115" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id115'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>for_each_block<span class="classifier">dict[str, Any]</span></dt><dd><p>The <code class="docutils literal notranslate"><span class="pre">for_each</span></code> sub-block to describe.</p>
 </dd>
 </dl>
 </section>
-<section id="id115">
-<h3>Returns<a class="headerlink" href="#id115" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id115'"><span>#</span></a></h3>
+<section id="id116">
+<h3>Returns<a class="headerlink" href="#id116" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id116'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>str</dt><dd><p>A description naming the iterated alias, the compared field, the relationship and the comparand.</p>
 </dd>
@@ -1807,15 +1816,15 @@ encountered.</p>
 <dt class="sig sig-object py" id="RUFAS.data_validator.CrossValidator._describe_expression">
 <span class="sig-name descname"><span class="pre">_describe_expression</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">expression_block</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="headerlink" href="#RUFAS.data_validator.CrossValidator._describe_expression" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.data_validator.CrossValidator._describe_expression'"><span>#</span></a></dt>
 <dd><p>Builds a human-readable description of an expression block.</p>
-<section id="id116">
-<h3>Parameters<a class="headerlink" href="#id116" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id116'"><span>#</span></a></h3>
+<section id="id117">
+<h3>Parameters<a class="headerlink" href="#id117" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id117'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>expression_block<span class="classifier">Any</span></dt><dd><p>The expression block to describe.</p>
 </dd>
 </dl>
 </section>
-<section id="id117">
-<h3>Returns<a class="headerlink" href="#id117" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id117'"><span>#</span></a></h3>
+<section id="id118">
+<h3>Returns<a class="headerlink" href="#id118" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id118'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>str</dt><dd><p>A description naming the aliases (and their data addresses) used by the expression.</p>
 </dd>
@@ -1826,15 +1835,15 @@ encountered.</p>
 <dt class="sig sig-object py" id="RUFAS.data_validator.CrossValidator._describe_condition_clause">
 <span class="sig-name descname"><span class="pre">_describe_condition_clause</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">condition_clause</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="headerlink" href="#RUFAS.data_validator.CrossValidator._describe_condition_clause" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.data_validator.CrossValidator._describe_condition_clause'"><span>#</span></a></dt>
 <dd><p>Builds a human-readable description of the comparison performed by a condition clause.</p>
-<section id="id118">
-<h3>Parameters<a class="headerlink" href="#id118" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id118'"><span>#</span></a></h3>
+<section id="id119">
+<h3>Parameters<a class="headerlink" href="#id119" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id119'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>condition_clause<span class="classifier">dict[str, Any]</span></dt><dd><p>The condition clause to describe.</p>
 </dd>
 </dl>
 </section>
-<section id="id119">
-<h3>Returns<a class="headerlink" href="#id119" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id119'"><span>#</span></a></h3>
+<section id="id120">
+<h3>Returns<a class="headerlink" href="#id120" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id120'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>str</dt><dd><p>A description in the form <code class="docutils literal notranslate"><span class="pre">&lt;left-hand</span> <span class="pre">expression&gt;</span> <span class="pre">&lt;relationship&gt;</span> <span class="pre">&lt;right-hand</span> <span class="pre">expression&gt;</span></code>.</p>
 </dd>
@@ -1845,8 +1854,8 @@ encountered.</p>
 <dt class="sig sig-object py" id="RUFAS.data_validator.CrossValidator._append_comparison_error_message">
 <span class="sig-name descname"><span class="pre">_append_comparison_error_message</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">error_message</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">comparison_description</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="headerlink" href="#RUFAS.data_validator.CrossValidator._append_comparison_error_message" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.data_validator.CrossValidator._append_comparison_error_message'"><span>#</span></a></dt>
 <dd><p>Appends the description of the comparison being evaluated to an error message.</p>
-<section id="id120">
-<h3>Parameters<a class="headerlink" href="#id120" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id120'"><span>#</span></a></h3>
+<section id="id121">
+<h3>Parameters<a class="headerlink" href="#id121" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id121'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>error_message<span class="classifier">str</span></dt><dd><p>The error message explaining what went wrong during the evaluation, e.g. a list length mismatch or an
 invalid type.</p>
@@ -1857,8 +1866,8 @@ the compared aliases, their data addresses and the relationship, as built by
 </dd>
 </dl>
 </section>
-<section id="id121">
-<h3>Returns<a class="headerlink" href="#id121" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id121'"><span>#</span></a></h3>
+<section id="id122">
+<h3>Returns<a class="headerlink" href="#id122" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id122'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>str</dt><dd><p>The error message followed by <code class="docutils literal notranslate"><span class="pre">Comparison:</span> <span class="pre">&lt;comparison_description&gt;.</span></code>, or the error message unchanged if
 the comparison description is empty.</p>
@@ -1890,8 +1899,8 @@ the comparison description is empty.</p>
 <dt class="sig sig-object py" id="RUFAS.data_validator.CrossValidator._evaluate_pairwise_condition">
 <span class="sig-name descname"><span class="pre">_evaluate_pairwise_condition</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">left_hand_value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">right_hand_value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">comparison_function</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Callable</span><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eager_termination</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">comparison_description</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="headerlink" href="#RUFAS.data_validator.CrossValidator._evaluate_pairwise_condition" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.data_validator.CrossValidator._evaluate_pairwise_condition'"><span>#</span></a></dt>
 <dd><p>Evaluates a comparison for two values.</p>
-<section id="id122">
-<h3>Parameters<a class="headerlink" href="#id122" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id122'"><span>#</span></a></h3>
+<section id="id123">
+<h3>Parameters<a class="headerlink" href="#id123" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id123'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>left_hand_value<span class="classifier">Any</span></dt><dd><p>Value on the left side of the comparison.</p>
 </dd>
@@ -1905,15 +1914,15 @@ the comparison description is empty.</p>
 </dd>
 </dl>
 </section>
-<section id="id123">
-<h3>Returns<a class="headerlink" href="#id123" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id123'"><span>#</span></a></h3>
+<section id="id124">
+<h3>Returns<a class="headerlink" href="#id124" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id124'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>bool</dt><dd><p>True when the direct comparison passes, or when all pairwise comparisons pass.</p>
 </dd>
 </dl>
 </section>
-<section id="id124">
-<h3>Notes<a class="headerlink" href="#id124" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id124'"><span>#</span></a></h3>
+<section id="id125">
+<h3>Notes<a class="headerlink" href="#id125" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id125'"><span>#</span></a></h3>
 <p>When both inputs are lists, compare their values pairwise and require every comparison to pass. Otherwise,
 compare the two input values directly.</p>
 </section>
@@ -1957,8 +1966,8 @@ compare the two input values directly.</p>
 <dt class="sig sig-object py" id="RUFAS.data_validator.CrossValidator._evaluate_is_in">
 <span class="sig-name descname"><span class="pre">_evaluate_is_in</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">left_hand_value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">right_hand_value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="headerlink" href="#RUFAS.data_validator.CrossValidator._evaluate_is_in" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.data_validator.CrossValidator._evaluate_is_in'"><span>#</span></a></dt>
 <dd><p>Check if every value in <code class="docutils literal notranslate"><span class="pre">left_hand_value</span></code> is present in <code class="docutils literal notranslate"><span class="pre">right_hand_value</span></code>.</p>
-<section id="id125">
-<h3>Parameters<a class="headerlink" href="#id125" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id125'"><span>#</span></a></h3>
+<section id="id126">
+<h3>Parameters<a class="headerlink" href="#id126" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id126'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>left_hand_value<span class="classifier">list[Any]</span></dt><dd><p>Values to test for membership.</p>
 </dd>
@@ -1966,8 +1975,8 @@ compare the two input values directly.</p>
 </dd>
 </dl>
 </section>
-<section id="id126">
-<h3>Returns<a class="headerlink" href="#id126" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id126'"><span>#</span></a></h3>
+<section id="id127">
+<h3>Returns<a class="headerlink" href="#id127" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id127'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>bool</dt><dd><p><code class="docutils literal notranslate"><span class="pre">True</span></code> if every element of <code class="docutils literal notranslate"><span class="pre">left_hand_value</span></code> is in <code class="docutils literal notranslate"><span class="pre">right_hand_value</span></code>,
 <code class="docutils literal notranslate"><span class="pre">False</span></code> otherwise.</p>
@@ -1979,8 +1988,8 @@ compare the two input values directly.</p>
 <dt class="sig sig-object py" id="RUFAS.data_validator.CrossValidator._evaluate_regex">
 <span class="sig-name descname"><span class="pre">_evaluate_regex</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">left_hand_value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">right_hand_value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="headerlink" href="#RUFAS.data_validator.CrossValidator._evaluate_regex" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.data_validator.CrossValidator._evaluate_regex'"><span>#</span></a></dt>
 <dd><p>Check if a value matches a given regex pattern.</p>
-<section id="id127">
-<h3>Parameters<a class="headerlink" href="#id127" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id127'"><span>#</span></a></h3>
+<section id="id128">
+<h3>Parameters<a class="headerlink" href="#id128" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id128'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>left_hand_value<span class="classifier">str</span></dt><dd><p>The string to check.</p>
 </dd>
@@ -1988,8 +1997,8 @@ compare the two input values directly.</p>
 </dd>
 </dl>
 </section>
-<section id="id128">
-<h3>Returns<a class="headerlink" href="#id128" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id128'"><span>#</span></a></h3>
+<section id="id129">
+<h3>Returns<a class="headerlink" href="#id129" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id129'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>bool</dt><dd><p>True if the value fully matches the regex pattern, otherwise False.</p>
 </dd>
@@ -2000,8 +2009,8 @@ compare the two input values directly.</p>
 <dt class="sig sig-object py" id="RUFAS.data_validator.CrossValidator._evaluate_condition_clause_array">
 <span class="sig-name descname"><span class="pre">_evaluate_condition_clause_array</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">condition_clause_array</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eager_termination</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="headerlink" href="#RUFAS.data_validator.CrossValidator._evaluate_condition_clause_array" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.data_validator.CrossValidator._evaluate_condition_clause_array'"><span>#</span></a></dt>
 <dd><p>Evaluates if all conditions in the provided condition clause array are satisfied.</p>
-<section id="id129">
-<h3>Parameters<a class="headerlink" href="#id129" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id129'"><span>#</span></a></h3>
+<section id="id130">
+<h3>Parameters<a class="headerlink" href="#id130" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id130'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>condition_clause_array<span class="classifier">list[dict[str, Any]]</span></dt><dd><p>An array of condition clauses to be evaluated.</p>
 </dd>
@@ -2010,8 +2019,8 @@ encountered.</p>
 </dd>
 </dl>
 </section>
-<section id="id130">
-<h3>Returns<a class="headerlink" href="#id130" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id130'"><span>#</span></a></h3>
+<section id="id131">
+<h3>Returns<a class="headerlink" href="#id131" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id131'"><span>#</span></a></h3>
 <dl class="simple">
 <dt>bool</dt><dd><p>A boolean indicating whether all conditions in the array are satisfied.</p>
 </dd>
