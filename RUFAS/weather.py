@@ -79,7 +79,7 @@ class Weather:
                         "prefix": "Weather",
                     }
                     self.om.add_warning(
-                        "Duplicate weather", f"duplicate weather data found for the date {date_key}", info_map
+                        "Duplicate weather warning", f"duplicate weather data found for the date {date_key}", info_map
                     )
                 self.weather_data[date_key] = conditions
 

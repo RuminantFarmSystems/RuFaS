@@ -194,7 +194,7 @@ class TaskManager:
             "class": TaskManager.__name__,
             "function": TaskManager.start.__name__,
         }
-        self.output_manager.add_log("Task Manager Start", "Task Manager Started.", info_map)
+        self.output_manager.add_log("TaskManager start", "TaskManager started.", info_map)
 
         is_data_valid = self.input_manager.start_data_processing(
             metadata_path=metadata_path, input_root=Path(""), task_id="TASK MANAGER", cross_validation_file_paths=None
@@ -235,20 +235,20 @@ class TaskManager:
 
         workers: int = task_config["parallel_workers"]
         self.output_manager.add_log(
-            "Task Manager workers",
-            f"Task Manager is going to run {workers} in parallel.",
+            "TaskManager workers",
+            f"TaskManager is going to run {workers} in parallel.",
             info_map,
         )
         self.pool = multiprocessing.Pool(workers, maxtasksperchild=1) if workers > 1 else None
         self.output_manager.add_log(
-            "Task Manager parsed tasks",
+            "TaskManager parsed tasks",
             f"Parsed {len(parsed_single_run_args) + len(parsed_multi_run_args)} tasks args.",
             info_map,
         )
         expanded_args = self._expand_multi_runs_to_single_runs(parsed_multi_run_args)
         runnable_args = parsed_single_run_args + expanded_args
         self.output_manager.add_log(
-            "Task Manager expanded tasks",
+            "TaskManager expanded tasks",
             f"Expanded task args to {len(runnable_args)}. Starting the tasks...",
             info_map,
         )
@@ -864,7 +864,7 @@ class TaskManager:
         Utility.empty_dir(e2e_output_directory)
 
         self.output_manager.add_log(
-            "End-to-end testing output directory",
+            "End-to-end testing output directory creation",
             f"Prepared clean directory for end-to-end testing results: {e2e_output_directory}.",
             {
                 "class": TaskManager.__name__,

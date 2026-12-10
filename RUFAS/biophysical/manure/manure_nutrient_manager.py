@@ -171,14 +171,14 @@ class ManureNutrientManager:
             return None, is_nutrient_request_fulfilled
         elif projected_manure_mass <= self.nutrients_by_manure_category[request.manure_type].total_manure_mass:
             is_nutrient_request_fulfilled = True
-            self.om.add_log("Request fulfilled", f"Projected manure mass: {projected_manure_mass} kg.", info_map)
+            self.om.add_log("Manure request fulfilled", f"Projected manure mass: {projected_manure_mass} kg.", info_map)
             return (
                 self._create_nutrient_request_results(projected_manure_mass, request.manure_type),
                 is_nutrient_request_fulfilled,
             )
         else:
             self.om.add_warning(
-                "Partial request fulfilled",
+                "Partial manure request fulfilled",
                 "Not adequate manure on farm to fulfill request. "
                 f"Projected manure mass: {projected_manure_mass} kg.",
                 info_map,

@@ -521,7 +521,7 @@ class E2ETestResultsHandler:
 
             if missing_results_paths:
                 OutputManager().add_warning(
-                    "E2E Results Averaging Warning",
+                    "E2E results averaging warning",
                     (
                         f"E2E output '{output_name}' is missing from "
                         f"{len(missing_results_paths)} of {len(test_results)} runs "
@@ -540,7 +540,7 @@ class E2ETestResultsHandler:
             if not isinstance(reference_output, dict) or "values" not in reference_output:
                 if not all(output == reference_output for output in matching_outputs):
                     OutputManager().add_warning(
-                        "E2E Results Averaging Error",
+                        "E2E results averaging warning",
                         f"Non-matching data in reference output for {output_name}",
                         info_map={
                             "class": E2ETestResultsHandler.__class__.__name__,
@@ -617,7 +617,7 @@ class E2ETestResultsHandler:
             if not is_numeric:
                 if not all(value == reference_value for value in matching_values):
                     OutputManager().add_warning(
-                        "E2E Results Averaging Error",
+                        "E2E results averaging warning",
                         f"Non-numeric values differ for '{output_name}' at index {index}.",
                         info_map={
                             "class": E2ETestResultsHandler.__class__.__name__,
@@ -630,7 +630,7 @@ class E2ETestResultsHandler:
 
             if not all(isinstance(value, Number) and not isinstance(value, bool) for value in matching_values):
                 OutputManager().add_warning(
-                    "E2E Results Averaging Error",
+                    "E2E results averaging warning",
                     (
                         f"Inconsistent numeric value types for '{output_name}' at index {index}. "
                         f"Values: {matching_values}. "
@@ -707,7 +707,7 @@ class E2ETestResultsHandler:
 
             if len(output["values"]) != len(reference_values):
                 OutputManager().add_warning(
-                    "E2E Results Averaging Error",
+                    "E2E results averaging warning",
                     (
                         f"E2E output '{output_name}' has {len(output['values'])} values "
                         f"in '{result_path}', but {len(reference_values)} were expected."
@@ -757,7 +757,7 @@ class E2ETestResultsHandler:
 
             if missing_keys or unexpected_keys:
                 OutputManager().add_warning(
-                    "E2E Results Averaging Warning",
+                    "E2E results averaging warning",
                     (
                         f"E2E result structure differs for "
                         f"'{result_path}'. "
