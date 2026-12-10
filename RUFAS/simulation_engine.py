@@ -425,7 +425,7 @@ class SimulationEngine:
 
         self.om.add_log("Simulation complete", "Simulation Completed.", info_map)
         total_simulation_time_log = f"Total simulation time is: {total_simulation_time}"
-        self.om.add_log("total_simulation_time", total_simulation_time_log, info_map)
+        self.om.add_log("Total simulation time", total_simulation_time_log, info_map)
 
     def _run_simulation_main_loop(self) -> None:
         """

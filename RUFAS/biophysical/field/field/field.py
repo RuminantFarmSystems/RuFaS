@@ -275,7 +275,7 @@ class Field:
                 "day": day,
             }
             log_message = "Tried to apply fertilizer with no nitrogen, phosphorus, or potassium requested."
-            self.om.add_log("fertilizer_application_log", log_message, info_map)
+            self.om.add_log("Fertilizer application", log_message, info_map)
             return
 
         invalid_depth_and_remainder_fraction = (application_depth == 0.0 and surface_remainder_fraction != 1.0) or (
@@ -820,7 +820,7 @@ class Field:
         unmet_p = max(0.0, requested_phosphorus - supplied_phosphorus)
 
         if unmet_n == 0.0 and unmet_p == 0.0:
-            self.om.add_log("Manure Application Log", "Manure fulfilled all nutrient requests.", info_map)
+            self.om.add_log("Manure application", "Manure fulfilled all nutrient requests.", info_map)
             return
 
         if method in [ManureSupplementMethod.NONE, ManureSupplementMethod.MANURE]:
@@ -832,7 +832,7 @@ class Field:
             ManureSupplementMethod.SYNTHETIC_FERTILIZER_AND_MANURE,
         ]:
             self.om.add_log(
-                "Manure Application Log",
+                "Manure application",
                 "Manure did not fulfill all nutrient requests. Supplementing with synthetic fertilizer.",
                 info_map,
             )

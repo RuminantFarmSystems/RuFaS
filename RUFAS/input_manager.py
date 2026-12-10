@@ -338,7 +338,7 @@ class InputManager:
             raise ValueError(f"Input Manager Error: Missing required file blobs: {list(missing_blobs)}")
         else:
             self.om.add_log(
-                "Required Metadata File Blob Validation",
+                "Required metadata file blob validation",
                 "All required file blobs are present in the metadata.",
                 info_map,
             )
@@ -750,7 +750,7 @@ class InputManager:
             "function": self._load_metadata.__name__,
         }
         self.om.add_log(
-            "load_metadata_attempt",
+            "Load metadata attempt",
             f"Attempting to load metadata from {metadata_path}.",
             info_map,
         )
@@ -758,7 +758,7 @@ class InputManager:
             with open(metadata_path) as metadata_file:
                 self.__metadata = json.load(metadata_file)
                 self.om.add_log(
-                    "load_metadata_success",
+                    "Load metadata success",
                     f"Successfully loaded metadata from {metadata_path}",
                     info_map,
                 )
@@ -807,15 +807,15 @@ class InputManager:
         cross_validation_rules: list[dict[str, list[dict[str, Any]]]] = []
         for cross_validation_path in cross_validation_paths:
             self.om.add_log(
-                "load_cross_validation_attempt",
+                "Load cross-validation attempt",
                 f"Attempting to load cross validation data from {cross_validation_path}.",
                 info_map,
             )
             try:
                 with open(Path(cross_validation_path)) as cross_validation_file:
                     self.om.add_log(
-                        "load_metadata_success",
-                        f"Successfully loaded metadata from {cross_validation_path}",
+                        "Load cross-validation success",
+                        f"Successfully loaded cross-validation from {cross_validation_path}",
                         info_map,
                     )
                     cross_validation_rules.append(json.load(cross_validation_file))
@@ -856,7 +856,7 @@ class InputManager:
         }
         try:
             self.om.add_log(
-                "load_properties_attempt",
+                "Load properties attempt",
                 f"Attempting to load properties from {PROPERTIES_FILE_PATHS.values()}",
                 info_map,
             )
@@ -870,7 +870,7 @@ class InputManager:
 
             self.__metadata["properties"] = combined_properties
             self.om.add_log(
-                "load_properties_success",
+                "Load properties success",
                 f"Successfully loaded properties from {PROPERTIES_FILE_PATHS.values()}",
                 info_map,
             )
@@ -909,12 +909,12 @@ class InputManager:
             "class": self.__class__.__name__,
             "function": self._load_data_from_json.__name__,
         }
-        self.om.add_log("open_json_file", f"Attempting to open {file_path}.", info_map)
+        self.om.add_log("Open JSON file", f"Attempting to open {file_path}.", info_map)
         try:
             with open(file_path) as json_file:
                 data: dict[str, Any] = json.load(json_file)
                 self.om.add_log(
-                    "load_data_successful",
+                    "Load data success",
                     f"Successfully loaded data from {file_path}.",
                     info_map,
                 )
@@ -959,14 +959,14 @@ class InputManager:
             "class": self.__class__.__name__,
             "function": self._load_data_from_csv.__name__,
         }
-        self.om.add_log("open_csv_file", f"Attempting to open {file_path}.", info_map)
+        self.om.add_log("Open CSV file", f"Attempting to open {file_path}.", info_map)
         try:
             with open(file_path, "r", encoding="utf-8") as csv_file:
                 data_frame = pd.read_csv(csv_file)
                 data_dict = {column: data_frame[column].tolist() for column in data_frame.columns}
                 if not data_frame.empty:
                     self.om.add_log(
-                        "load_data_successful",
+                        "Load data successful",
                         f"Successfully loaded data from {file_path}.",
                         info_map,
                     )
@@ -1031,7 +1031,7 @@ class InputManager:
 
             if self._should_exclude_from_pool_population(input_data):
                 self.om.add_log(
-                    "Skipping Input Blob",
+                    "Skipping input blob",
                     f"Skipping population of input blob '{file_blob_key}' because "
                     "'exclude_from_pool' is set to True.",
                     info_map={

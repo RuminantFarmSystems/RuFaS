@@ -2802,7 +2802,7 @@ class HerdManager:
                     f"based on a user-defined male calf rate of {AnimalConfig.user_defined_male_calf_rate}."
                 )
                 OutputManager().add_log(
-                    "Imported Pregnant Cow Assignment",
+                    "Imported pregnant cow assignment",
                     log_message,
                     {
                         "class": self.__class__.__name__,

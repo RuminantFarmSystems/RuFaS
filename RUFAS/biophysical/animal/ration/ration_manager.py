@@ -187,7 +187,7 @@ class RationManager:
             AnimalCombination.CLOSE_UP
         ]
         cls._om.add_log(
-            "growing_and_close_up_user_defined_rations",
+            "Growing and close-up set for user-defined rations",
             "Pens with growing and close-up cows will use the user-defined ration for close-up pens",
             info_map,
         )

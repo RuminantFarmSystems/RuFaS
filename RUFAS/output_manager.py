@@ -214,7 +214,7 @@ class OutputManager(object):
 
             self.add_log(
                 "init_log",
-                "Output Manager instantiated.",
+                "OutputManager instantiated.",
                 info_map={
                     "class": self.__class__.__name__,
                     "function": "__init__",
@@ -289,7 +289,7 @@ class OutputManager(object):
             ) * self.available_memory
             log_message += "The maximum output variable pool size is set to " f"{self.maximum_pool_size} Bytes"
         self.add_log(
-            "Pool Overflow Control Setup",
+            "Pool overflow control setup",
             log_message,
             info_map,
         )
@@ -543,7 +543,7 @@ class OutputManager(object):
         saved_pool_file_path = Path.joinpath(self.saved_pool_chunks_path, saved_pool_file_name)
         self.dict_to_file_json(data_dict=self.variables_pool, path=saved_pool_file_path, minify_output_file=True)
         self.add_log(
-            "save_current_variable_pool",
+            "Save current variable pool",
             f"Saved the current variable pool to {saved_pool_file_path}",
             info_map,
         )
@@ -858,7 +858,7 @@ class OutputManager(object):
             "class": self.__class__.__name__,
             "function": self.dict_to_file_json.__name__,
         }
-        self.add_log("save_dict_file_try", f"Attempting to save to {path}.", info_map)
+        self.add_log("Save dict to file try", f"Attempting to save to {path}.", info_map)
         data_dict = {**{"DISCLAIMER": DISCLAIMER_MESSAGE}, **data_dict}
         try:
             with open(path, "w", encoding="utf-8") as json_file:
@@ -877,7 +877,7 @@ class OutputManager(object):
                         indent=2,
                         ensure_ascii=False,
                     )
-                self.add_log("save_dict_file_success", f"Successfully saved to {path}.", info_map)
+                self.add_log("Save dict to file success", f"Successfully saved to {path}.", info_map)
         except Exception as e:
             raise type(e)(f"An error occurred while saving to {path}: {str(e)}") from e
 
@@ -1240,11 +1240,11 @@ class OutputManager(object):
             "function": self._dict_to_file_csv.__name__,
         }
 
-        self.add_log("save_dict_file_try", f"Attempting to save to {path}.", info_map)
+        self.add_log("Save dict to file try", f"Attempting to save to {path}.", info_map)
 
         if len(data_dict) == 0:
             self.add_log(
-                "save_dict_file_try",
+                "Save empty dict to file attempt",
                 f"Nothing to save to {path}. Data dictionary is empty.",
                 info_map,
             )
@@ -1273,7 +1273,7 @@ class OutputManager(object):
             )
             df.to_csv(path, index=False, encoding="utf-8")
 
-        self.add_log("save_dict_file_try", f"Successfully saved to {path}.", info_map)
+        self.add_log("Save dict to file success", f"Successfully saved to {path}.", info_map)
 
     def _list_to_file_txt(self, data_list: list[str], path: Path) -> None:
         """
@@ -1295,12 +1295,12 @@ class OutputManager(object):
             "class": self.__class__.__name__,
             "function": self._list_to_file_txt.__name__,
         }
-        self.add_log("save_txt_file_try", f"Attempting to save to {path}.", info_map)
+        self.add_log("Save text file try", f"Attempting to save to {path}.", info_map)
         try:
             with open(path, "w") as var_names_file:
                 self._write_disclaimer(var_names_file)
                 var_names_file.writelines(data_list)
-                self.add_log("save_txt_file_success", f"Successfully saved to {path}.", info_map)
+                self.add_log("Save text file success", f"Successfully saved to {path}.", info_map)
         except Exception as e:
             raise type(e)(f"An error occurred while saving to {path}: {str(e)}") from e
 
@@ -1353,7 +1353,7 @@ class OutputManager(object):
             "function": self._list_filter_files_in_dir.__name__,
         }
         self.add_log(
-            "search_path_for_filenames_try",
+            "Search path for filenames try",
             f"Attempting to search in {dir_path}.",
             info_map,
         )
@@ -1376,7 +1376,7 @@ class OutputManager(object):
                         continue
                     filter_files.append(filename)
             self.add_log(
-                "search_path_for_filenames_success",
+                "Search path for filenames success",
                 f"Successfully searched in {dir_path}" f" and found {len(filter_files)} filter files.",
                 info_map,
             )
@@ -1430,7 +1430,7 @@ class OutputManager(object):
             "class": self.__class__.__name__,
             "function": self._load_filter_file_content.__name__,
         }
-        self.add_log("open_filter_file", f"Attempting to open {path}.", info_map)
+        self.add_log("Open filter file attempt", f"Attempting to open {path}.", info_map)
         try:
             with open(path) as filter_file:
                 direction: str | None = None
@@ -1449,7 +1449,7 @@ class OutputManager(object):
                     result = [{"filters": list_of_elements, "filter_by_exclusion": filter_by_exclusion}]
                 else:
                     raise Exception(f"Unsupported file format {path.suffix}; only json and txt are supported.")
-            self.add_log("text_file_load_log", f"Successfully opened {path}.", info_map)
+            self.add_log("Text file open success", f"Successfully opened {path}.", info_map)
             return result, direction
         except FileNotFoundError:
             self.add_error("File not found", f"The file '{path}' does not exist.", info_map)
@@ -1499,7 +1499,7 @@ class OutputManager(object):
             filter_excl_msg = f"Performing filtering by exclusion per filter's contents. {filter_name=}"
         else:
             filter_excl_msg = f"Performing filtering by inclusion per filter's contents. {filter_name=}"
-        self.add_log("filtering_log", filter_excl_msg, info_map)
+        self.add_log("Filtering variables pool", filter_excl_msg, info_map)
 
         filtered_pool: dict[str, OutputManager.pool_element_type] = Utility.filter_dictionary(
             dict_to_filter=self._get_flat_variables_pool(),
@@ -1507,7 +1507,7 @@ class OutputManager(object):
             filter_by_exclusion=filter_by_exclusion,
         )
         self.add_log(
-            "num_filter_pattern_matches",
+            "Num filter pattern matches",
             f"There were {len(filtered_pool)} matches for filter pattern(s) in {filter_name=}.",
             info_map,
         )
@@ -1692,7 +1692,7 @@ class OutputManager(object):
             "function": self.save_results.__name__,
         }
         self.add_log(
-            "exclude_info_maps",
+            "Exclude info-maps set",
             f"exclude_info_maps flag set to {exclude_info_maps}",
             info_map,
         )
@@ -1711,7 +1711,7 @@ class OutputManager(object):
             filter_contents, direction = self._load_filter_file_content(input_path)
             if filter_file.startswith(self.__supported_filter_types_prefixes["report"]):
                 self.add_log(
-                    "init_report_generation",
+                    "Init report generation",
                     f"Generating report for file: {filter_file}",
                     info_map,
                 )
@@ -1810,7 +1810,7 @@ class OutputManager(object):
                 for key, value in filtered_pool.items()
             }
             self.add_log(
-                "Rounding Values",
+                "Rounding values",
                 f"Rounded values to {filter_content['data_significant_digits']} significant digits",
                 info_map,
             )
@@ -2309,13 +2309,13 @@ class OutputManager(object):
         info_map: dict[str, Any],
     ) -> dict[str, list[Any]]:
         """Reads a ``variables_pool`` JSON file and returns its contents."""
-        self.add_log("open_json_file", f"Attempting to open {str(file_path)}.", info_map)
+        self.add_log("Open JSON file attempt", f"Attempting to open {str(file_path)}.", info_map)
         try:
             with open(file_path) as file:
                 loaded_pool: dict[str, list[Any]] = json.load(file)
                 loaded_pool.pop("DISCLAIMER", None)
                 self.add_log(
-                    "load_data_successful",
+                    "Load data success",
                     f"Successfully loaded data from {str(file_path)}.",
                     info_map,
                 )
@@ -2451,14 +2451,14 @@ class OutputManager(object):
             "function": self.create_directory.__name__,
         }
         self.add_log(
-            "Attempting to create a new directory.",
+            "Attempting to create a new directory",
             f"Attempting to create a new directory at {path}.",
             info_map,
         )
         try:
             path.mkdir(parents=True, exist_ok=True)
             self.add_log(
-                "Directory successfully created.",
+                "Directory successfully created",
                 f"Created a new directory at {path}.",
                 info_map,
             )
