@@ -7,7 +7,7 @@
 <main><div class="intro"><p class="eyebrow">NASEM 2021 · COMPARAÇÃO DE FORMULAÇÕES</p></div>
 <div class="layout"><aside><form id="form">
 <h2>Animal e meta de leite</h2><p id="animal-profile" class="notes"></p>
-<p class="notes">As duas execuções recebem os mesmos dados abaixo. O ensaio compara uma dieta por vaca/dia no DEL inicial.</p>
+<p class="notes">As duas execuções recebem os mesmos dados e as 11 condições nutricionais originais do RuFaS. O ensaio compara uma dieta por vaca/dia no DEL inicial.</p>
 <label>Peso vivo <span>kg</span><input name="peso_vivo" type="number" min="300" max="1000" step="any" required value="680"></label>
 <label>Produção desejada <span>kg/vaca/dia</span><input name="leite_kg" type="number" min="5" max="80" step=".1" required value="40"></label>
 <div class="pair"><label>Gordura <span>%</span><input name="gordura_pct" type="number" min="1" max="8" step=".01" required value="4"></label><label>Proteína verdadeira <span>%</span><input name="proteina_pct" type="number" min="1" max="6" step=".01" required value="3.2"></label></div>
@@ -26,35 +26,34 @@
 <p class="notes">Esses dias convertem o estoque total em limite por vaca/dia. Esta comparação não executa uma simulação temporal da fazenda.</p>
 <label>Teto de caroço <span>kg MS/vaca/dia</span><input name="teto_caroco" type="number" min="0" step=".01" value="2.53"></label>
 <label>Teto de custo opcional <span>R$/vaca/dia</span><input name="orcamento_dia" type="number" min="0" step=".01" placeholder="Sem teto"></label>
-<label>Consumo de referência do LP <span>kg MS/dia</span><input name="consumo_referencia" type="number" min="1" max="60" step=".01" placeholder="Usar a equação"></label>
-<p class="notes">Em branco, o LP usa o consumo previsto pela sua equação. Quando informado, a faixa fica entre a equação e esse valor. O RuFaS mantém a faixa nativa, normalmente ±30% do previsto.</p>
+<p class="notes">O PuLP usa os mesmos limites nutricionais de consumo do RuFaS; não há uma referência de consumo exclusiva do LP. A aproximação linear é conferida nas 11 funções originais.</p>
 <button id="solve">Comparar RuFaS e PuLP</button><button type="button" id="cancel" class="secondary" hidden>Cancelar comparação</button><button type="button" id="reset" class="secondary">Restaurar holandesa</button>
 </form></aside>
 <section>
 <div id="message" role="status" aria-live="polite"></div><div id="diagnostic" hidden></div>
 <div id="comparison" hidden>
 <div class="sectionhead"><h2>Resultados lado a lado</h2><button type="button" class="secondary" id="download-comparison" disabled>Baixar comparação JSON</button></div>
-<p id="comparison-summary" class="muted"></p><p class="notes">Os custos correspondem a exigências e restrições diferentes. A diferença de preço não mede, sozinha, a qualidade do algoritmo. Consulte também a conferência cruzada.</p>
-<div class="scroll"><table><thead><tr><th>Indicador</th><th>RuFaS não linear nativo</th><th>Linear iterativo · PuLP/CBC</th></tr></thead><tbody id="comparison-metrics"></tbody></table></div>
+<p id="comparison-summary" class="muted"></p><p class="notes">Os dois caminhos usam as mesmas 11 condições nutricionais e exigências do RuFaS. O PuLP resolve aproximações lineares locais e a aprovação final exige a conferência das funções originais. A aproximação não é uma equivalência linear global do problema não linear.</p>
+<div class="scroll"><table><thead><tr><th>Indicador</th><th>RuFaS não linear nativo</th><th>Linearização local · PuLP/CBC</th></tr></thead><tbody id="comparison-metrics"></tbody></table></div>
 <p class="notes">Iterações SLSQP e rodadas de LP são contagens de operações diferentes. O tempo abaixo mede a execução de cada resolução neste computador, sem as importações iniciais.</p>
 <h2>Quantidades por alimento</h2><div class="scroll"><table><thead><tr><th>Ingrediente</th><th>Nativo kg MS</th><th>PuLP kg MS</th><th>Diferença PuLP − nativo</th></tr></thead><tbody id="comparison-diet"></tbody></table></div>
-<h2>Conferência cruzada</h2><p class="muted">Cada dieta é avaliada pelas condições dos dois modelos. Falhar no outro modelo pode revelar diferenças de exigências, equações e limites.</p>
+<h2>Conferência cruzada</h2><p class="muted">As duas dietas são conferidas nas mesmas 11 funções nutricionais originais e nos limites compartilhados. A condição linearizada de uma rodada pode diferir da função não linear; o resultado só é aprovado após essa conferência.</p>
 <div class="scroll"><table><thead><tr><th>Dieta encontrada por</th><th>Nas condições do RuFaS</th><th>Nas condições do LP</th></tr></thead><tbody id="cross-checks"></tbody></table></div>
 <details><summary>Restrições do resultado nativo</summary><div class="scroll"><table><thead><tr><th>Restrição</th><th>Folga</th><th>Estado</th></tr></thead><tbody id="native-checks"></tbody></table></div></details>
 <details><summary>Restrições recalculadas do resultado PuLP</summary><div class="scroll"><table><thead><tr><th>Restrição</th><th>Folga</th><th>Estado</th></tr></thead><tbody id="linear-checks"></tbody></table></div></details>
-<details><summary>Restrições que diferem na conferência cruzada</summary><div id="cross-details"></div></details>
-<details><summary>Rodadas do LP e convergência</summary><div class="scroll"><table><thead><tr><th>Rodada</th><th>Custo</th><th>Consumo kg MS</th><th>Amido % MS</th><th>Erro entre estados</th></tr></thead><tbody id="linear-history"></tbody></table></div></details>
-<details><summary>Diferenças de formulação e dados da referência</summary><ul id="model-differences" class="notes"></ul><pre id="reference-data"></pre></details>
+<details><summary>Diagnósticos da conferência cruzada</summary><div id="cross-details"></div></details>
+<details><summary>Rodadas de linearização local e convergência</summary><div class="scroll"><table><thead><tr><th>Rodada</th><th>Custo</th><th>Consumo kg MS</th><th>Amido % MS</th><th>Passo relativo proposto</th></tr></thead><tbody id="linear-history"></tbody></table></div></details>
+<details><summary>Métodos e dados da referência</summary><ul id="model-differences" class="notes"></ul><pre id="reference-data"></pre></details>
 </div>
 <div class="sectionhead"><h2>Alimentos disponíveis nos dois modelos</h2><span class="muted">R$/kg natural</span></div>
 <p class="muted">Desmarque para excluir. Estoque é o total em kg MS para todas as lactantes e todos os dias de disponibilidade. Ponto ou vírgula decimal, sem separador de milhar.</p>
 <div class="scroll"><table><thead><tr><th>Usar</th><th>Alimento</th><th>MS %</th><th>Preço</th><th>Estoque total kg MS</th></tr></thead><tbody id="foods"></tbody></table></div><p id="premix" class="notes"></p>
 <details><summary>Composição declarada do premix</summary><p class="notes">Ca e P em g/kg MS. Ex.: {"Ca":150,"P":60}, somente com valores reais do produto. Em branco de composição ({}), não se atribui contribuição de Ca/P ao premix.</p><textarea id="premix-json" rows="3" aria-label="Composição do premix em JSON">{}</textarea></details>
-<details><summary>O que está sendo comparado</summary><p>O lado não linear chama diretamente RationOptimizer.attempt_optimization() do RuFaS, com seus cálculos e restrições originais. O lado linear adapta as equações do estudo dieta_pulp.py às mesmas entradas e usa PuLP/CBC em rodadas. Os arquivos originais do núcleo e do estudo permanecem intactos.</p><p>Os modelos têm formulações diferentes. A tabela permite comparar resultados, mas um custo menor não demonstra isoladamente superioridade do algoritmo. O RuFaS original é executado sem as correções da interface de planejamento anterior, incluindo suas convenções de amido e o tratamento da não gestante antes de DEL 100. Essas limitações são expostas no resultado.</p></details>
+<details><summary>O que está sendo comparado</summary><p>O lado não linear chama diretamente RationOptimizer.attempt_optimization() do RuFaS, com seus cálculos e restrições originais. O lado linear usa as mesmas 11 condições nutricionais e exigências nativas, com aproximações lineares locais resolvidas por PuLP/CBC. O estudo histórico dieta_pulp.py permanece preservado como referência.</p><p>As condições nutricionais são compartilhadas, mas os métodos de resolução diferem. As aproximações locais não garantem ótimo global nem um vencedor antecipado. O RuFaS original é executado sem as correções da interface de planejamento anterior, incluindo suas convenções de amido e o tratamento da não gestante antes de DEL 100. Essas limitações são expostas no resultado.</p></details>
 </section></div>
 <section class="temporal-panel" aria-labelledby="temporal-title">
 <p class="eyebrow">EVOLUÇÃO AO LONGO DOS DIAS</p><h2 id="temporal-title">Simulação do rebanho · RuFaS NASEM</h2>
-<p>O motor original simula alimentação, produção de leite, crescimento e reprodução. Este ensaio usa a fazenda de exemplo e a população holandesa do RuFaS, com catálogo comum e preços de Goiás em reais, mantendo o manejo do exemplo. São executadas duas trajetórias: nativo e PuLP/CBC nos lotes em lactação. Mesmo rebanho inicial multíparo, clima, preços e manejo; as formulações nutricionais diferem. Os campos do comparador acima não alteram este ensaio.</p>
+<p>O motor original simula alimentação, produção de leite, crescimento e reprodução. Este ensaio usa a fazenda de exemplo e a população holandesa do RuFaS, com catálogo comum e preços de Goiás em reais, mantendo o manejo do exemplo. São executadas duas trajetórias: nativo e PuLP/CBC nos lotes em lactação. Mesmo rebanho inicial multíparo, clima, preços e manejo; as lactantes usam as mesmas 11 condições nativas, com aproximações lineares locais no caminho PuLP. Os campos do comparador acima não alteram este ensaio.</p>
 <form id="temporal-form" class="temporal-controls">
 <label>Data inicial<input name="inicio" type="date" min="2013-01-01" max="2019-12-31" value="2013-01-01" required></label>
 <label>Duração <span>dias</span><input name="dias" type="number" min="1" max="365" value="30" required></label>

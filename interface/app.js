@@ -24,7 +24,7 @@ function renderChecks(id,checks){$(id).replaceChildren();(checks||[]).forEach(c=
 function renderComparison(data){
  comparison=data;$('comparison').hidden=false;$('comparison').classList.remove('stale');
  const n=data.nativo,l=data.linear;
- $('comparison-summary').textContent='NASEM · '+fmt(data.cenario.leite_kg)+' kg leite/vaca/dia · DEL '+data.cenario.del_dias+' · mesmas entradas; formulações distintas.';
+ $('comparison-summary').textContent='NASEM · '+fmt(data.cenario.leite_kg)+' kg leite/vaca/dia · DEL '+data.cenario.del_dias+' · mesmas entradas e 11 condições nativas; SLSQP × linearização local.';
  $('comparison-metrics').replaceChildren();
  const valid=r=>r.sucesso?'Convergido e conferido':'Resultado não aprovado';
  row($('comparison-metrics'),['Situação',valid(n),valid(l)]);
@@ -79,7 +79,7 @@ async function poll(id,token){for(;;){
 form.addEventListener('input',changed);$('foods').addEventListener('input',changed);$('premix-json').addEventListener('input',changed);
 form.addEventListener('submit',async e=>{
  e.preventDefault();if(loading||activeJob)return;const token=revision;$('comparison').hidden=true;$('diagnostic').hidden=true;$('download-comparison').disabled=true;
- try{const args=scenario();setBusy(true);message('Preparando as duas formulações NASEM…');const job=await request('/api/comparacao/jobs',args);activeJob=job.job_id;$('cancel').disabled=false;const result=await poll(activeJob,token);renderComparison(result);dirty=false;message(result.duas_dietas_validas?'Duas resoluções concluídas. Consulte a conferência cruzada e as diferenças de formulação.':'Comparação concluída; há resultado não aprovado. Consulte os diagnósticos.',!result.duas_dietas_validas);}
+ try{const args=scenario();setBusy(true);message('Preparando as duas formulações NASEM…');const job=await request('/api/comparacao/jobs',args);activeJob=job.job_id;$('cancel').disabled=false;const result=await poll(activeJob,token);renderComparison(result);dirty=false;message(result.duas_dietas_validas?'Duas resoluções concluídas. Consulte a conferência das 11 condições originais e os diagnósticos.':'Comparação concluída; há resultado não aprovado. Consulte os diagnósticos.',!result.duas_dietas_validas);}
  catch(e){message(e.message,true);$('diagnostic').textContent=e.message;$('diagnostic').hidden=true;}
  finally{activeJob=null;setBusy(false);}
 });

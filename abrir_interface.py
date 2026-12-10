@@ -75,7 +75,7 @@ class Handler(SimpleHTTPRequestHandler):
             f,q,p = carregar_dataframe_alimentos()
             self.send_json(200, {"alimentos": f.to_dict("records"), "premix": {"kg_ms": q, "preco": p}})
         elif self.path == "/api/status":
-            self.send_json(200, {"status": "online", "modo": "local", "motor": "RuFaS nativo + SciPy/SLSQP", "padroes": ["NASEM"], "comparacao": "RuFaS nativo vs PuLP/CBC", "raca": "HO", "modelo": "comparacao-nasem-nativo-vs-pulp-v1"})
+            self.send_json(200, {"status": "online", "modo": "local", "motor": "RuFaS nativo + SciPy/SLSQP", "padroes": ["NASEM"], "comparacao": "RuFaS nativo vs PuLP/CBC", "raca": "HO", "modelo": "comparacao-nasem-mesmas-11-v2"})
         else:
             super().do_GET()
 

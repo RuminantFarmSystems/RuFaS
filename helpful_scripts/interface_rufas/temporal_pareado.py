@@ -44,12 +44,12 @@ def paired(body,progress):
         differences[key]=dict(absoluta=b-a if a is not None and b is not None else None,percentual=100*(b-a)/a if a not in (None,0) and b is not None else None)
     import hashlib
     root=worker.parents[2]
-    sources=['helpful_scripts/interface_rufas/temporal_pareado.py','helpful_scripts/interface_rufas/temporal_linear.py','helpful_scripts/interface_rufas/comparacao_nasem.py','helpful_scripts/nrc2001_dieta_lp/alimentos_precos.csv']
+    sources=['helpful_scripts/interface_rufas/temporal_pareado.py','helpful_scripts/interface_rufas/temporal_linear.py','helpful_scripts/interface_rufas/lp_nativo.py','helpful_scripts/interface_rufas/comparacao_nasem.py','helpful_scripts/nrc2001_dieta_lp/alimentos_precos.csv']
     hashes={p:hashlib.sha256((root/p).read_bytes()).hexdigest() for p in sources}
-    return dict(fontes=hashes,sucesso=True,tipo='temporal_pareado',modelo='nasem-pareado-v1',parametros=body,trajetorias=runs,diferencas=differences,
+    return dict(fontes=hashes,sucesso=True,tipo='temporal_pareado',modelo='nasem-pareado-mesmas-11-v2',parametros=body,trajetorias=runs,diferencas=differences,
         notas=['Receita estimada supondo venda de todo o leite produzido, sem descontos de qualidade ou leite destinado aos bezerros. Margem alimentar = receita do leite menos custo das dietas das lactantes. Não é lucro líquido; exclui recria, mão de obra e outros custos.', 'Duas trajetórias reais: só os lotes em lactação mudam de solver; demais grupos mantêm o nativo.',
         'Mesma população multípara inicial, semente, datas, clima, catálogo e preços de Goiás em R$/kg MS. Sem estoque limitado e sem premix fixo neste ensaio temporal.',
-        'LP reutiliza LinearFormulation do comparador, com perfil médio do lote e reservas zero. Os modelos nutricionais continuam diferentes; o ensaio não isola apenas o algoritmo.',
-        'Coorte adulta multípara fechada: sem novilhas iniciais e sem compras de reposição nas duas trajetórias. Nascimentos e descartes nativos são preservados. A população pode diminuir. Proteção contra primíparas permanece ativa.',
+        'LP usa o mesmo NativeLinearProblem do comparador: mesmas 11 funções, exigências por animal agregadas pelo RuFaS, perdas, alimentos e limites. As três funções não lineares recebem aproximações locais e são conferidas no original. As trajetórias divergem depois do início.',
+        'Coorte adulta multípara fechada: sem novilhas iniciais e sem compras de reposição nas duas trajetórias. Nascimentos e descartes nativos são preservados. A população pode diminuir.',
         'Indicadores usam apenas lactantes. Custo acumulado / leite acumulado, não média simples dos custos/kg diários.',
         'Mesma semente não impede divergência do rebanho após o início: cada dieta afeta o estado e a sequência de eventos.'])

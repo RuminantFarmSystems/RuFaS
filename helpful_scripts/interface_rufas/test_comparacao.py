@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import patch
 import numpy as np
-from comparacao_nasem import compare, RationOptimizer, Formulator, STATE_TOL
+from comparacao_nasem import compare, RationOptimizer, Formulator
 
 
 class ComparisonTests(unittest.TestCase):
@@ -29,7 +29,8 @@ class ComparisonTests(unittest.TestCase):
                 if item['id']==999:self.assertAlmostEqual(item['kg_ms'],.49)
                 else:self.assertLessEqual(item['kg_ms'],limits[item['id']]+1e-5)
             self.assertTrue(all(c['atendida'] for c in result['restricoes']))
-        self.assertLess(r['linear']['erro_estado'],STATE_TOL)
+        self.assertEqual(len(r['mesmas_restricoes_nutricionais']),11)
+        self.assertIn('Estacionariedade',r['linear']['criterio_parada'])
 
     def test_cross_checks_do_not_confuse_the_two_formulations(self):
         r=compare({})
@@ -39,14 +40,15 @@ class ComparisonTests(unittest.TestCase):
         # Each boolean is exactly the result of the exported constraints.
         for diet in cross.values():
             for check in diet.values():self.assertEqual(check['atendida'],all(c['atendida'] for c in check['restricoes']))
-        self.assertTrue(any(not c['atendida'] for c in cross['dieta_nativa']['no_modelo_linear']['restricoes']))
+        self.assertTrue(all(c['atendida'] for c in cross['dieta_nativa']['no_modelo_linear']['restricoes']))
+        self.assertTrue(cross['dieta_linear']['no_modelo_nativo']['atendida'])
 
     def test_budget_failure_is_not_hidden_as_a_valid_solution(self):
         r=compare({'orcamento_dia':1})
         self.assertTrue(r['sucesso']) # experiment delivered, not two approved diets
         self.assertFalse(r['duas_dietas_validas'])
         self.assertFalse(r['nativo']['sucesso']);self.assertFalse(r['linear']['sucesso'])
-        self.assertEqual(r['linear']['status'],'Infeasible')
+        self.assertTrue(any(not c['atendida'] and 'Teto de custo' in c['nome'] for c in r['linear']['restricoes']))
         self.assertTrue(any(not c['atendida'] and 'Teto de custo' in c['nome'] for c in r['nativo']['restricoes']))
 
     def test_block_and_stock_apply_to_both_models(self):
@@ -62,14 +64,16 @@ class ComparisonTests(unittest.TestCase):
     def test_native_nonpregnant_calculator_is_not_silently_corrected(self):
         r=compare({'dias_gestacao':0})
         self.assertGreater(r['dados_comuns']['exigencias_nativas']['pregnancy_energy'],15.)
-        self.assertEqual(r['dados_comuns']['constantes_lp']['reservas_kg_dia'],0.)
+        self.assertEqual(r['dados_comuns']['constantes_lp']['origem'],'mesmo RationConfig do otimizador original; nenhuma exigência própria do LP')
         self.assertTrue(any('não gestante' in d for d in r['diferencas']))
 
-    def test_reference_intake_is_recorded(self):
-        r=compare({'peso_vivo':700,'peso_adulto':700,'leite_kg':55,'gordura_pct':3.5,'proteina_pct':2.83,'lactose_pct':4.85,'del_dias':100,'dias_gestacao':10,'consumo_referencia':29.4})
-        self.assertTrue(r['linear']['sucesso'])
-        self.assertEqual(r['dados_comuns']['constantes_lp']['dmi_referencia'],29.4)
-        self.assertLessEqual(r['linear']['metricas']['consumo_ms'],29.4+1e-5)
+    def test_no_separate_lp_intake_requirement(self):
+        with self.assertRaisesRegex(ValueError,'referência de consumo exclusiva'):
+            compare({'consumo_referencia':29.4})
+        r=compare({})
+        native=r['dados_comuns']['exigencias_nativas']['dry_matter']
+        self.assertAlmostEqual(r['dados_comuns']['constantes_lp']['dmi_min'],native*.7)
+        self.assertAlmostEqual(r['dados_comuns']['constantes_lp']['dmi_max'],native*1.3)
 
     def test_one_native_failure_preserves_the_linear_result(self):
         with patch.object(RationOptimizer,'attempt_optimization',side_effect=RuntimeError('teste de falha nativa')):
