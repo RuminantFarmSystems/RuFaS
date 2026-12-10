@@ -339,7 +339,7 @@ class SimulationEngine:
         )
         if not initial_inventory_names and not self.simulate_fields:
             self.om.add_warning(
-                "No initial feed storage inventory input files.",
+                "No initial feed storage inventory input files",
                 "All feed storages will start the simulation empty, and there are no fields to harvest crops from.",
                 info_map,
             )
@@ -375,7 +375,7 @@ class SimulationEngine:
         info_map = {"class": SimulationEngine.__name__, "function": SimulationEngine._gather_field_data.__name__}
         field_names: list[str] = self.im.get_data_keys_by_properties("field_properties")
         if not field_names:
-            self.om.add_warning("No field input files.", "No fields will be simulated.", info_map)
+            self.om.add_warning("No field input files", "No fields will be simulated.", info_map)
         field_data: dict[str, dict[str, Any]] = {}
         for field_name in field_names:
             field_configuration_data: dict[str, Any] = self.im.get_data(field_name)

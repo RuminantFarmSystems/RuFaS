@@ -2772,7 +2772,7 @@ class Animal:
             else:
                 if simulation_day == self.genetic_history[-1]["end_day"]:
                     self.om.add_warning(
-                        "Duplicate Genetic History Entry",
+                        "Duplicate genetic history entry",
                         f"Animal {self.id} already has a genetic history entry on day {simulation_day}.",
                         {
                             "class": Animal.__name__,

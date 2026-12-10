@@ -855,7 +855,7 @@ class Field:
             )
         else:
             self.om.add_warning(
-                "Manure Application Warning",
+                "Manure application warning",
                 f"Manure did not fulfill nutrient requests ({unmet_n} kg N, {unmet_p} kg P), "
                 f"but no supplementation was performed due to unrecognized or unsupported method: {method}.",
                 info_map,
@@ -1196,7 +1196,7 @@ class Field:
         spread_all_available_manure = event.spread_all_available_manure
         if not spread_all_available_manure and event.nitrogen_mass == event.phosphorus_mass == 0.0:
             log_message = "Tried to apply manure with no nitrogen or phosphorus requested."
-            self.om.add_warning("Manure Application Warning", log_message, info_map)
+            self.om.add_warning("Manure application warning", log_message, info_map)
             return None
 
         use_supplemental_manure = not spread_all_available_manure and event.manure_supplement_method in [
@@ -1456,13 +1456,13 @@ class Field:
         }
         if len(crops_to_be_harvested) > 1:
             self.om.add_warning(
-                "harvest_warning",
+                "Harvest warning",
                 "Multiple crops to be harvested by single HarvestEvent.",
                 info_map,
             )
         elif len(crops_to_be_harvested) < 1:
             self.om.add_warning(
-                "harvest_warning",
+                "Harvest warning",
                 "No crop found to be harvested by a HarvestEvent.",
                 info_map,
             )

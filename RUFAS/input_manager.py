@@ -1793,7 +1793,7 @@ class InputManager:
             raise PermissionError(f"IM Runtime Modification Error: {variable_name} is not modifiable during runtime.")
         elif not is_modifiable_during_runtime:
             self.om.add_warning(
-                "IM Runtime Modification", f"{variable_name} is not modifiable during runtime.", info_map
+                "InputManager runtime modification", f"{variable_name} is not modifiable during runtime.", info_map
             )
             return False
         return True

@@ -406,8 +406,8 @@ class OutputManager(object):
                 "function": self._add_simulation_day_to_info_map.__name__,
             }
             self.add_warning(
-                name="no simulation_day available",
-                msg=f"no simulation day was available to add to the info_map for variable {name} "
+                name="No simulation day available",
+                msg=f"No simulation_day was available to add to the info_map for variable {name} "
                 + f"(from {info_map_copy.get('class')}.{info_map_copy.get('function')})",
                 info_map=warning_info_map,
             )
@@ -1369,7 +1369,7 @@ class OutputManager(object):
                             break
                     else:
                         self.add_warning(
-                            "invalid filter file prefix",
+                            "Invalid filter file prefix",
                             f"{filename} prefix is not in {list(self._filter_prefixes.values())}",
                             info_map,
                         )
@@ -1769,7 +1769,7 @@ class OutputManager(object):
                     )
                     cross_referenced_reports = ", ".join(f"'{report}'" for report in cross_ref_reports)
                     self.add_warning(
-                        "Report Generation Warning",
+                        "Report generation warning",
                         "Reports generated have both cross references and data significant digits. "
                         "Significant digits were limited for the following reports: "
                         f"{significant_digits_limited_reports}. "
@@ -1842,7 +1842,7 @@ class OutputManager(object):
                     self.add_error("graph generation exception", str(e), info_map)
             else:
                 self.add_warning(
-                    "No Graphics",
+                    "No graphics warning",
                     f"Graphic generation is disabled, skipping {filter_file=}",
                     info_map,
                 )
@@ -1915,7 +1915,7 @@ class OutputManager(object):
                         self.add_error(log["error"], log["message"], log["info_map"])
                     else:
                         self.add_warning(
-                            "Wrong format for adding error.",
+                            "Wrong format for adding error",
                             f"Unable to add error with the format: {log}",
                             info_map,
                         )
@@ -1928,7 +1928,7 @@ class OutputManager(object):
                         self.add_log(log["log"], log["message"], log["info_map"])
                     else:
                         self.add_warning(
-                            "Wrong format for adding log.",
+                            "Wrong format for adding log",
                             f"Unable to add log with the format: {log}",
                             info_map,
                         )
@@ -1941,7 +1941,7 @@ class OutputManager(object):
                         self.add_warning(log["warning"], log["message"], log["info_map"])
                     else:
                         self.add_warning(
-                            "Wrong format for adding warning.",
+                            "Wrong format for adding warning",
                             f"Unable to add warning with the format: {log}",
                             info_map,
                         )
@@ -3047,7 +3047,7 @@ class OutputManager(object):
 
                     setattr(UserConstants, name, new_value)
                     self.add_warning(
-                        "UserConstants overwritten.",
+                        "UserConstants overwritten",
                         f"{name} overwritten by report filter; now set to {new_value}",
                         info_map={
                             "class": self.__class__.__name__,

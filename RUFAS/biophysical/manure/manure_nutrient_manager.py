@@ -178,7 +178,7 @@ class ManureNutrientManager:
             )
         else:
             self.om.add_warning(
-                "Partial request fulfilled",
+                "Partial manure request fulfilled",
                 "Not adequate manure on farm to fulfill request. "
                 f"Projected manure mass: {projected_manure_mass} kg.",
                 info_map,

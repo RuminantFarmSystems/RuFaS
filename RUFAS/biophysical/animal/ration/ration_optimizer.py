@@ -1007,7 +1007,7 @@ class RationOptimizer:
         if infeasible_feeds:
             animal_combination = ration_config.animal_combination
             OutputManager().add_warning(
-                "user_defined_ration_exceeds_feed_limits",
+                "User-defined ration exceeds feed limits",
                 f"The {animal_combination.value if animal_combination else 'unknown'} ration cannot reach its target "
                 f"dry matter intake of {ration_config.initial_dry_matter_requirement:.2f} kg/animal/day within the "
                 "feed inclusion limits, so the affected feeds are pinned at their limits: "

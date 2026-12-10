@@ -389,7 +389,7 @@ class OutputManager:
             )
             cross_referenced_reports = ", ".join(f"'{report}'" for report in cross_ref_reports)
             self.add_warning(
-                "Report Generation Warning",
+                "Report generation warning",
                 "Reports generated have both cross references and data significant digits. "
                 f"Significant digits were limited for the following reports: {significant_digits_limited_reports}. "
                 f"Results may be affected for the following cross-referenced reports: {cross_referenced_reports}.",
@@ -492,7 +492,7 @@ class OutputManager:
         """
         info_map = self._info_map(self._generate_graph.__name__, filter_file=filter_file)
         if not produce_graphics:
-            self.add_warning("No Graphics", f"Graphic generation is disabled, skipping {filter_file=}", info_map)
+            self.add_warning("No graphics warning", f"Graphic generation is disabled, skipping {filter_file=}", info_map)
             return
         try:
             graph_generator = GraphGenerator(self.time, self.__metadata_prefix)

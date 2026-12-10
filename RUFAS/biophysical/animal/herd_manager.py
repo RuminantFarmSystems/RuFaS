@@ -948,7 +948,7 @@ class HerdManager:
         all_milking_cow_num = len([cow for cow in self.cows if cow.is_milking and cow.days_in_milk > 1])
         if no_milk_cow_num > 0:
             self.om.add_warning(
-                "Warning: Lactating cows with no production.",
+                "Warning: lactating cows with no production",
                 f"There are {no_milk_cow_num}/{all_milking_cow_num} lactating cows with no milking production "
                 f"on simulation day {time.simulation_day}.",
                 info_map={
@@ -1787,7 +1787,7 @@ class HerdManager:
             animals_in_pen = pen.animals_in_pen
             if pen.current_stocking_density > pen.max_stocking_density:
                 self.om.add_warning(
-                    f"Warning: Pen {pen.id} is overstocked.",
+                    f"Warning: pen {pen.id} is overstocked",
                     f"Pen {pen.id} has {len(pen.animals_in_pen)} animals, exceeding max capacity "
                     f"of {self._calculate_max_animal_spaces_per_pen(pen.num_stalls, pen.max_stocking_density)} "
                     f"on simulation day {simulation_day}.",
@@ -2015,7 +2015,7 @@ class HerdManager:
             num_reduced = len(reduced_cows)
             avg_reduction = sum(cow.milk_production.milk_production_reduction for cow in reduced_cows) / num_reduced
             self.om.add_warning(
-                "Milk production reduced due to ration formulation failure.",
+                "Milk production reduced due to ration formulation failure",
                 f"{num_reduced} animal(s) had milk production reduced by an average of "
                 f"{avg_reduction:.2f} kg to allow ration formulation on simulation day {simulation_day}.",
                 info_map={

@@ -149,7 +149,7 @@ class FeedManager:
             self.active_storages[instance_name] = storage
             if storage.rufas_feed_id not in available_rufas_ids:
                 self._om.add_warning(
-                    "Storage RuFaS ID Warning",
+                    "RuFaS storage-ID warning",
                     f"Storage '{storage.storage_name}' has a RuFaS ID '{storage.rufas_feed_id}' that is not mapped "
                     "to any feed listed in the available feeds. This storage will not be used for feeding.",
                     {
@@ -654,7 +654,7 @@ class FeedManager:
             ) <= self.advance_purchase_allowance.allowances.get(feed_id, 0.0) + allowance_tolerance
             if not is_fulfillable_with_purchase:
                 self._om.add_warning(
-                    "Ration Interval Purchase Warning",
+                    "Ration interval purchase warning",
                     f"Requested feed {feed_id} exceeds ration interval purchases allowance. "
                     f"Requested: {amount_requested}, Available: {available_amount}, "
                     f"Allowance: ${self.advance_purchase_allowance.allowances.get(feed_id, 0.0)}. "
