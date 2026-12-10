@@ -492,7 +492,9 @@ class OutputManager:
         """
         info_map = self._info_map(self._generate_graph.__name__, filter_file=filter_file)
         if not produce_graphics:
-            self.add_warning("No graphics warning", f"Graphic generation is disabled, skipping {filter_file=}", info_map)
+            self.add_warning(
+                "No graphics warning", f"Graphic generation is disabled, skipping {filter_file=}", info_map
+            )
             return
         try:
             graph_generator = GraphGenerator(self.time, self.__metadata_prefix)
@@ -718,7 +720,9 @@ class OutputManager:
         )
         filter_mode = "exclusion" if filter_by_exclusion else "inclusion"
         self.add_log(
-            "Filtering variables pool", f"Performing filtering by {filter_mode} per filter's contents. {filter_name=}", info_map
+            "Filtering variables pool",
+            f"Performing filtering by {filter_mode} per filter's contents. {filter_name=}",
+            info_map,
         )
 
         filtered_pool: dict[str, POOL_ELEMENT_TYPE] = Utility.filter_dictionary(
