@@ -1,30 +1,30 @@
 from collections import defaultdict
 from importlib.metadata import PackageNotFoundError, version as get_installed_version
+from importlib import import_module
+from importlib.metadata import packages_distributions
+import os
+import platform
 
 import multiprocessing
 import random
 import sys
+from tempfile import TemporaryFile
 import traceback
 from enum import Enum
 from functools import partial
 from packaging.requirements import Requirement, InvalidRequirement
 from packaging.specifiers import SpecifierSet
 from packaging.version import Version
+from packaging.utils import canonicalize_name
 from pathlib import Path
 from typing import Any, Callable
 
-import numpy
-from SALib.sample import ff as fractional_factorial_sampler
-from SALib.sample import sobol as sobol_sampler
-from SALib.sample import morris as morris_sampler
-
-from RUFAS.biophysical.animal.herd_factory import HerdFactory
-from RUFAS.data_collection_app_updater import DataCollectionAppUpdater
+from RUFAS.data_structures.setup_status_tracker import SetupCheckResult, SetupCheckStatus
 from RUFAS.e2e_test_results_handler import E2ETestResultsHandler
 from RUFAS.input_manager import InputManager
 
 from RUFAS.output_manager import LogVerbosity, OutputManager
-from RUFAS.simulation_engine import SimulationEngine, SimulationType
+
 from RUFAS.units import MeasurementUnits
 from RUFAS.util import Utility
 
@@ -58,6 +58,10 @@ class TaskType(Enum):
     COMPARE_METADATA_PROPERTIES = "Compares 2 metadata properties files and saves the differences in a .txt file"
     DATA_COLLECTION_APP_UPDATE = "Updates the schema and interface of the Data Collection App"
     UPDATE_E2E_TEST_RESULTS = "Updates end-to-end expected test results with new actual results"
+    RUFAS_SETUP = (
+        "Verifies the RuFaS installation and execution environment without validating any simulation input data or "
+        "running a simulation."
+    )
 
     @staticmethod
     def from_string(input_str: str) -> "TaskType":
@@ -109,6 +113,7 @@ task types cannot have any other task type.
 EXCLUSIVE_TASK_TYPES = [
     TaskType.END_TO_END_TESTING,
     TaskType.UPDATE_E2E_TEST_RESULTS,
+    TaskType.RUFAS_SETUP,
 ]
 END_TO_END_TESTING_TASK_TYPES = [
     TaskType.END_TO_END_TESTING,
@@ -186,9 +191,23 @@ class TaskManager:
             task_id="TASK MANAGER",
             is_end_to_end_testing_run=False,
         )
-        self.check_python_version()
-        self.check_dependencies()
+        startup_results = [
+            self._run_setup_check(
+                "Python version compatibility",
+                self.check_python_version,
+            ),
+            self._run_setup_check(
+                "Required dependency versions",
+                self.check_dependencies,
+            ),
+        ]
+
         rufas_version = self.get_rufas_version()
+
+        if any(result.status == SetupCheckStatus.FAILED for result in startup_results):
+            self._print_setup_summary(rufas_version, startup_results)
+            return
+
         self.output_manager.print_credits(rufas_version)
         info_map = {
             "class": TaskManager.__name__,
@@ -222,6 +241,23 @@ class TaskManager:
 
         parsed_single_run_args, parsed_multi_run_args = self._parse_input_tasks()
 
+        self.output_manager.add_log(
+            "Task Manager parsed tasks",
+            f"Parsed {len(parsed_single_run_args) + len(parsed_multi_run_args)} tasks args.",
+            info_map,
+        )
+
+        if len(parsed_single_run_args) == 1 and parsed_single_run_args[0]["task_type"] == TaskType.RUFAS_SETUP:
+            self._handle_rufas_setup(
+                output_directory=output_directory,
+                logs_directory=logs_directory,
+                rufas_version=rufas_version,
+                suppress_log_files=suppress_log_files,
+                exclude_info_maps=exclude_info_maps,
+                startup_results=startup_results,
+            )
+            return
+
         is_e2e_execution = any(task["task_type"] in END_TO_END_TESTING_TASK_TYPES for task in parsed_multi_run_args)
 
         if is_e2e_execution and task_config["use_dedicated_e2e_output_directory"]:
@@ -234,17 +270,14 @@ class TaskManager:
                 task_args["json_output_directory"] = e2e_output_directory
 
         workers: int = task_config["parallel_workers"]
+
         self.output_manager.add_log(
             "Task Manager workers",
             f"Task Manager is going to run {workers} in parallel.",
             info_map,
         )
+
         self.pool = multiprocessing.Pool(workers, maxtasksperchild=1) if workers > 1 else None
-        self.output_manager.add_log(
-            "Task Manager parsed tasks",
-            f"Parsed {len(parsed_single_run_args) + len(parsed_multi_run_args)} tasks args.",
-            info_map,
-        )
         expanded_args = self._expand_multi_runs_to_single_runs(parsed_multi_run_args)
         runnable_args = parsed_single_run_args + expanded_args
         self.output_manager.add_log(
@@ -395,6 +428,9 @@ class TaskManager:
                 )
                 raise RuntimeError(f"Invalid dependency string in pyproject.toml: {dependency!r}") from e
 
+            if requirement.marker is not None and not requirement.marker.evaluate():
+                continue
+
             package_name = requirement.name
 
             try:
@@ -420,6 +456,61 @@ class TaskManager:
                     f"Required package '{package_name}' version does not match. Installed: {installed_version}, "
                     f"Required: {requirement.specifier}"
                 )
+
+    @staticmethod
+    def check_dependency_imports() -> list[SetupCheckResult]:
+        """
+        Verifies that required dependencies can be imported.
+
+        Returns
+        -------
+        list[SetupCheckResult]
+            Import verification results for the required dependencies.
+        """
+        import tomllib
+
+        with open(PYPROJECT_FILE_PATH, "rb") as pyproject_file:
+            project_data = tomllib.load(pyproject_file)
+
+        dependencies = project_data["project"]["dependencies"]
+        distribution_to_modules: dict[str, set[str]] = defaultdict(set)
+
+        for module_name, distributions in packages_distributions().items():
+            if module_name == "__pycache__":
+                continue
+            for distribution in distributions:
+                distribution_to_modules[canonicalize_name(distribution)].add(module_name)
+
+        results: list[SetupCheckResult] = []
+
+        for dependency in dependencies:
+            requirement = Requirement(dependency)
+
+            if requirement.marker is not None and not requirement.marker.evaluate():
+                continue
+
+            package_name = requirement.name
+            module_names = distribution_to_modules.get(canonicalize_name(package_name))
+
+            if not module_names:
+                results.append(
+                    SetupCheckResult(
+                        name=f"{package_name} import",
+                        status=SetupCheckStatus.WARNING,
+                        message="Unable to identify an importable module for this dependency.",
+                    )
+                )
+                continue
+
+            for module_name in sorted(module_names):
+                results.append(
+                    TaskManager._run_setup_check(
+                        name=f"{package_name} ({module_name}) import",
+                        check=partial(import_module, module_name),
+                    )
+                )
+
+        return results
 
     def check_python_version(self) -> None:
         """
@@ -709,8 +800,12 @@ class TaskManager:
         random_seed = multi_run_args["random_seeds"][0]
 
         if multi_run_args["sampler"] == "fractional_factorial":
+            from SALib.sample import ff as fractional_factorial_sampler
+
             sampled_values = fractional_factorial_sampler.sample(parsed_SA_input_variables, seed=random_seed)
         elif multi_run_args["sampler"] == "sobol":
+            from SALib.sample import sobol as sobol_sampler
+
             sampled_values = sobol_sampler.sample(
                 parsed_SA_input_variables,
                 multi_run_args["sampler_n"],
@@ -718,6 +813,8 @@ class TaskManager:
                 seed=random_seed,
             )
         elif multi_run_args["sampler"] == "morris":
+            from SALib.sample import morris as morris_sampler
+
             sampled_values = morris_sampler.sample(
                 parsed_SA_input_variables, multi_run_args["sampler_n"], seed=random_seed
             )
@@ -1107,7 +1204,8 @@ class TaskManager:
                     should_flush_im_pool=should_flush_im_pool,
                 )
                 return None
-            return None
+
+            raise ValueError(f"No task handler registered for task type '{task_type.name}'.")
 
         except Exception as e:
             output_prefix = args["output_prefix"]
@@ -1136,6 +1234,8 @@ class TaskManager:
         output_manager : OutputManager
             ``OutputManager`` instance used for logging.
         """
+        from RUFAS.biophysical.animal.herd_factory import HerdFactory
+
         info_map = {
             "class": TaskManager.__name__,
             "function": TaskManager.handle_herd_initialization.__name__,
@@ -1164,6 +1264,8 @@ class TaskManager:
         ValueError
             If ``simulation_type`` is missing from ``args``.
         """
+        from RUFAS.simulation_engine import SimulationEngine, SimulationType
+
         info_map = {
             "class": TaskManager.__name__,
             "function": TaskManager.handle_single_simulation_run.__name__,
@@ -1684,6 +1786,8 @@ class TaskManager:
         output_manager : OutputManager
             ``OutputManager`` instance used for logging and recording the seed used.
         """
+        import numpy
+
         info_map: dict[str, str | MeasurementUnits] = {
             "class": TaskManager.__name__,
             "function": TaskManager.set_random_seed.__name__,
@@ -1698,6 +1802,251 @@ class TaskManager:
 
         output_manager.add_variable("random_seed", random_seed, info_map)
         output_manager.add_log("Random seed used", f"Seeded libaries with {random_seed=}", info_map)
+
+    def _handle_rufas_setup(
+        self,
+        output_directory: Path,
+        logs_directory: Path,
+        rufas_version: str,
+        suppress_log_files: bool,
+        exclude_info_maps: bool,
+        startup_results: list[SetupCheckResult],
+    ) -> None:
+        """
+        Verifies the RuFaS installation and execution environment.
+
+        Parameters
+        ----------
+        output_directory : Path
+            Directory in which RuFaS output files are stored.
+        logs_directory : Path
+            Directory in which RuFaS log files are stored.
+        rufas_version : str
+            Current version of RuFaS.
+        suppress_log_files : bool
+            Whether diagnostic log files should be suppressed.
+        exclude_info_maps : bool
+            Whether to exclude information maps from exported logs.
+        startup_results : list[SetupCheckResult]
+            Verification results collected during TaskManager startup.
+
+        Raises
+        ------
+        RuntimeError
+            If any required setup verification checks fail.
+        """
+        info_map = {
+            "class": TaskManager.__name__,
+            "function": self._handle_rufas_setup.__name__,
+        }
+
+        self.output_manager.add_log(
+            "RuFaS setup",
+            "Starting RuFaS setup verification.",
+            info_map,
+        )
+
+        results = startup_results.copy()
+
+        results.extend(self.check_dependency_imports())
+
+        results.append(
+            self._run_setup_check(
+                "Output directory permissions",
+                partial(self._check_directory_writable, output_directory),
+            )
+        )
+
+        if suppress_log_files:
+            results.extend(
+                [
+                    SetupCheckResult(
+                        name="Log directory permissions",
+                        status=SetupCheckStatus.SKIPPED,
+                        message="Log files disabled by configuration.",
+                    ),
+                    SetupCheckResult(
+                        name="Diagnostic log export",
+                        status=SetupCheckStatus.SKIPPED,
+                        message="Log files disabled by configuration.",
+                    ),
+                ]
+            )
+        else:
+            results.append(
+                self._run_setup_check(
+                    "Log directory permissions",
+                    partial(self._check_directory_writable, logs_directory),
+                )
+            )
+
+            results.append(
+                self._run_setup_check(
+                    "Diagnostic log export",
+                    partial(
+                        self._save_setup_logs,
+                        self.input_manager,
+                        logs_directory,
+                        exclude_info_maps,
+                    ),
+                )
+            )
+
+        self._print_setup_summary(rufas_version, results)
+
+        if any(result.status == SetupCheckStatus.FAILED for result in results):
+            self.output_manager.add_error(
+                "RuFaS setup failed",
+                "One or more RuFaS setup verification checks failed.",
+                info_map,
+            )
+            raise RuntimeError("RuFaS setup verification failed.")
+
+        self.output_manager.add_log(
+            "RuFaS setup complete",
+            "RuFaS setup verification completed successfully.",
+            info_map,
+        )
+
+    def _save_setup_logs(
+        self,
+        input_manager: InputManager,
+        logs_directory: Path,
+        exclude_info_maps: bool,
+    ) -> None:
+        """Saves diagnostic logs generated during RuFaS setup verification."""
+        input_manager.dump_get_data_logs(logs_directory)
+        input_manager.dump_delete_data_logs(logs_directory)
+
+        self.output_manager.dump_all_nondata_pools(
+            logs_directory,
+            exclude_info_maps,
+            "verbose",
+        )
+
+    @staticmethod
+    def _run_setup_check(
+        name: str,
+        check: Callable[[], Any],
+    ) -> SetupCheckResult:
+        """
+        Executes a setup check and records its outcome.
+
+        A check fails if it raises an exception or explicitly returns False.
+        """
+        try:
+            result = check()
+
+            if result is False:
+                return SetupCheckResult(
+                    name=name,
+                    status=SetupCheckStatus.FAILED,
+                    message="Validation returned False.",
+                )
+
+        except Exception as error:
+            return SetupCheckResult(
+                name=name,
+                status=SetupCheckStatus.FAILED,
+                message=f"{type(error).__name__}: {error}",
+            )
+
+        return SetupCheckResult(
+            name=name,
+            status=SetupCheckStatus.PASSED,
+        )
+
+    @staticmethod
+    def _print_setup_summary(
+        rufas_version: str,
+        results: list[SetupCheckResult],
+    ) -> None:
+        """Prints a summary of the RuFaS setup verification results."""
+        width = 72
+        separator = "=" * width
+
+        lines = [
+            "",
+            separator,
+            "RuFaS Setup Verification".center(width),
+            separator,
+            f"RuFaS version:     {rufas_version}",
+            f"Python version:    {platform.python_version()}",
+            f"Platform:          {platform.system()} ({platform.machine()})",
+            f"Python executable: {sys.executable}",
+            "",
+            "-" * width,
+        ]
+
+        name_width = max((len(result.name) for result in results), default=0)
+
+        for result in results:
+            lines.append(f"{result.name:<{name_width}}  " f"{TaskManager._format_setup_status(result.status)}")
+
+            if result.message:
+                lines.append(f"    {result.message}")
+
+        passed = sum(result.status == SetupCheckStatus.PASSED for result in results)
+        failed = sum(result.status == SetupCheckStatus.FAILED for result in results)
+        warnings = sum(result.status == SetupCheckStatus.WARNING for result in results)
+        skipped = sum(result.status == SetupCheckStatus.SKIPPED for result in results)
+
+        lines.extend(
+            [
+                "-" * width,
+                f"Passed: {passed} | Failed: {failed} | " f"Warnings: {warnings} | Skipped: {skipped}",
+                "",
+                ("RuFaS setup verification FAILED." if failed else "RuFaS setup verification PASSED."),
+                "No simulation was executed.",
+                "No simulation-related post-processing was performed.",
+                separator,
+                "",
+            ]
+        )
+
+        sys.stdout.write("\n".join(lines))
+
+    @staticmethod
+    def _format_setup_status(status: SetupCheckStatus) -> str:
+        """Formats a setup check status for terminal display."""
+        formatted_status = f"[{status.value}]"
+
+        if not sys.stdout.isatty() or "NO_COLOR" in os.environ:
+            return formatted_status
+
+        colors = {
+            SetupCheckStatus.PASSED: "\033[32m",
+            SetupCheckStatus.FAILED: "\033[31m",
+            SetupCheckStatus.WARNING: "\033[33m",
+            SetupCheckStatus.SKIPPED: "\033[90m",
+        }
+
+        return f"{colors[status]}{formatted_status}\033[0m"
+
+    @staticmethod
+    def _check_directory_writable(directory: Path) -> None:
+        """
+        Verifies that a directory can be created and written to.
+
+        Parameters
+        ----------
+        directory : Path
+            Directory to validate.
+
+        Raises
+        ------
+        RuntimeError
+            If the directory cannot be created or written to.
+        """
+        try:
+            directory.mkdir(parents=True, exist_ok=True)
+
+            with TemporaryFile(dir=directory) as temporary_file:
+                temporary_file.write(b"RuFaS setup verification")
+                temporary_file.flush()
+
+        except OSError as e:
+            raise RuntimeError(f"Unable to write to directory '{directory}': {e}") from e
 
     @staticmethod
     def _handle_input_data_audit_tasks(
@@ -1808,6 +2157,8 @@ class TaskManager:
         should_flush_im_pool: bool,
     ) -> None:
         """Handler for all methods related to updating the Data Collection App."""
+        from RUFAS.data_collection_app_updater import DataCollectionAppUpdater
+
         dca_updater = DataCollectionAppUpdater()
 
         task_metadata_properties = args["task_manager_metadata_properties"]

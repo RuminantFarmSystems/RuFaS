@@ -231,13 +231,6 @@
       "type": "json",
       "properties": "EEE_constants_properties"
     },
-    "feed_management": {
-      "title": "Feed Management",
-      "description": "Configurations for feed storage units.",
-      "path": "input/data/feed_management/example_feed_storage_configs.json",
-      "type": "json",
-      "properties": "feed_storage_configurations"
-    },
     "feed_storage_configurations": {
       "title": "Feed Management",
       "description": "Configurations for feed storage units.",
