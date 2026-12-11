@@ -56,7 +56,7 @@ class SingleStreamHandler(Handler):
         super().receive_manure(manure_stream)
         if self.manure_stream is not None:
             self._om.add_error(
-                "Multiple stream received.",
+                "Multiple streams received",
                 f"Non parlor handler should only receive one manure stream at a time,"
                 f" handler {self.name} already received a manure stream.",
                 info_map,
@@ -92,7 +92,7 @@ class SingleStreamHandler(Handler):
         if self.manure_stream is None or self.manure_stream.pen_manure_data is None:
             info_map = {"class": self.__class__.__name__, "function": self.process_manure.__name__}
             self._om.add_error(
-                "None type ManureStream.",
+                "NoneType ManureStream",
                 "The processed ManureStream or pen data of the manure stream is None type.",
                 info_map,
             )

@@ -211,7 +211,7 @@ class OutputManager:
         The filter files can be used to generate different output formats such as JSON, CSV, and graphical output.
         """
         info_map = self._info_map(self.save_results.__name__)
-        self.add_log("exclude_info_maps", f"exclude_info_maps flag set to {exclude_info_maps}", info_map)
+        self.add_log("Exclude info-maps flag set", f"exclude_info_maps flag set to {exclude_info_maps}", info_map)
         list_of_filter_files = self._list_filter_files_in_dir(filters_dir_path)
         report_generator = ReportGenerator(time=self.time)
         if self.pool_manager.chunkification:
@@ -223,7 +223,7 @@ class OutputManager:
             is_report = self._has_filter_prefix(filter_file, "report")
             if is_report:
                 self.add_log(
-                    "init_report_generation",
+                    "Init report generation",
                     f"Generating report for file: {filter_file}",
                     info_map | {"filter file": filter_file},
                 )
@@ -285,7 +285,7 @@ class OutputManager:
             return True
         filter_name = filter_content.get("name") if isinstance(filter_content, dict) else None
         self.add_error(
-            "Parsing error",
+            "Filter parsing error",
             f"Could not parse {filter_name=} in {filter_file=}, it has to have JSON blobs and have `filters` entry. "
             "The `filters` can only be skipped if `cross_references` entry is present and the purpose is to "
             "generate a derived report.",
@@ -389,7 +389,7 @@ class OutputManager:
             )
             cross_referenced_reports = ", ".join(f"'{report}'" for report in cross_ref_reports)
             self.add_warning(
-                "Report Generation Warning",
+                "Report generation warning",
                 "Reports generated have both cross references and data significant digits. "
                 f"Significant digits were limited for the following reports: {significant_digits_limited_reports}. "
                 f"Results may be affected for the following cross-referenced reports: {cross_referenced_reports}.",
@@ -445,7 +445,7 @@ class OutputManager:
                 )
                 for key, value in filtered_pool.items()
             }
-            self.add_log("Rounding Values", f"Rounded values to {significant_digits} significant digits", info_map)
+            self.add_log("Rounding values", f"Rounded values to {significant_digits} significant digits", info_map)
 
         if self._has_filter_prefix(filter_file, "json") and self.is_first_post_processing:
             self.file_manager.create_directory(json_dir)
@@ -492,13 +492,15 @@ class OutputManager:
         """
         info_map = self._info_map(self._generate_graph.__name__, filter_file=filter_file)
         if not produce_graphics:
-            self.add_warning("No Graphics", f"Graphic generation is disabled, skipping {filter_file=}", info_map)
+            self.add_warning(
+                "No graphics warning", f"Graphic generation is disabled, skipping {filter_file=}", info_map
+            )
             return
         try:
             graph_generator = GraphGenerator(self.time, self.__metadata_prefix)
             graph_generator.generate_graph(filtered_pool, filter_content, filter_file, graphics_dir, produce_graphics)
         except Exception as e:
-            self.add_error("graph generation exception", str(e), info_map)
+            self.add_error("Graph generation exception", str(e), info_map)
 
     def _has_filter_prefix(self, filter_file: str, filter_type: str) -> bool:
         """
@@ -718,7 +720,9 @@ class OutputManager:
         )
         filter_mode = "exclusion" if filter_by_exclusion else "inclusion"
         self.add_log(
-            "filtering_log", f"Performing filtering by {filter_mode} per filter's contents. {filter_name=}", info_map
+            "Filtering variables pool",
+            f"Performing filtering by {filter_mode} per filter's contents. {filter_name=}",
+            info_map,
         )
 
         filtered_pool: dict[str, POOL_ELEMENT_TYPE] = Utility.filter_dictionary(
@@ -727,7 +731,7 @@ class OutputManager:
             filter_by_exclusion=filter_by_exclusion,
         )
         self.add_log(
-            "num_filter_pattern_matches",
+            "Num filter pattern matches",
             f"There were {len(filtered_pool)} matches for filter pattern(s) in {filter_name=}.",
             info_map,
         )
@@ -861,7 +865,7 @@ class OutputManager:
 
             if not isinstance(selected_variables, list):
                 self.add_error(
-                    "Unpacking Pool Error",
+                    "Unpacking pool error",
                     f"Unable to unpack {key=} in the data pool, need a valid `variables` entry for this entry."
                     f"{is_data_in_dict=}, {selected_variables=}, see Wiki for proper setup details.",
                     self._info_map(
@@ -903,7 +907,7 @@ class OutputManager:
             If ``dir_path`` is not a valid directory.
         """
         info_map = self._info_map(self._list_filter_files_in_dir.__name__)
-        self.add_log("search_path_for_filenames_try", f"Attempting to search in {dir_path}.", info_map)
+        self.add_log("Search path for filenames attempt", f"Attempting to search in {dir_path}.", info_map)
         if not dir_path.is_dir():
             raise NotADirectoryError(f"The specified path {dir_path} must be a valid directory")
 
@@ -919,7 +923,7 @@ class OutputManager:
                 continue
             filter_files.append(filename)
         self.add_log(
-            "search_path_for_filenames_success",
+            "Search path for filenames success",
             f"Successfully searched in {dir_path} and found {len(filter_files)} filter files.",
             info_map,
         )

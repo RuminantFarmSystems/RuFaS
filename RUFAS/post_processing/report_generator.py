@@ -83,7 +83,7 @@ class ReportGenerator:
 
         logger.info(
             f"Start generating individual report: {individual_report_name}",
-            extra={"rufas_log_name": "Start Generate Individual Report"},
+            extra={"rufas_log_name": "Start generate individual report"},
         )
 
         try:
@@ -102,7 +102,7 @@ class ReportGenerator:
             error_type = e.__class__.__name__
             logger.error(
                 f"Error generating report ({individual_report_name}) => {error_type}: {e}",
-                extra={"rufas_log_name": "Report Generation Error"},
+                extra={"rufas_log_name": "Report generation error"},
             )
 
     def _add_cross_references_to_pool(
@@ -218,7 +218,7 @@ class ReportGenerator:
                 logger.warning(
                     "Request to graph and report data not fulfilled "
                     "- no graph_details present in report filter file.",
-                    extra={"rufas_log_name": "Report Generation Warning"},
+                    extra={"rufas_log_name": "Report generation warning"},
                 )
 
     def _get_horizontal_first_value(
@@ -468,7 +468,7 @@ class ReportGenerator:
 
         logger.info(
             f"Variables/constants aggregated: {list(report_data.keys())}.",
-            extra={"rufas_log_name": f"Report '{filter_content.get('name', 'Unnamed Report')}' aggregation variables."},
+            extra={"rufas_log_name": f"Report '{filter_content.get('name', 'Unnamed Report')}' aggregation variables"},
         )
 
         return aggregate_report

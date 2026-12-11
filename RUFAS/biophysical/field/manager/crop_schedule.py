@@ -249,7 +249,7 @@ class CropSchedule(Schedule):
                     f"on year {year}, day {day} is not supported. "
                     f"Valid harvest operations are: {valid_operations}."
                 )
-                om.add_error("Invalid crop schedule harvest operation.", err_msg, info_map)
+                om.add_error("Invalid crop schedule harvest operation", err_msg, info_map)
                 raise ValueError(err_msg) from e
             events.append((year, day, harvest_operation))
 
@@ -277,7 +277,7 @@ class CropSchedule(Schedule):
                         "after a terminating operation another planting must occur before "
                         "additional harvest or kill operations."
                     )
-                    om.add_error("Invalid crop schedule event order.", err_msg, info_map)
+                    om.add_error("Invalid crop schedule event order", err_msg, info_map)
                     raise ValueError(err_msg)
 
                 if event_type in FINAL_HARVEST_OPERATIONS:

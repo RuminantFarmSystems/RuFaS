@@ -70,7 +70,7 @@ class UnitHandler:
             else:
                 logger.warning(
                     f"No matching GeneralConstant found for filter constant {name}.",
-                    extra={"rufas_log_name": "Report Generation Warning"},
+                    extra={"rufas_log_name": "Report generation warning"},
                 )
             unit_for_constant = GeneralConstants.CONSTANTS_TO_UNITS.get(matching_constant, "unit_not_found")
             constant_with_units = f"{name}_({unit_for_constant})"
@@ -115,7 +115,7 @@ class UnitHandler:
         """
         if len(report_data) == 0:
             message = "Report Generator error: No report data available to aggregate units from."
-            logger.error(message, extra={"rufas_log_name": "Report Generator Units Error"})
+            logger.error(message, extra={"rufas_log_name": "Report generator units error"})
             raise ValueError(message)
         elif len(report_data) == 1 or len(report_data) > 2:
             var_units_match = re.search(r"\((.*?)\)", next(iter(report_data)))
@@ -189,7 +189,7 @@ class UnitHandler:
             if numerator1 != numerator2 or denominator1 != denominator2:
                 logger.warning(
                     f"Report units do not match for operation {operation}.",
-                    extra={"rufas_log_name": "Report Generator Units Warning"},
+                    extra={"rufas_log_name": "Report generator units warning"},
                 )
             combined_numerator = numerator1.copy()
             combined_denominator = denominator1.copy()
