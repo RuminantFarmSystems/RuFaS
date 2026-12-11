@@ -1092,15 +1092,17 @@ class Reproduction:
             "when_estrus_not_detected"
         ]
 
-        if self.heifer_reproduction_program.value != internal_fallback_protocol["repro_protocol"]:
+        fallback_program = HeiferReproductionProtocol(internal_fallback_protocol["repro_protocol"])
+        if self.heifer_reproduction_program != fallback_program:
             reproduction_data_stream.events.add_event(
                 reproduction_data_stream.days_born,
                 simulation_day,
                 f"{animal_constants.SETTING_REPRO_PROGRAM_NOTE} from "
                 f"{self.heifer_reproduction_program} to "
-                f"{internal_fallback_protocol['repro_protocol']}",
+                f"{fallback_program}",
             )
-            self.heifer_reproduction_program = HeiferReproductionProtocol(internal_fallback_protocol["repro_protocol"])
+            self.heifer_reproduction_program = fallback_program
+            self.heifer_reproduction_sub_program = internal_fallback_protocol["repro_sub_protocol"]
 
         reproduction_data_stream = self._set_up_hormone_schedule(
             reproduction_data_stream, reproduction_data_stream.days_born, heifer_repro_sub_protocol.value

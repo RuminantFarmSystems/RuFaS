@@ -2182,12 +2182,14 @@ def test_handle_synch_ed_estrus_detection(
 
 @pytest.mark.parametrize(
     "heifer_reproduction_sub_program, heifer_reproduction_program, expected_fallback_protocol, "
-    "expected_program_change, expected_hormone_schedule_setup, expected_conception_rate",
+    "expected_fallback_sub_protocol, expected_program_change, expected_hormone_schedule_setup, "
+    "expected_conception_rate",
     [
         (
             HeiferSynchEDSubProtocol.SynchED_CP,
             HeiferReproductionProtocol.SynchED,
             HeiferReproductionProtocol.TAI,
+            HeiferTAISubProtocol.TAI_5dCG2P,
             True,
             True,
             0.5,
@@ -2198,6 +2200,7 @@ def test_handle_estrus_not_detected_in_synch_ed(
     heifer_reproduction_sub_program: HeiferSynchEDSubProtocol,
     heifer_reproduction_program: HeiferReproductionProtocol,
     expected_fallback_protocol: HeiferReproductionProtocol,
+    expected_fallback_sub_protocol: HeiferTAISubProtocol,
     expected_program_change: bool,
     expected_hormone_schedule_setup: bool,
     expected_conception_rate: float,
@@ -2241,6 +2244,7 @@ def test_handle_estrus_not_detected_in_synch_ed(
             f"{expected_fallback_protocol}",
         )
         assert reproduction.heifer_reproduction_program == expected_fallback_protocol
+        assert reproduction.heifer_reproduction_sub_program == expected_fallback_sub_protocol
 
     if expected_hormone_schedule_setup:
         mock_set_up_hormone_schedule.assert_called_once_with(
