@@ -702,6 +702,35 @@ class FileManager:
         file_path = save_path / file_name
         self.dict_to_file_json(filtered_pool, file_path, origin_label=origin_label)
 
+    def _read_json_file(self, file_path: Path) -> Any:
+        """
+        Reads a JSON file and returns its contents.
+
+        Parameters
+        ----------
+        file_path : Path
+            The path to the JSON file.
+
+        Returns
+        -------
+        Any
+            The contents of the JSON file.
+
+        Raises
+        ------
+        FileNotFoundError
+            If the specified file does not exist.
+
+        json.JSONDecodeError
+            If there is an issue with parsing the JSON file.
+
+        Notes
+        -----
+        Errors are not caught or logged here, so that each caller handles them in its own way.
+        """
+        with open(file_path, "r", encoding="utf-8") as file:
+            return json.load(file)
+
     def read_variables_pool_file(
         self,
         file_path: Path,
@@ -712,14 +741,13 @@ class FileManager:
             extra={"rufas_log_name": "Reading JSON File Attempt"},
         )
         try:
-            with open(file_path) as file:
-                loaded_pool: dict[str, list[POOL_ELEMENT_TYPE]] = json.load(file)
-                loaded_pool.pop("DISCLAIMER", None)
-                logger.info(
-                    f"Successfully loaded pool data from {str(file_path)}.",
-                    extra={"rufas_log_name": "Pool Load Successful"},
-                )
-                return loaded_pool
+            loaded_pool: dict[str, list[POOL_ELEMENT_TYPE]] = self._read_json_file(file_path)
+            loaded_pool.pop("DISCLAIMER", None)
+            logger.info(
+                f"Successfully loaded pool data from {str(file_path)}.",
+                extra={"rufas_log_name": "Pool Load Successful"},
+            )
+            return loaded_pool
         except FileNotFoundError:
             logger.error(
                 f"The file '{str(file_path)}' does not exist.", extra={"rufas_log_name": "Pool File Not Found Error"}
@@ -917,8 +945,7 @@ class FileManager:
             file_path = json_output_directory / filename
 
             try:
-                with open(file_path, "r", encoding="utf-8") as file:
-                    data: dict[str, Any] = json.load(file)
+                data: dict[str, Any] = self._read_json_file(file_path)
             except (OSError, ValueError) as exc:
                 logger.error(
                     f"Failed to read {file_path}: {exc}",
