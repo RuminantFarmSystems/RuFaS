@@ -820,19 +820,17 @@ class InputManager:
                     )
                     cross_validation_rules.append(json.load(cross_validation_file))
             except FileNotFoundError as fnfe:
-                self.om.add_error(f"Load cross-validation file at {cross_validation_path} not found",
-                                  str(fnfe),
-                                  info_map
-                                  )
+                self.om.add_error(
+                    f"Load cross-validation file at {cross_validation_path} not found", str(fnfe), info_map
+                )
                 raise
             except json.JSONDecodeError as jde:
                 self.om.add_error(f"Load cross-validation at {cross_validation_path} JSON error", str(jde), info_map)
                 raise
             except Exception as e:
-                self.om.add_error(f"Load cross-validation file at {cross_validation_path} error",
-                                  f"Unexpected error: {e}",
-                                  info_map
-                                  )
+                self.om.add_error(
+                    f"Load cross-validation file at {cross_validation_path} error", f"Unexpected error: {e}", info_map
+                )
                 raise
         return cross_validation_rules
 
@@ -2037,7 +2035,9 @@ class InputManager:
             raise FileNotFoundError(f"Metadata Properties Save CSV failure: {fnfe}") from fnfe
         except PermissionError as pe:
             self.om.add_error(
-                "Save metadata properties to CSV failure", f"Unable to save to {path_to_save} because of {pe}.", info_map
+                "Save metadata properties to CSV failure",
+                f"Unable to save to {path_to_save} because of {pe}.",
+                info_map,
             )
             raise PermissionError(f"Metadata Properties Save CSV failure: {pe}") from pe
         except OSError as e:
@@ -2259,7 +2259,9 @@ class InputManager:
             self.om.add_log("Save input data CSV success", f"Successfully saved to {output_path}.", info_map)
 
         except FileNotFoundError as fnfe:
-            self.om.add_error("Save pool to CSV failure", f"Unable to save to {output_path} because of {fnfe}.", info_map)
+            self.om.add_error(
+                "Save pool to CSV failure", f"Unable to save to {output_path} because of {fnfe}.", info_map
+            )
             raise fnfe
         except PermissionError as pe:
             self.om.add_error("Save pool to CSV failure", f"Unable to save to {output_path} because of {pe}.", info_map)
