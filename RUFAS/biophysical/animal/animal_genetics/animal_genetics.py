@@ -267,7 +267,7 @@ class Genetics:
                     )
                     cls.set_national_average_too_recent_warning_raised(True)
             else:
-                cls.om.add_error("National average breeding value key error.", str(key_error), info_map)
+                cls.om.add_error("National average breeding value key error", str(key_error), info_map)
                 raise key_error
         return national_average_fat, national_average_protein
 
@@ -311,7 +311,7 @@ class Genetics:
                     Genetics.set_birthdate_too_recent_warning_raised(True)
 
             else:
-                self.om.add_error("Newborn calf tbv calculation key error.", str(key_error), info_map)
+                self.om.add_error("Newborn calf tbv calculation key error", str(key_error), info_map)
                 raise key_error
         mean_tbv_fat = (tbv_fat_top_semen + dam_tbv_fat) / 2
         mean_tbv_protein = (tbv_protein_top_semen + dam_tbv_protein) / 2
@@ -404,7 +404,7 @@ class Genetics:
                     Genetics.set_phenotype_too_recent_warning_raised(True)
 
             else:
-                self.om.add_error("Phenotype value calculation key error.", str(key_error), info_map)
+                self.om.add_error("Phenotype value calculation key error", str(key_error), info_map)
                 raise key_error
         national_average_fat, national_average_protein = Genetics.get_national_average_breeding_values(birth_year)
         phenotype_fat = mean_fat + (self.TBV_fat - national_average_fat) + self.E_permanent_fat + self.E_temporary_fat

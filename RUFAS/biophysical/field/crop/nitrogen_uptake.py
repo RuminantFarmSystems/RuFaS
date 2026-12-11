@@ -311,17 +311,17 @@ class NitrogenUptake(NonWaterUptake):
         om = OutputManager()
         if not 0 <= stage_factor <= 1:
             om.add_error(
-                "Invalid stage_factor.", f"stage_factor must be between 0 and 1, received {stage_factor}.", info_map
+                "Invalid stage_factor", f"stage_factor must be between 0 and 1, received {stage_factor}.", info_map
             )
             raise ValueError("stage_factor must be between 0 and 1")
         if not 0 <= water_factor <= 1:
             om.add_error(
-                "Invalid water_factor.", f"water_factor must be between 0 and 1, received {water_factor}.", info_map
+                "Invalid water_factor", f"water_factor must be between 0 and 1, received {water_factor}.", info_map
             )
             raise ValueError("water_factor must be between 0 and 1")
         if not 0 <= nitrate_factor <= 1:
             om.add_error(
-                "Invalid nitrate_factor.",
+                "Invalid nitrate_factor",
                 f"nitrate_factor must be between 0 and 1, received {nitrate_factor}.",
                 info_map,
             )

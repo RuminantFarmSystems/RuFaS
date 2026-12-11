@@ -79,7 +79,7 @@ class ParlorCleaningHandler(Handler):
         if self.manure_stream is None or self.manure_stream.pen_manure_data is None:
             info_map = {"class": self.__class__.__name__, "function": self.process_manure.__name__}
             self._om.add_error(
-                "None type ManureStream.",
+                "None type ManureStream",
                 "The processed ManureStream or pen data of the manure stream is None type.",
                 info_map,
             )

@@ -427,7 +427,7 @@ class E2ETestResultsHandler:
         """
         if not e2e_runs:
             OutputManager().add_error(
-                "E2E Results Averaging Error",
+                "E2E results averaging error",
                 "No E2E runs data sent to 'process_test_result_averaging()' function.",
                 info_map={
                     "class": E2ETestResultsHandler.__class__.__name__,
@@ -521,7 +521,7 @@ class E2ETestResultsHandler:
 
             if missing_results_paths:
                 OutputManager().add_warning(
-                    "E2E Results Averaging Warning",
+                    "E2E results averaging warning",
                     (
                         f"E2E output '{output_name}' is missing from "
                         f"{len(missing_results_paths)} of {len(test_results)} runs "
@@ -540,7 +540,7 @@ class E2ETestResultsHandler:
             if not isinstance(reference_output, dict) or "values" not in reference_output:
                 if not all(output == reference_output for output in matching_outputs):
                     OutputManager().add_warning(
-                        "E2E Results Averaging Error",
+                        "E2E results averaging warning",
                         f"Non-matching data in reference output for {output_name}",
                         info_map={
                             "class": E2ETestResultsHandler.__class__.__name__,
@@ -617,7 +617,7 @@ class E2ETestResultsHandler:
             if not is_numeric:
                 if not all(value == reference_value for value in matching_values):
                     OutputManager().add_warning(
-                        "E2E Results Averaging Error",
+                        "E2E results averaging warning",
                         f"Non-numeric values differ for '{output_name}' at index {index}.",
                         info_map={
                             "class": E2ETestResultsHandler.__class__.__name__,
@@ -630,7 +630,7 @@ class E2ETestResultsHandler:
 
             if not all(isinstance(value, Number) and not isinstance(value, bool) for value in matching_values):
                 OutputManager().add_warning(
-                    "E2E Results Averaging Error",
+                    "E2E results averaging warning",
                     (
                         f"Inconsistent numeric value types for '{output_name}' at index {index}. "
                         f"Values: {matching_values}. "
@@ -696,7 +696,7 @@ class E2ETestResultsHandler:
         for result_path, output in zip(result_paths, matching_outputs):
             if not isinstance(output, dict) or "values" not in output:
                 OutputManager().add_error(
-                    "E2E Results Averaging Error",
+                    "E2E results averaging error",
                     f"E2E output '{output_name}' in '{result_path}' does not contain a 'values' list.",
                     info_map={
                         "class": E2ETestResultsHandler.__class__.__name__,
@@ -707,7 +707,7 @@ class E2ETestResultsHandler:
 
             if len(output["values"]) != len(reference_values):
                 OutputManager().add_warning(
-                    "E2E Results Averaging Error",
+                    "E2E results averaging warning",
                     (
                         f"E2E output '{output_name}' has {len(output['values'])} values "
                         f"in '{result_path}', but {len(reference_values)} were expected."
@@ -757,7 +757,7 @@ class E2ETestResultsHandler:
 
             if missing_keys or unexpected_keys:
                 OutputManager().add_warning(
-                    "E2E Results Averaging Warning",
+                    "E2E results averaging warning",
                     (
                         f"E2E result structure differs for "
                         f"'{result_path}'. "
@@ -844,7 +844,7 @@ class E2ETestResultsHandler:
 
             if len(matching_paths) != 1:
                 OutputManager().add_error(
-                    "E2E Results Averaging Error",
+                    "E2E results averaging error",
                     (
                         f"Expected exactly one E2E result file for "
                         f"'{run_output_prefix}' matching "
@@ -914,7 +914,7 @@ class E2ETestResultsHandler:
         df_conversion_lookup_table: pd.DataFrame = pd.read_csv(conversion_csv_path, index_col=None)
         if "Original" not in df_conversion_lookup_table.columns or "New" not in df_conversion_lookup_table.columns:
             om.add_error(
-                "Conversion Table Key Error",
+                "Conversion table key error",
                 "The conversion table CSV should have both 'Original' and 'New' columns.",
                 info_map,
             )
@@ -1003,14 +1003,14 @@ class E2ETestResultsHandler:
         )
         for original_name, new_names in duplicates_in_original_column.items():
             om.add_error(
-                "Duplicate Mapping Error",
+                "Duplicate mapping error",
                 f"Original variable name: '{original_name}' is mapping to multiple new variable names: {new_names}",
                 info_map,
             )
 
         for new_name, original_names in duplicates_in_new_column.items():
             om.add_error(
-                "Duplicate Mapping Error",
+                "Duplicate mapping error",
                 f"New variable name: '{new_name}' is mapped from multiple original variable names: {original_names}",
                 info_map,
             )

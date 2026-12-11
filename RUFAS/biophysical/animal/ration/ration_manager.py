@@ -175,7 +175,7 @@ class RationManager:
                     f"Ration percentages sum to {total_percentage_of_ration}. "
                     "Simulation will be halted."
                 )
-                cls._om.add_error("invalid_user_defined_ration_found", error_msg, info_map)
+                cls._om.add_error("Invalid user-defined-ration found", error_msg, info_map)
                 invalid_ration_found = True
             else:
                 cls._om.add_variable("user_defined_ration", ration, info_map)
@@ -187,7 +187,7 @@ class RationManager:
             AnimalCombination.CLOSE_UP
         ]
         cls._om.add_log(
-            "growing_and_close_up_user_defined_rations",
+            "Growing and close-up set for user-defined rations",
             "Pens with growing and close-up cows will use the user-defined ration for close-up pens",
             info_map,
         )
@@ -232,7 +232,7 @@ class RationManager:
 
             if option is IntakeOption.PREDICT_DMI and ration.get("intake_value") is not None:
                 cls._om.add_warning(
-                    "unused_intake_value_for_predict_dmi",
+                    "Unused intake value for predicting DMI",
                     f"The {combination.value} ration provides an intake_value of "
                     f"{ration['intake_value']}, but its intake_option is '{option.value}', so dry matter intake "
                     "is predicted and the provided value is not used.",
@@ -244,7 +244,7 @@ class RationManager:
                     f"Intake option '{option.value}' for {combination.value} requires an intake_value greater "
                     f"than 0, but got {intake_value}. Simulation will be halted."
                 )
-                cls._om.add_error("invalid_intake_value_for_intake_option", error_msg, info_map)
+                cls._om.add_error("Invalid intake value for intake option", error_msg, info_map)
                 raise ValueError(error_msg)
             if option is IntakeOption.SET_DMI_PER_X and combination not in (
                 AnimalCombination.GROWING,
@@ -254,7 +254,7 @@ class RationManager:
                     f"Intake option '{option.value}' is only available for growing and lac_cow rations, "
                     f"but was requested for {combination.value}. Simulation will be halted."
                 )
-                cls._om.add_error("invalid_intake_option_for_animal_combination", error_msg, info_map)
+                cls._om.add_error("Invalid intake option for AnimalCombination", error_msg, info_map)
                 raise ValueError(error_msg)
 
             cls.intake_options[combination] = option
@@ -401,7 +401,7 @@ class RationManager:
             x_description = "average daily gain"
         if x_value <= 0.0:
             cls._om.add_warning(
-                "dmi_per_x_value_unavailable",
+                "DMI per x-value unavailable",
                 f"The {option.value} option for {animal_combination.value} could not be applied because the pen's "
                 f"{x_description} is not positive ({x_value}). The predicted dry matter requirement is used for "
                 "this ration formulation instead.",

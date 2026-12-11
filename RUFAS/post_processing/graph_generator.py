@@ -180,7 +180,7 @@ class GraphGenerator:
             logger.error(
                 "Can't plot %s data set: 'produce_graphics' set to False, no graphs will be produced.",
                 graph_details.get("title"),
-                extra={"rufas_log_name": "Graphing Setup Error"},
+                extra={"rufas_log_name": "Graphing setup error"},
             )
             return
         if graph_details.get("type") in UNSUPPORTED_GRAPH_FUNCTIONS:
@@ -188,7 +188,7 @@ class GraphGenerator:
                 "Can't plot %s data set: graph type '%s' not supported at this time.",
                 graph_details.get("title"),
                 graph_details.get("type"),
-                extra={"rufas_log_name": "Graphing Setup Error"},
+                extra={"rufas_log_name": "Graphing setup error"},
             )
             return
 
@@ -227,7 +227,7 @@ class GraphGenerator:
                     "Variable mapping for %s: %s",
                     graph_details.get("title"),
                     {legend_mapping[key]: key for key in sorted_keys},
-                    extra={"rufas_log_name": "Graph Variable Mapping"},
+                    extra={"rufas_log_name": "Graph variable mapping"},
                 )
                 sanitized_data = {key: sanitized_data[key] for key in sorted_keys}
             else:
@@ -235,7 +235,7 @@ class GraphGenerator:
                     "Variable mapping for %s: %s",
                     graph_details.get("title"),
                     {key: key for key in prepared_data},
-                    extra={"rufas_log_name": "Graph Variable Mapping"},
+                    extra={"rufas_log_name": "Graph variable mapping"},
                 )
                 graph_details = self._set_graph_legend(graph_details, sanitized_data)
             self._draw_graph(
@@ -258,7 +258,7 @@ class GraphGenerator:
             logger.exception(
                 "Error plotting '%s' data set.",
                 graph_details.get("title"),
-                extra={"rufas_log_name": "Graphing Exception"},
+                extra={"rufas_log_name": "Graphing exception"},
             )
 
     def _set_graph_legend(
@@ -321,7 +321,7 @@ class GraphGenerator:
                 "Can't add units to variables for graphing %s: "
                 "'info_maps' unavailable to get units, check setting for exclude_info_maps.",
                 graph_title,
-                extra={"rufas_log_name": "Graphing Details Warning"},
+                extra={"rufas_log_name": "Graphing details warning"},
             )
             return filtered_pool
         for var_name, details in filtered_pool.items():
@@ -333,7 +333,7 @@ class GraphGenerator:
                         "Missing unit information: unit for '%s' not found in units dictionary. "
                         "Using default 'not available'.",
                         var_name,
-                        extra={"rufas_log_name": "Graphing Units Warning"},
+                        extra={"rufas_log_name": "Graphing units warning"},
                     )
             else:
                 unit = unit_info
@@ -456,7 +456,7 @@ class GraphGenerator:
                         key,
                         bad_types,
                         ", ".join(bad_locations),
-                        extra={"rufas_log_name": "Graphing Bad Data Warning"},
+                        extra={"rufas_log_name": "Graphing bad data warning"},
                     )
 
             elif not isinstance(values, (int, float)):
@@ -466,7 +466,7 @@ class GraphGenerator:
                     title,
                     key,
                     type(values),
-                    extra={"rufas_log_name": "Graphing Bad Data Warning"},
+                    extra={"rufas_log_name": "Graphing bad data warning"},
                 )
 
     def _draw_graph(
@@ -533,7 +533,7 @@ class GraphGenerator:
             logger.error(
                 "Can't plot %s data set: 'produce_graphics' set to False, no graphs will be produced.",
                 data.get("title"),
-                extra={"rufas_log_name": "Graph Generator Time Error"},
+                extra={"rufas_log_name": "Graph generator time error"},
             )
             return
 

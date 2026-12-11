@@ -77,7 +77,7 @@ class ReproStateManager:
             self._states.clear()
         if state in self._states:
             OutputManager().add_error(
-                "ReproStateManager Error",
+                "ReproStateManager error",
                 f"Attempting to re-enter the same state: {state} during entering process.",
                 info_map={"class": self.__class__.__name__, "function": self.enter.__name__},
             )
@@ -108,7 +108,7 @@ class ReproStateManager:
             return
         if state not in self._states:
             OutputManager().add_error(
-                "ReproStateManager Error",
+                "ReproStateManager error",
                 f"Attempting to exit a state that is not entered: {state}.",
                 info_map={"class": self.__class__.__name__, "function": self.exit.__name__},
             )

@@ -139,7 +139,7 @@ class ManureManager:
                 first_processor = self.all_processors[first_processor_name]
             except KeyError:
                 self._om.add_error(
-                    "Unknown First-Processor Name",
+                    "Unknown first-processor name",
                     f"Processor '{first_processor_name}' not found in the system. "
                     f"Here are currently defined processors: {self.all_processors.keys()}",
                     {"class": self.__class__.__name__, "function": self.run_daily_update.__name__},
@@ -196,14 +196,14 @@ class ManureManager:
                 f"Manure stream '{stream_name}' has no pen manure data, so its first processor is unknown. Every "
                 "manure stream sent to the manure module needs pen manure data."
             )
-            self._om.add_error("Missing Pen Manure Data", error_message, info_map)
+            self._om.add_error("Missing PenManureData", error_message, info_map)
             raise ValueError(error_message)
         if stream.pen_manure_data.first_processor is None:
             error_message = (
                 f"Manure stream '{stream_name}' has no first processor to send its manure to. For a parlor stream, "
                 "set 'first_parlor_processor' for the pen; for any other stream, set its 'first_processor'."
             )
-            self._om.add_error("Missing First-Processor Name", error_message, info_map)
+            self._om.add_error("Missing first-processor name", error_message, info_map)
             raise ValueError(error_message)
         return stream.pen_manure_data.first_processor
 
@@ -274,7 +274,7 @@ class ManureManager:
             origin_key = f"{processor_name}_{output_key}_output"
         else:
             self._om.add_error(
-                "Invalid Output Key",
+                "Invalid output key",
                 f"Unexpected output key '{output_key}' from processor '{processor_name}'.",
                 {"class": self.__class__.__name__, "function": "run_daily_update"},
             )
@@ -308,7 +308,7 @@ class ManureManager:
         for origin, destinations in self._adjacency_matrix.items():
             if destinations[origin] != 0:
                 self._om.add_error(
-                    "Manure Processor Adjacency Matrix Error",
+                    "Manure processor adjacency matrix error",
                     f"The diagonal for origin {origin} is not 0.",
                     info_map={"class": self.__class__.__name__, "function": self._validate_adjacency_matrix.__name__},
                 )
@@ -316,7 +316,7 @@ class ManureManager:
             column_sum = sum(destinations.values())
             if not math.isclose(column_sum, 0, abs_tol=1e-8) and not math.isclose(column_sum, 1, abs_tol=1e-8):
                 self._om.add_error(
-                    "Manure Processor Adjacency Matrix Error",
+                    "Manure processor adjacency matrix error",
                     f"Sum for {origin} column must be 0 or 1, but got {column_sum}",
                     info_map={"class": self.__class__.__name__, "function": self._validate_adjacency_matrix.__name__},
                 )
@@ -359,7 +359,7 @@ class ManureManager:
 
         if len(sorted_order) != len(all_nodes):
             self._om.add_error(
-                "Manure Processor Adjacency Matrix Error",
+                "Manure processor adjacency matrix error",
                 "Cycle detected — topological sort not possible.",
                 info_map={"class": self.__class__.__name__, "function": self._traverse_adjacency_matrix.__name__},
             )
@@ -409,7 +409,7 @@ class ManureManager:
 
                 if solid_value > 0.0 and liquid_value > 0.0:
                     self._om.add_error(
-                        "Manure Processor Adjacency Matrix Error",
+                        "Manure processor adjacency matrix error",
                         f"Invalid output split in '{separator_name}': destination '{destination}' "
                         f"receives from both solid and liquid outputs (solid={solid_value}, liquid={liquid_value})",
                         info_map={"class": self.__class__.__name__, "function": self._merge_separator_rows.__name__},
@@ -543,7 +543,7 @@ class ManureManager:
                 unique_processor_names.add(processor_name)
         if len(duplicate_processor_names) > 0:
             self._om.add_error(
-                "Duplicate Processor Definitions.",
+                "Duplicate processor definitions",
                 f"Duplicate Processor Definitions found for {duplicate_processor_names}.",
                 info_map,
             )
@@ -615,10 +615,10 @@ class ManureManager:
         for processor_name in processor_names_in_connection_map:
             if processor_name not in processor_configs_by_name:
                 unknown_processor_names.add(processor_name)
-                self._om.add_error("Unknown Processor Name.", f"No configuration found for {processor_name}.", info_map)
+                self._om.add_error("Unknown processor name", f"No configuration found for {processor_name}.", info_map)
         if len(unknown_processor_names) > 0:
             self._om.add_error(
-                "Manure Processor Setup Error",
+                "Manure processor setup error",
                 f"Unknown Processor: no processor config found for {unknown_processor_names}.",
                 info_map={
                     "class": self.__class__.__name__,
@@ -657,13 +657,13 @@ class ManureManager:
             if processor_name not in processor_connections_by_name:
                 processors_without_connection_definition.add(processor_name)
                 self._om.add_error(
-                    "Undefined Processor Connection.",
+                    "Undefined processor connection",
                     f"No routing configurations found for {processor_name}.",
                     info_map,
                 )
         if len(processors_without_connection_definition) > 0:
             self._om.add_error(
-                "Undefined Routing Connections.",
+                "Undefined routing connections",
                 f"Undefined Routing Connections for {processors_without_connection_definition}.",
                 info_map,
             )
@@ -1255,7 +1255,7 @@ class ManureManager:
                     "spread."
                 )
                 self._om.add_error(
-                    "Unexpected Storage Type",
+                    "Unexpected storage type",
                     error_message,
                     {"class": self.__class__.__name__, "function": self._handle_spread_all_available_manure.__name__},
                 )

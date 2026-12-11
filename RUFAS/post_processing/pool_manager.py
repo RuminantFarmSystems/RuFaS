@@ -157,7 +157,7 @@ class PoolManager:
                 max_memory_usage_percent * GeneralConstants.PERCENTAGE_TO_FRACTION
             ) * self.available_memory
             log_message += "The maximum output variable pool size is set to " f"{self.maximum_pool_size} Bytes"
-        logger.info(log_message, extra={"rufas_log_name": "Pool Overflow Control Setup"})
+        logger.info(log_message, extra={"rufas_log_name": "Pool overflow control setup"})
 
     def _pool_element_factory(self) -> POOL_ELEMENT_TYPE:
         """Factory for elements added to pools"""
@@ -270,7 +270,7 @@ class PoolManager:
                 name,
                 info_map_copy.get("class"),
                 info_map_copy.get("function"),
-                extra={"rufas_log_name": "no simulation_day available"},
+                extra={"rufas_log_name": "No simulation_day available"},
             )
 
         return info_map_copy
@@ -431,7 +431,7 @@ class PoolManager:
         logger.info(
             f"Saved the current variable pool to {saved_pool_file_path}",
             extra={
-                "rufas_log_name": "save_current_variable_pool",
+                "rufas_log_name": "Save current variable pool success",
                 "rufas_metadata_prefix": self.file_manager.metadata_prefix,
             },
         )
@@ -466,7 +466,7 @@ class PoolManager:
                 "The following unit does not have the type MeasurementUnits: %s (type %s).",
                 units,
                 type(units),
-                extra={"rufas_log_name": "invalid_units_type"},
+                extra={"rufas_log_name": "Invalid units type"},
             )
 
             raise TypeError(
