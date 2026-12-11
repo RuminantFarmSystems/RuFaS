@@ -303,7 +303,7 @@ class SimulationEngine:
         daily_manure_supply_names: list[str] = self.im.get_data_keys_by_properties("daily_manure_supply_properties")
         if not daily_manure_supply_names:
             self.om.add_error(
-                "No daily manure supply input files.",
+                "No daily manure supply input files",
                 "There are no animals to produce manure, so a daily manure supply input is required for manure to "
                 "enter the manure system.",
                 info_map,

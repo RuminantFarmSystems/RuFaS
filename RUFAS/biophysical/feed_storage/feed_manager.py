@@ -177,7 +177,7 @@ class FeedManager:
         duplicate_names = [name for name, count in storage_name_counts.items() if count > 1]
         if duplicate_names:
             self._om.add_error(
-                "Duplicate Storage Config Names",
+                "Duplicate storage config names",
                 f"Duplicate storage config names found: {duplicate_names}. "
                 "Each storage config must have a unique name.",
                 {
@@ -574,7 +574,7 @@ class FeedManager:
                     projected_crops[feed_id_for_storage] += crop.dry_matter_mass
         else:
             self._om.add_error(
-                "Total projected inventory error.",
+                "Total projected inventory error",
                 f"Current date {time.current_date} is after requested inventory date {inventory_date}.",
                 {
                     "class": self.__class__.__name__,
@@ -839,7 +839,7 @@ class FeedManager:
 
             if remaining_amount_needed > 1e-3:
                 self._om.add_error(
-                    "Feed Deduction Error",
+                    "Feed deduction error",
                     f"Not adequate feed to deduct remaining {remaining_amount_needed:.3f} kg DM of feed {feed_id}.",
                     info_map,
                 )
@@ -970,7 +970,7 @@ class FeedManager:
             if storage.crop_name == crop_name:
                 return storage.rufas_feed_id
         self._om.add_error(
-            "Feed Storage lookup error.",
+            "FeedStorage lookup error",
             f"No rufas id found for crop name '{crop_name}'.",
             info_map={"class": self.__class__.__name__, "function": self._lookup_storage_rufas_id.__name__},
         )

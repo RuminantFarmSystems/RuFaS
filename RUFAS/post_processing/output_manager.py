@@ -285,7 +285,7 @@ class OutputManager:
             return True
         filter_name = filter_content.get("name") if isinstance(filter_content, dict) else None
         self.add_error(
-            "Parsing error",
+            "Filter parsing error",
             f"Could not parse {filter_name=} in {filter_file=}, it has to have JSON blobs and have `filters` entry. "
             "The `filters` can only be skipped if `cross_references` entry is present and the purpose is to "
             "generate a derived report.",
@@ -500,7 +500,7 @@ class OutputManager:
             graph_generator = GraphGenerator(self.time, self.__metadata_prefix)
             graph_generator.generate_graph(filtered_pool, filter_content, filter_file, graphics_dir, produce_graphics)
         except Exception as e:
-            self.add_error("graph generation exception", str(e), info_map)
+            self.add_error("Graph generation exception", str(e), info_map)
 
     def _has_filter_prefix(self, filter_file: str, filter_type: str) -> bool:
         """
@@ -865,7 +865,7 @@ class OutputManager:
 
             if not isinstance(selected_variables, list):
                 self.add_error(
-                    "Unpacking Pool Error",
+                    "Unpacking pool error",
                     f"Unable to unpack {key=} in the data pool, need a valid `variables` entry for this entry."
                     f"{is_data_in_dict=}, {selected_variables=}, see Wiki for proper setup details.",
                     self._info_map(

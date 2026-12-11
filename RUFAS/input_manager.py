@@ -276,7 +276,7 @@ class InputManager:
 
         """
         self.om.add_error(
-            "Cross Validation Failure",
+            "Cross-validation failure",
             self._get_cross_validation_failure_message(cross_validation_block),
             {
                 "class": self.__class__.__name__,
@@ -820,13 +820,19 @@ class InputManager:
                     )
                     cross_validation_rules.append(json.load(cross_validation_file))
             except FileNotFoundError as fnfe:
-                self.om.add_error("load_properties_file_not_found", str(fnfe), info_map)
+                self.om.add_error(f"Load cross-validation file at {cross_validation_path} not found",
+                                  str(fnfe),
+                                  info_map
+                                  )
                 raise
             except json.JSONDecodeError as jde:
-                self.om.add_error("load_properties_json_error", str(jde), info_map)
+                self.om.add_error(f"Load cross-validation at {cross_validation_path} JSON error", str(jde), info_map)
                 raise
             except Exception as e:
-                self.om.add_error("load_properties_error", f"Unexpected error: {e}", info_map)
+                self.om.add_error(f"Load cross-validation file at {cross_validation_path} error",
+                                  f"Unexpected error: {e}",
+                                  info_map
+                                  )
                 raise
         return cross_validation_rules
 
@@ -876,13 +882,13 @@ class InputManager:
             )
 
         except FileNotFoundError as fnfe:
-            self.om.add_error("File at path not found", str(fnfe), info_map)
+            self.om.add_error("Properties file at path not found", str(fnfe), info_map)
             raise
         except json.JSONDecodeError as jde:
-            self.om.add_error("JSON decode error in file at path", str(jde), info_map)
+            self.om.add_error("JSON decode error in properties file at path", str(jde), info_map)
             raise
         except Exception as e:
-            self.om.add_error("Unexpected error when loading file at path: {e}", str(e), info_map)
+            self.om.add_error("Unexpected error when loading properties file at path: {e}", str(e), info_map)
             raise
 
     def _load_data_from_json(self, file_path: Path) -> dict[str, Any]:
@@ -1220,12 +1226,12 @@ class InputManager:
         info_map = {"class": self.__class__.__name__, "function": self._log_missing_data.__name__}
         if not called_during_initialization:
             error_msg = f"Key {var_name} not found in data. A value is required to update variable during runtime."
-            self.om.add_error("Missing required data", error_msg, info_map)
+            self.om.add_error("Missing required input data", error_msg, info_map)
             raise KeyError(error_msg)
 
         if self._is_input_required_upon_initialization(variable_name=var_name, variable_properties=variable_properties):
             self.om.add_error(
-                "Missing required data",
+                "Missing required input data",
                 f"Key {var_name} not found in input data. Input value is required for this "
                 "variable upon program initialization.",
                 info_map,
@@ -1313,7 +1319,7 @@ class InputManager:
                     info_map,
                 )
                 return None
-            self.om.add_error("Validation: data not found", str(key_error), info_map)
+            self.om.add_error("Validation: input data not found", str(key_error), info_map)
 
         return None
 
@@ -1421,7 +1427,7 @@ class InputManager:
             parent_address = ".".join(element_hierarchy[:-1])
 
             self.om.add_error(
-                "Validation: data not found:",
+                "Validation: input data not found:",
                 f'Cannot find "{metadata_address}", '
                 f'"{parent_address}" does not have attribute '
                 f'"{invalid_key}".',
@@ -1490,7 +1496,7 @@ class InputManager:
         try:
             input_data = self.get_metadata(ADDRESS_TO_INPUTS)
         except KeyError:
-            error_name = "Cannot find data"
+            error_name = "Cannot find input data"
             error_message = "Could not find input metadata."
             self.om.add_error(error_name, error_message, info_map)
             return data_keys
@@ -1534,7 +1540,7 @@ class InputManager:
                 f"InputManager.__delete_input_and_metadata() called for {keys}, data deleted from {data_address}"
             )
         except KeyError as keyerror:
-            self.om.add_error("Validation: data not found", str(keyerror), info_map)
+            self.om.add_error("Validation: input data not found", str(keyerror), info_map)
             removed_data = False
 
         try:
@@ -1549,7 +1555,7 @@ class InputManager:
                 f"Deleted metadata for {data_address} and removed it from {metadata_path}."
             )
         except KeyError as keyerror:
-            self.om.add_error("Validation: metadata not found", str(keyerror), info_map)
+            self.om.add_error("Validation: input metadata not found", str(keyerror), info_map)
             removed_metadata = False
 
         return removed_data, removed_metadata
@@ -1686,7 +1692,7 @@ class InputManager:
 
         if elements_counter.invalid_elements > 0:
             self.om.add_error(
-                "Invalid variable",
+                "Invalid input variable",
                 f"Variable {variable_name} from '{input_path}' has invalid components. "
                 "Only successfully validated components are added to InputManager pool during runtime.",
                 info_map,
@@ -1789,8 +1795,10 @@ class InputManager:
             variable_name=variable_name, variable_properties=metadata_properties
         )
         if not is_modifiable_during_runtime and eager_termination:
-            self.om.add_error("IM Runtime Modification", f"{variable_name} is not modifiable during runtime.", info_map)
-            raise PermissionError(f"IM Runtime Modification Error: {variable_name} is not modifiable during runtime.")
+            error_title = "IM runtime modification"
+            error_message = f"{variable_name} is not modifiable during runtime."
+            self.om.add_error(error_title, error_message, info_map)
+            raise PermissionError(f"{error_title}: {error_message}")
         elif not is_modifiable_during_runtime:
             self.om.add_warning(
                 "InputManager runtime modification", f"{variable_name} is not modifiable during runtime.", info_map
@@ -2022,19 +2030,19 @@ class InputManager:
             self.om.add_log("Save CSV success.", f"Successfully saved to {path_to_save}.", info_map)
         except FileNotFoundError as fnfe:
             self.om.add_error(
-                "Metadata Properties Save CSV failure.",
+                "Save metadata properties to CSV failure",
                 f"Unable to save to {path_to_save} because of {fnfe}.",
                 info_map,
             )
             raise FileNotFoundError(f"Metadata Properties Save CSV failure: {fnfe}") from fnfe
         except PermissionError as pe:
             self.om.add_error(
-                "Metadata Properties Save CSV failure.", f"Unable to save to {path_to_save} because of {pe}.", info_map
+                "Save metadata properties to CSV failure", f"Unable to save to {path_to_save} because of {pe}.", info_map
             )
             raise PermissionError(f"Metadata Properties Save CSV failure: {pe}") from pe
         except OSError as e:
             self.om.add_error(
-                "Metadata Properties Save CSV failure.", f"Unable to save to {path_to_save} because of {e}.", info_map
+                "Save metadata properties to CSV failure", f"Unable to save to {path_to_save} because of {e}.", info_map
             )
             raise OSError(f"Metadata Properties Save CSV failure: {e}") from e
 
@@ -2206,14 +2214,14 @@ class InputManager:
 
         except PermissionError:
             self.om.add_error(
-                "Permission error in saving file",
+                "Permission error in saving metadata properties file",
                 f"Permission denied when trying to write to {file_name}.txt.",
                 info_map,
             )
             raise
         except OSError as e:
             self.om.add_error(
-                "Unexpected error in saving file",
+                "Unexpected error in saving metadata properties file",
                 f"An unexpected OS error occurred: {e}",
                 info_map,
             )
@@ -2248,16 +2256,16 @@ class InputManager:
             self.om.create_directory(output_path)
             output_file = output_path / f"{output_prefix}.csv"
             result_df.to_csv(output_file, index=False)
-            self.om.add_log("Save input data CSV success.", f"Successfully saved to {output_path}.", info_map)
+            self.om.add_log("Save input data CSV success", f"Successfully saved to {output_path}.", info_map)
 
         except FileNotFoundError as fnfe:
-            self.om.add_error("Save CSV failure.", f"Unable to save to {output_path} because of {fnfe}.", info_map)
+            self.om.add_error("Save pool to CSV failure", f"Unable to save to {output_path} because of {fnfe}.", info_map)
             raise fnfe
         except PermissionError as pe:
-            self.om.add_error("Save CSV failure.", f"Unable to save to {output_path} because of {pe}.", info_map)
+            self.om.add_error("Save pool to CSV failure", f"Unable to save to {output_path} because of {pe}.", info_map)
             raise pe
         except OSError as e:
-            self.om.add_error("Save CSV failure.", f"Unable to save to {output_path} because of {e}.", info_map)
+            self.om.add_error("Save pool to CSV failure", f"Unable to save to {output_path} because of {e}.", info_map)
             raise e
 
     def _extract_target_and_save_block(

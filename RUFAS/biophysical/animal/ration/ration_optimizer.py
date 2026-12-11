@@ -1031,7 +1031,7 @@ class RationOptimizer:
         ):
             return self.heifer_constraints
         OutputManager().add_error(
-            "Ration Optimization Error",
+            "Ration-optimization error",
             f"Invalid animal combination: {animal_combination}",
             info_map={
                 "class": self.__class__.__name__,

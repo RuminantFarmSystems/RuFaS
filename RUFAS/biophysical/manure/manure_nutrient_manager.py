@@ -224,7 +224,7 @@ class ManureNutrientManager:
         """
         if request_nutrient < 0.0:
             OutputManager().add_error(
-                "Manure nutrient request error.",
+                "Manure nutrient request error",
                 f"Request for nutrient cannot be negative: {request_nutrient}",
                 info_map={
                     "class": ManureNutrientManager.__name__,
@@ -235,7 +235,7 @@ class ManureNutrientManager:
 
         if nutrient_composition < 0.0 or nutrient_composition > 1.0:
             OutputManager().add_error(
-                "Manure nutrient request composition error.",
+                "Manure nutrient request composition error",
                 f"Nutrient composition must be between 0 and 1 (inclusive): {nutrient_composition}",
                 info_map={
                     "class": ManureNutrientManager.__name__,

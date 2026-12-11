@@ -427,7 +427,7 @@ class E2ETestResultsHandler:
         """
         if not e2e_runs:
             OutputManager().add_error(
-                "E2E Results Averaging Error",
+                "E2E results averaging error",
                 "No E2E runs data sent to 'process_test_result_averaging()' function.",
                 info_map={
                     "class": E2ETestResultsHandler.__class__.__name__,
@@ -696,7 +696,7 @@ class E2ETestResultsHandler:
         for result_path, output in zip(result_paths, matching_outputs):
             if not isinstance(output, dict) or "values" not in output:
                 OutputManager().add_error(
-                    "E2E Results Averaging Error",
+                    "E2E results averaging error",
                     f"E2E output '{output_name}' in '{result_path}' does not contain a 'values' list.",
                     info_map={
                         "class": E2ETestResultsHandler.__class__.__name__,
@@ -844,7 +844,7 @@ class E2ETestResultsHandler:
 
             if len(matching_paths) != 1:
                 OutputManager().add_error(
-                    "E2E Results Averaging Error",
+                    "E2E results averaging error",
                     (
                         f"Expected exactly one E2E result file for "
                         f"'{run_output_prefix}' matching "
@@ -914,7 +914,7 @@ class E2ETestResultsHandler:
         df_conversion_lookup_table: pd.DataFrame = pd.read_csv(conversion_csv_path, index_col=None)
         if "Original" not in df_conversion_lookup_table.columns or "New" not in df_conversion_lookup_table.columns:
             om.add_error(
-                "Conversion Table Key Error",
+                "Conversion table key error",
                 "The conversion table CSV should have both 'Original' and 'New' columns.",
                 info_map,
             )
@@ -1003,14 +1003,14 @@ class E2ETestResultsHandler:
         )
         for original_name, new_names in duplicates_in_original_column.items():
             om.add_error(
-                "Duplicate Mapping Error",
+                "Duplicate mapping error",
                 f"Original variable name: '{original_name}' is mapping to multiple new variable names: {new_names}",
                 info_map,
             )
 
         for new_name, original_names in duplicates_in_new_column.items():
             om.add_error(
-                "Duplicate Mapping Error",
+                "Duplicate mapping error",
                 f"New variable name: '{new_name}' is mapped from multiple original variable names: {original_names}",
                 info_map,
             )

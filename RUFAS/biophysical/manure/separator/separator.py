@@ -112,7 +112,7 @@ class Separator(Processor):
             )
 
             self._om.add_error(
-                "Received Manure Compatibility Error",
+                "Received manure compatibility error",
                 error_message,
                 info_map={
                     "class": self.__class__.__name__,

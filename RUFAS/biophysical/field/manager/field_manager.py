@@ -444,7 +444,7 @@ class FieldManager:
                     "crop_rotation": crop_rotation,
                     "crop_configurations": available_crop_configurations,
                 }
-                err_name = "Invalid crop species."
+                err_name = "Invalid crop species"
                 err_msg = f"{crop_species=} in {crop_rotation=} not in {available_crop_configurations=}."
                 om.add_error(err_name, err_msg, info_map)
                 raise ValueError(f"{err_name} {err_msg}")

@@ -361,8 +361,8 @@ class TaskManager:
                 rufas_version = tomllib.load(pyproject_file)["project"]["version"]
         except Exception as e:
             self.output_manager.add_error(
-                "Error reading RUFAS version",
-                f"Unable to read RUFAS version from pyproject.toml file. {e}",
+                "Error reading RuFaS version",
+                f"Unable to read RuFaS version from pyproject.toml file. {e}",
                 {"class": self.__class__.__name__, "function": self.get_rufas_version.__name__},
             )
             return "Unknown"
@@ -444,7 +444,7 @@ class TaskManager:
             if user_python_version not in specifier:
                 self.output_manager.add_error(
                     "Python version mismatch",
-                    f"RUFAS requires Python {requires_python}, but you are using Python {user_python_version}. "
+                    f"RuFaS requires Python {requires_python}, but you are using Python {user_python_version}. "
                     "Please upgrade or downgrade your Python version to match the required version range.",
                     {"class": TaskManager.__name__, "function": TaskManager.check_python_version.__name__},
                 )
@@ -494,7 +494,7 @@ class TaskManager:
         tasks_from_input = task_config.get("tasks")
         if not tasks_from_input:
             self.output_manager.add_error(
-                "TaskManager Task Config Error",
+                "TaskManager task config error",
                 "No tasks found in task input config.",
                 info_map={
                     "class": TaskManager.__name__,
@@ -513,7 +513,7 @@ class TaskManager:
                     f"Conflicting task types: {', '.join(conflicting_task_types)}."
                 )
                 self.output_manager.add_error(
-                    "Task Type Conflict",
+                    "TaskType conflict",
                     error_message,
                     info_map={
                         "class": TaskManager.__name__,
@@ -554,7 +554,7 @@ class TaskManager:
             random_seeds = input_task.get("random_seeds", [0])
             if not isinstance(random_seeds, list) or not random_seeds:
                 self.output_manager.add_error(
-                    "Invalid Random Seeds",
+                    "Invalid random seeds",
                     "Random seeds must be provided as a non-empty list, or omitted to use the default seed [0].",
                     info_map={"class": TaskManager.__name__, "function": self._parse_input_tasks.__name__},
                 )
@@ -568,7 +568,7 @@ class TaskManager:
                 random_seeds = input_task.pop("random_seeds")
                 if input_task["task_type"] == TaskType.SIMULATION_SINGLE_RUN and len(random_seeds) != 1:
                     self.output_manager.add_error(
-                        "Single Run Random Seed Error",
+                        "Single run random seed error",
                         "SIMULATION_SINGLE_RUN task type requires exactly one random seed, but the specified "
                         f"random seeds list contains {len(random_seeds)} seeds. Check task input specifications "
                         "and confirm the task type and random seeds selected.",
@@ -837,7 +837,7 @@ class TaskManager:
                 "The subdirectory must be a single directory name."
             )
             self.output_manager.add_error(
-                "E2E Output Directory Error",
+                "E2E output directory error",
                 error_message,
                 info_map={
                     "class": self.__class__.__name__,
@@ -851,7 +851,7 @@ class TaskManager:
         if e2e_output_directory.is_symlink() or e2e_output_directory.resolve().parent != output_directory.resolve():
             error_message = f"Invalid end-to-end testing output directory: {e2e_output_directory}"
             self.output_manager.add_error(
-                "E2E Output Directory Error",
+                "E2E output directory error",
                 error_message,
                 info_map={
                     "class": self.__class__.__name__,
@@ -1420,7 +1420,7 @@ class TaskManager:
                 )
             else:
                 output_manager.add_error(
-                    "E2E Testing Error",
+                    "E2E testing error",
                     "At stage of processing e2e testing group and task is neither e2e task or update e2e results task.",
                     info_map={
                         "class": TaskManager.__name__,

@@ -175,7 +175,7 @@ class RationManager:
                     f"Ration percentages sum to {total_percentage_of_ration}. "
                     "Simulation will be halted."
                 )
-                cls._om.add_error("invalid_user_defined_ration_found", error_msg, info_map)
+                cls._om.add_error("Invalid user-defined-ration found", error_msg, info_map)
                 invalid_ration_found = True
             else:
                 cls._om.add_variable("user_defined_ration", ration, info_map)
@@ -244,7 +244,7 @@ class RationManager:
                     f"Intake option '{option.value}' for {combination.value} requires an intake_value greater "
                     f"than 0, but got {intake_value}. Simulation will be halted."
                 )
-                cls._om.add_error("invalid_intake_value_for_intake_option", error_msg, info_map)
+                cls._om.add_error("Invalid intake value for intake option", error_msg, info_map)
                 raise ValueError(error_msg)
             if option is IntakeOption.SET_DMI_PER_X and combination not in (
                 AnimalCombination.GROWING,
@@ -254,7 +254,7 @@ class RationManager:
                     f"Intake option '{option.value}' is only available for growing and lac_cow rations, "
                     f"but was requested for {combination.value}. Simulation will be halted."
                 )
-                cls._om.add_error("invalid_intake_option_for_animal_combination", error_msg, info_map)
+                cls._om.add_error("Invalid intake option for AnimalCombination", error_msg, info_map)
                 raise ValueError(error_msg)
 
             cls.intake_options[combination] = option

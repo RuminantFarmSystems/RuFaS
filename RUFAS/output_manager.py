@@ -577,7 +577,7 @@ class OutputManager(object):
 
         if type(units) is not MeasurementUnits:
             self.add_error(
-                "invalid_units_type",
+                "Stringify units invalid units type error",
                 f"The following unit does not have the type MeasurementUnits: {units} (type {type(units)}).",
                 info_map={
                     "class": self.__class__.__name__,
@@ -1197,7 +1197,7 @@ class OutputManager(object):
 
         if subkey is None:
             self.add_error(
-                "units_subkey_missing",
+                "Units subkey missing",
                 f"Variable {variable_name} has a dictionary for its 'units' property, "
                 f"but the 'values' associated with this variable are not dictionaries themselves.",
                 info_map={
@@ -1211,7 +1211,7 @@ class OutputManager(object):
             return f" ({units[subkey]})"
 
         self.add_error(
-            "units_key_error",
+            "Units key error",
             f"Key '{subkey}' not found in the units dictionary for variable '{variable_name}'.",
             info_map={
                 "class": self.__class__.__name__,
@@ -1266,7 +1266,7 @@ class OutputManager(object):
             df.T.to_csv(path, encoding="utf-8")
         else:
             self.add_error(
-                "Unknown Direction for CSV Output",
+                "Unknown direction for CSV output",
                 f"The provided direction '{direction}' is not recognized. "
                 f"Saving the output in portrait direction as default.",
                 info_map,
@@ -1602,7 +1602,7 @@ class OutputManager(object):
             elif is_data_in_dict:
                 if not isinstance(selected_variables, list):
                     self.add_error(
-                        "Unpacking Pool Error",
+                        "Unpacking pool error",
                         f"Unable to unpack {key=} in the data pool, need a valid `variables` entry for this entry."
                         f"{is_data_in_dict=}, {selected_variables=}, see Wiki for proper setup details.",
                         info_map,
@@ -1721,7 +1721,7 @@ class OutputManager(object):
                     "filters" not in filter_content.keys() and "cross_references" not in filter_content.keys()
                 ):
                     self.add_error(
-                        "Parsing error",
+                        "Parsing output filter error",
                         f"Could not parse {filter_content.get('name')=} in {filter_file=},\
                             it has to have JSON blobs and have `filters` entry."
                         f"The `filters` can only be skipped if `references` entry is present "
@@ -1839,7 +1839,7 @@ class OutputManager(object):
                     )
                     self.route_logs(log_pool)
                 except Exception as e:
-                    self.add_error("graph generation exception", str(e), info_map)
+                    self.add_error("Graph generation exception", str(e), info_map)
             else:
                 self.add_warning(
                     "No graphics warning",
@@ -2322,13 +2322,13 @@ class OutputManager(object):
                 return loaded_pool
         except FileNotFoundError:
             self.add_error(
-                "File not found",
+                "Variables pool file not found",
                 f"The file '{str(file_path)}' does not exist.",
                 info_map,
             )
             raise
         except json.JSONDecodeError as e:
-            self.add_error("JSON parsing error", str(e), info_map)
+            self.add_error("Variables pool JSON parsing error", str(e), info_map)
             raise
 
     def load_variables_pool_from_file(self, file_path: Path) -> None:
@@ -2463,9 +2463,9 @@ class OutputManager(object):
                 info_map,
             )
         except PermissionError as e:
-            self.add_error("Permission Error", f"{path=}; Exception: {str(e)}", info_map)
+            self.add_error("Create directory permission error", f"{path=}; Exception: {str(e)}", info_map)
         except Exception as e:
-            self.add_error("mkdir failure", f"{path=}; Exception: {str(e)}", info_map)
+            self.add_error("Create directory mkdir failure", f"{path=}; Exception: {str(e)}", info_map)
 
     def _get_errors_warnings_logs_counts(self) -> tuple[int, int, int]:
         """
@@ -2584,7 +2584,7 @@ class OutputManager(object):
                 with open(file_path, "r") as file:
                     data: dict[str, Any] = json.load(file)
             except Exception as exc:
-                self.add_error("File path invalid.", f"Failed to read {file_path}: {exc}", info_map)
+                self.add_error("E2E results file path invalid", f"Failed to read {file_path}: {exc}", info_map)
                 continue
 
             matched_prefix = next((prefix for prefix in output_prefixes if prefix.lower() in filename.lower()), None)
@@ -2714,7 +2714,7 @@ class OutputManager(object):
 
         if not isinstance(origin_label_value, str):
             self.add_error(
-                "invalid_origin_label",
+                "Invalid origin label",
                 f"Origin label must be a string. Received '{origin_label_value}' of type {type(origin_label_value)}.",
                 info_map={
                     "class": self.__class__.__name__,
@@ -2725,7 +2725,7 @@ class OutputManager(object):
 
         if origin_label_value not in supported_options:
             self.add_error(
-                "invalid_origin_label",
+                "Invalid origin label",
                 f"Origin label must be one of {supported_options}. Received '{origin_label_value}'.",
                 info_map={
                     "class": self.__class__.__name__,
@@ -2848,7 +2848,7 @@ class OutputManager(object):
         }
         if not isinstance(filter_content, dict):
             self.add_error(
-                "Parsing error",
+                "JSON filter parsing error",
                 f"Could not validate {filter_name} must be a dictionary, it needs to be dictionary",
                 info_map,
             )
@@ -2862,7 +2862,7 @@ class OutputManager(object):
 
         if not isinstance(filter_content, dict) or "filters" not in filter_content.keys():
             self.add_error(
-                "Parsing error",
+                "Filter parsing error",
                 f"Could not parse {filter_content.get('name')=} in {filter_name},\
                     it has to have JSON blobs and have `filters` entry.",
                 info_map,
@@ -2872,7 +2872,7 @@ class OutputManager(object):
         for key, value in filter_content.items():
             if key not in key_validators:
                 self.add_error(
-                    "Unknown key in json filter",
+                    "Unknown key in JSON filter",
                     f"Key: {key}, is not a supported option for json filter {filter_content.get('name')=} in"
                     f" {filter_name}.",
                     info_map,
@@ -2899,7 +2899,7 @@ class OutputManager(object):
         }
         if not isinstance(filter_content, dict) or "filters" not in filter_content.keys():
             self.add_error(
-                "Parsing error",
+                "CSV parsing error",
                 f"Could not parse {filter_name},\
                     it has to have JSON blobs and have `filters` entry.",
                 info_map,
@@ -2915,7 +2915,7 @@ class OutputManager(object):
         for key, value in filter_content.items():
             if key not in key_validators:
                 self.add_error(
-                    "Unknown key in csv filter",
+                    "Unknown key in CSV filter",
                     f"Key: {key}, is not a supported option for csv filter {filter_content.get('name')=} in"
                     f" {filter_name}.",
                     info_map,
@@ -2955,7 +2955,7 @@ class OutputManager(object):
             "filters" not in filter_content.keys() and "cross_references" not in filter_content.keys()
         ):
             self.add_error(
-                "Parsing error",
+                "Report filter parsing error",
                 f"Could not parse {filter_content.get('name')=} in {filter_name},\
                     it has to have JSON blobs and have `filters` entry."
                 f"The `filters` can only be skipped if `cross_references` entry is present "
@@ -3074,7 +3074,7 @@ class OutputManager(object):
         }
         if value not in ["portrait", "landscape"]:
             self.add_error(
-                "Invalid report direction.",
+                "Invalid report direction",
                 f"[ERROR] '{content_name}' in {filter_name} " f"must be portrait or landscape.",
                 info_map,
             )
@@ -3099,7 +3099,7 @@ class OutputManager(object):
         }
         if not isinstance(value, dict):
             self.add_error(
-                "Incorrect filter format.",
+                "Incorrect graph filter format",
                 f"'{content_name}' must be a dictionary format in {filter_name}.",
                 info_map,
             )
@@ -3142,7 +3142,7 @@ class OutputManager(object):
                 continue
             if key not in key_validators:
                 self.add_error(
-                    "Unknown key in graph details.",
+                    "Unknown key in graph details",
                     f"Key: {key}, is not a supported option in {filter_name}.",
                     info_map,
                 )

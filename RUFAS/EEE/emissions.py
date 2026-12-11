@@ -277,7 +277,7 @@ class EmissionsEstimator:
                 "function": self._get_feed_emissions_data.__name__,
             }
             self.om.add_error(
-                "Invalid country code access.",
+                "Invalid country code access",
                 f"Emission data have county codes {county_codes}," f"Tried to get data with county code: {county_code}",
                 info_map,
             )

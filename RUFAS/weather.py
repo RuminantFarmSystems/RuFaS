@@ -375,7 +375,7 @@ class Weather:
                     "function": Weather.check_adequate_weather_data.__name__,
                 }
                 om.add_error(
-                    "Inadequate weather data.",
+                    "Inadequate weather data",
                     "Not enough weather data provided to support the duration of simulation period",
                     info_map,
                 )
