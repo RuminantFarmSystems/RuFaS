@@ -1,6 +1,6 @@
 from enum import Enum
 
-from RUFAS.biophysical.feed_storage.hay import Hay, ProtectedIndoors, ProtectedWrapped, ProtectedTarped, Unprotected
+from RUFAS.biophysical.feed_storage.hay import Hay, ProtectedIndoor, ProtectedWrapped, ProtectedTarped, Unprotected
 from RUFAS.biophysical.feed_storage.silage import Bunker, Pile, Bag
 from RUFAS.biophysical.feed_storage.baleage import Baleage
 from RUFAS.biophysical.feed_storage.grain import Dry, HighMoisture
@@ -12,7 +12,7 @@ class StorageType(Enum):
     """Enumeration of feed storage types."""
 
     Hay = Hay
-    ProtectedIndoors = ProtectedIndoors
+    ProtectedIndoor = ProtectedIndoor
     ProtectedWrapped = ProtectedWrapped
     ProtectedTarped = ProtectedTarped
     Unprotected = Unprotected
