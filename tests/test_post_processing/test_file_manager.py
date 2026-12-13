@@ -440,6 +440,31 @@ def test_save_to_json(
     )
 
 
+@pytest.mark.parametrize("content", [{"units": "°C", "values": [1, 2]}, [1, "two", None]])
+def test_read_json_file(file_manager: FileManager, tmp_path: Path, content: Any) -> None:
+    """Test reading the contents of a UTF-8 encoded JSON file."""
+    path = tmp_path / "data.json"
+    path.write_text(json.dumps(content, ensure_ascii=False), encoding="utf-8")
+    assert file_manager._read_json_file(path) == content
+
+
+@pytest.mark.parametrize("content, error", [(None, FileNotFoundError), ("{", json.JSONDecodeError)])
+def test_read_json_file_errors(
+    file_manager: FileManager,
+    tmp_path: Path,
+    mock_logger: MagicMock,
+    content: str | None,
+    error: type[Exception],
+) -> None:
+    """Test that a missing or malformed JSON file raises an error without logging it."""
+    path = tmp_path / "data.json"
+    if content is not None:
+        path.write_text(content)
+    with pytest.raises(error):
+        file_manager._read_json_file(path)
+    mock_logger.error.assert_not_called()
+
+
 @pytest.mark.parametrize("disclaimer", [True, False])
 def test_read_variables_pool_file(file_manager: FileManager, tmp_path: Path, disclaimer: bool) -> None:
     """Test loading pool data with or without a disclaimer."""
