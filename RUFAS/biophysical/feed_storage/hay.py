@@ -277,7 +277,7 @@ class Hay(Storage):
 
 
 class ProtectedIndoor(Hay):
-    """Represents protected indoors hay storage, a subclass of ``Hay``."""
+    """Represents protected indoor hay storage, a subclass of ``Hay``."""
 
     def __init__(self, config: dict[str, str | float | list[str]]) -> None:
         super().__init__(config)

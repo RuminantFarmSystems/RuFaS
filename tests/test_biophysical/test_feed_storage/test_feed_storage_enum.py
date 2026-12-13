@@ -1,5 +1,4 @@
 import json
-import re
 from pathlib import Path
 from typing import Type
 import pytest
@@ -51,30 +50,13 @@ def test_get_storage_class_raises_for_unknown(bad_name: str, mocker: MockerFixtu
     assert f"Unknown storage type: {bad_name}." in str(exc.value)
 
 
-def _find_storage_type_patterns(node: object) -> list[str]:
-    """Collect the regex patterns of every `storage_type` property in a metadata properties tree."""
-    patterns: list[str] = []
-    if isinstance(node, dict):
-        storage_type = node.get("storage_type")
-        if isinstance(storage_type, dict) and "pattern" in storage_type:
-            patterns.append(storage_type["pattern"])
-        for value in node.values():
-            patterns.extend(_find_storage_type_patterns(value))
-    elif isinstance(node, list):
-        for item in node:
-            patterns.extend(_find_storage_type_patterns(item))
-    return patterns
-
-
-@pytest.mark.parametrize("storage_type", [ProtectedIndoor, ProtectedWrapped, ProtectedTarped, Unprotected])
-def test_hay_storage_type_names_match_input_metadata_pattern(storage_type: Type["Storage"]) -> None:
-    """Every hay storage type name the code accepts must also be accepted by the input metadata schema."""
+def test_hay_storage_type_names_match_input_metadata_pattern() -> None:
+    """The hay storage type names in the input metadata must be the same as the ones in StorageType."""
     metadata_path = Path(__file__).parents[3] / "RUFAS" / "input" / "metadata" / "properties" / "default.json"
-    with open(metadata_path, encoding="utf-8") as metadata_file:
-        patterns = _find_storage_type_patterns(json.load(metadata_file))
+    schema = json.loads(metadata_path.read_text(encoding="utf-8"))
+    pattern = schema["feed_storage_configurations"]["hay_storage"]["properties"]["storage_type"]["pattern"]
+    schema_names = set(pattern.strip("^()$").split("|"))
 
-    assert patterns, "expected a `storage_type` pattern in the default metadata properties"
-    hay_patterns = [pattern for pattern in patterns if "Unprotected" in pattern]
-    assert hay_patterns, "expected a hay `storage_type` pattern in the default metadata properties"
-    for pattern in hay_patterns:
-        assert re.fullmatch(pattern, next(m.name for m in StorageType if m.value is storage_type)) is not None
+    enum_names = {member.name for member in StorageType if issubclass(member.value, Hay) and member.value is not Hay}
+
+    assert schema_names == enum_names
