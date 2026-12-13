@@ -370,6 +370,20 @@ array would reflect the cow state rather than the heiferIII state.</p>
 <dd><p>Function to generate an AnimalPopulation object through simulation</p>
 </dd></dl>
 <dl class="py method">
+<dt class="sig sig-object py" id="RUFAS.biophysical.animal.herd_factory.HerdFactory._redraw_generated_animal_genetics">
+<span class="sig-name descname"><span class="pre">_redraw_generated_animal_genetics</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#RUFAS.biophysical.animal.herd_factory.HerdFactory._redraw_generated_animal_genetics" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.biophysical.animal.herd_factory.HerdFactory._redraw_generated_animal_genetics'"><span>#</span></a></dt>
+<dd><p>Redraws the genetics of the generated animals for their birth years.</p>
+<section id="id13">
+<h3>Notes<a class="headerlink" href="#id13" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id13'"><span>#</span></a></h3>
+<p>The herd is generated without advancing the simulation date, so every generated animal draws its genetics as
+if it were born in the simulation start year. Once the herd is generated, the birth year of each animal is
+backtracked from its age, the same way as for animals loaded from input data, and its genetics and genetic
+history are reset for that birth year. The estimated breeding values and ranking indexes of each group are
+then updated, also the same way as for animals loaded from input data. Replacement animals are skipped
+because their genetics are drawn again when they are bought.</p>
+</section>
+</dd></dl>
+<dl class="py method">
 <dt class="sig sig-object py" id="RUFAS.biophysical.animal.herd_factory.HerdFactory._backtrack_animal_birth_date">
 <span class="sig-name descname"><span class="pre">_backtrack_animal_birth_date</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">days_born</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="RUFAS.rufas_time.html#RUFAS.rufas_time.RufasTime" title="RUFAS.rufas_time.RufasTime"><span class="pre">RufasTime</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="headerlink" href="#RUFAS.biophysical.animal.herd_factory.HerdFactory._backtrack_animal_birth_date" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.biophysical.animal.herd_factory.HerdFactory._backtrack_animal_birth_date'"><span>#</span></a></dt>
 <dd><p>Function to backtrack the birthdate of an animal loaded from data by subtracting the age of the animal
@@ -399,8 +413,8 @@ from the simulation start date.</p>
 <dt class="sig sig-object py" id="RUFAS.biophysical.animal.herd_factory.HerdFactory._random_sample_with_replacement_by_type">
 <span class="sig-name descname"><span class="pre">_random_sample_with_replacement_by_type</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">animal_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="RUFAS.biophysical.animal.animal.html#RUFAS.biophysical.animal.animal.Animal" title="RUFAS.biophysical.animal.animal.Animal"><span class="pre">Animal</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#RUFAS.biophysical.animal.herd_factory.HerdFactory._random_sample_with_replacement_by_type" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.biophysical.animal.herd_factory.HerdFactory._random_sample_with_replacement_by_type'"><span>#</span></a></dt>
 <dd><p>Function to randomly sample a specific animal type with replacement</p>
-<section id="id13">
-<h3>Notes<a class="headerlink" href="#id13" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id13'"><span>#</span></a></h3>
+<section id="id14">
+<h3>Notes<a class="headerlink" href="#id14" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id14'"><span>#</span></a></h3>
 <p>The use of <cite>deepcopy</cite> is necessary here because the same animal may be
 randomly selected multiple times, and without it all duplicate entries
 in <cite>post_animals</cite> would share the same object, meaning mutations to
@@ -411,8 +425,8 @@ one would affect all others.</p>
 <dt class="sig sig-object py" id="RUFAS.biophysical.animal.herd_factory.HerdFactory.initialize_herd">
 <span class="sig-name descname"><span class="pre">initialize_herd</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">→</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#RUFAS.biophysical.animal.herd_factory.HerdFactory.initialize_herd" title="Link to this definition" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#RUFAS.biophysical.animal.herd_factory.HerdFactory.initialize_herd'"><span>#</span></a></dt>
 <dd><p>Initialize an AnimalPopulation object for simulation, either from input data or generate from simulation.</p>
-<section id="id14">
-<h3>Notes<a class="headerlink" href="#id14" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id14'"><span>#</span></a></h3>
+<section id="id15">
+<h3>Notes<a class="headerlink" href="#id15" title="Link to this heading" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id15'"><span>#</span></a></h3>
 <p>This function also optionally saves the generated herd data into a JSON file. The initialized herd with be
 randomly sampled with replacement, and set as the class attribute <cite>post_animal_population</cite>.</p>
 </section>
@@ -439,6 +453,7 @@ randomly sampled with replacement, and set as the class attribute <cite>post_ani
 <li><a :data-current="activeSection === '#RUFAS.biophysical.animal.herd_factory.HerdFactory._heiferIIIs_update'" class="reference internal" href="#RUFAS.biophysical.animal.herd_factory.HerdFactory._heiferIIIs_update"><code class="docutils literal notranslate"><span class="pre">HerdFactory._heiferIIIs_update()</span></code></a></li>
 <li><a :data-current="activeSection === '#RUFAS.biophysical.animal.herd_factory.HerdFactory._cows_update'" class="reference internal" href="#RUFAS.biophysical.animal.herd_factory.HerdFactory._cows_update"><code class="docutils literal notranslate"><span class="pre">HerdFactory._cows_update()</span></code></a></li>
 <li><a :data-current="activeSection === '#RUFAS.biophysical.animal.herd_factory.HerdFactory._generate_animals'" class="reference internal" href="#RUFAS.biophysical.animal.herd_factory.HerdFactory._generate_animals"><code class="docutils literal notranslate"><span class="pre">HerdFactory._generate_animals()</span></code></a></li>
+<li><a :data-current="activeSection === '#RUFAS.biophysical.animal.herd_factory.HerdFactory._redraw_generated_animal_genetics'" class="reference internal" href="#RUFAS.biophysical.animal.herd_factory.HerdFactory._redraw_generated_animal_genetics"><code class="docutils literal notranslate"><span class="pre">HerdFactory._redraw_generated_animal_genetics()</span></code></a></li>
 <li><a :data-current="activeSection === '#RUFAS.biophysical.animal.herd_factory.HerdFactory._backtrack_animal_birth_date'" class="reference internal" href="#RUFAS.biophysical.animal.herd_factory.HerdFactory._backtrack_animal_birth_date"><code class="docutils literal notranslate"><span class="pre">HerdFactory._backtrack_animal_birth_date()</span></code></a></li>
 <li><a :data-current="activeSection === '#RUFAS.biophysical.animal.herd_factory.HerdFactory._init_animal_from_data'" class="reference internal" href="#RUFAS.biophysical.animal.herd_factory.HerdFactory._init_animal_from_data"><code class="docutils literal notranslate"><span class="pre">HerdFactory._init_animal_from_data()</span></code></a></li>
 <li><a :data-current="activeSection === '#RUFAS.biophysical.animal.herd_factory.HerdFactory._initialize_herd_from_data'" class="reference internal" href="#RUFAS.biophysical.animal.herd_factory.HerdFactory._initialize_herd_from_data"><code class="docutils literal notranslate"><span class="pre">HerdFactory._initialize_herd_from_data()</span></code></a></li>
