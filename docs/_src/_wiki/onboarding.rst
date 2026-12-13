@@ -5,7 +5,7 @@
 .. container:: titlepage
 
    **Welcome to RuFaS**
-    `Scientific documentation <https://github.com/RuminantFarmSystems/RuFaS/blob/main/docs/scientific/main.pdf>`__
+    `Scientific documentation <https://ruminantfarmsystems.github.io/RuFaS/scientific/>`__
 
    Introduction to RuFaS for New Team Members
 
