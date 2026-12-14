@@ -11,6 +11,7 @@
     "denitrification_threshold_water_content": 1.0,
     "residue_fresh_organic_mineralization_rate": 0.05,
     "humus_mineralization_rate_factor": 0.003,
+    "fresh_fraction_of_organic_nitrogen": 0.9286,
     "soil_layers":
     [
         {

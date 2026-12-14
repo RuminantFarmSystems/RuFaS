@@ -3,8 +3,6 @@ from RUFAS.biophysical.field.field.fertilizer_application import FertilizerAppli
 from RUFAS.biophysical.field.soil.soil_data import SoilData
 from RUFAS.output_manager import OutputManager
 
-FRESH_FRACTION_OF_ORGANIC_NITROGEN = 0.9286
-"""This fraction was used in the evaluation of RuFaS Soil Nitrogen cycling, and was validated empirically."""
 
 SOIL_INFILTRATION = 0.6
 """Surphos assumes infiltration of 60% of nutrients from manure with less than 15% dry matter"""
@@ -370,17 +368,17 @@ class ManureApplication:
         This method allows nitrogen to be added to any soil layer in the profile by specifying the index of that layer.
         The top soil layer will always be at index 0.
 
-        Instead of partitioning organic nitrogen between the fresh and active pools, it is partitioned between the
-        stable and active pools. Refer to the pseudocode for this.
+        Instead of partitioning organic nitrogen between the fresh and stable pools, it is partitioned between the
+        stable and stable pools. Refer to the pseudocode for this.
 
         """
         nitrates_added = (dry_matter_mass * inorganic_nitrogen_fraction * (1 - ammonium_fraction)) / field_size
         ammonium_added = (dry_matter_mass * inorganic_nitrogen_fraction * ammonium_fraction) / field_size
         fresh_organic_nitrogen_added = (
-            dry_matter_mass * organic_nitrogen_fraction * FRESH_FRACTION_OF_ORGANIC_NITROGEN
+            dry_matter_mass * organic_nitrogen_fraction * self.data.fresh_fraction_of_organic_nitrogen
         ) / field_size
         stable_organic_nitrogen_added = (
-            dry_matter_mass * organic_nitrogen_fraction * (1.0 - FRESH_FRACTION_OF_ORGANIC_NITROGEN)
+            dry_matter_mass * organic_nitrogen_fraction * (1.0 - self.data.fresh_fraction_of_organic_nitrogen)
         ) / field_size
 
         self.data.soil_layers[layer_index].nitrate_content += nitrates_added
