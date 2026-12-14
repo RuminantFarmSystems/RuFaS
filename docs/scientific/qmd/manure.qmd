@@ -336,7 +336,7 @@ The concentration of NH<sub>3</sub> in the free atmosphere is assumed to be zero
 :::{#eq-mn-amm-1}
 [[**MN.AMM.1**]]{.aside .content-visible when-format="html"}
 $$
-\text{K}_\text{h} = 10^{\frac{1478}{\text{barn\_temperature} - 1.69}}
+\text{K}_\text{h} = 10^{\frac{1478}{\text{barn\_temperature}} - 1.69}
 $$
 :::
 
@@ -1149,7 +1149,7 @@ First, we need to derive the value of the equilibrium coefficient Q for the NH<s
 
 [See [MN.AMM.1](#eq-mn-amm-1)]{.aside .content-visible when-format="html"}
 $$
-\text{K}_\text{h} = 10^{\frac{1478}{\text{manure\_temperature}}} - 1.69
+\text{K}_\text{h} = 10^{\frac{1478}{\text{manure\_temperature}} - 1.69}
 $$
 
 *Where*:
