@@ -91,7 +91,7 @@ class CropDataFactory:
                         "function": cls.setup_crop_configurations.__name__,
                         "name": name,
                     }
-                    err_name = "Duplicate crop configuration name."
+                    err_name = "Duplicate crop configuration name"
                     err_msg = f"{name=} is used for more than one crop configuration."
                     cls._om.add_error(err_name, err_msg, info_map)
                     raise ValueError(f"{err_name} {err_msg}")
@@ -175,7 +175,7 @@ class CropDataFactory:
                 "function": cls.create_crop_data.__name__,
                 "crop_type": crop_type,
             }
-            err_name = "Invalid crop configuration."
+            err_name = "Invalid crop configuration"
             err_msg = f"{crop_type=} is not a valid crop configuration."
             cls._om.add_error(err_name, err_msg, info_map)
             raise ValueError(f"{err_name} {err_msg}")

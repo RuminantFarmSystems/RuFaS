@@ -57,7 +57,7 @@ class ContinuousMix(Digester):
         is_received_manure_valid = self.check_manure_stream_compatibility(manure)
         if is_received_manure_valid is False:
             self._om.add_error(
-                "Continuous Mix receive manure error",
+                "ContinuousMix receive manure error",
                 f"Continuous mix digester {self.name} received an invalid manure stream.",
                 info_map={"class": ContinuousMix.__name__, "function": ContinuousMix.receive_manure.__name__},
             )
@@ -193,7 +193,7 @@ class ContinuousMix(Digester):
                 "total_volatile_solids": self._manure_in_digester.total_volatile_solids,
                 "total_volatile_solids_destruction": total_volatile_solids_destruction,
             }
-            err_name = f"Anerobic digester '{self.name}' attempted to destroy more volatile solids than available"
+            err_name = f"AnerobicDigester '{self.name}' attempted to destroy more volatile solids than available"
             err_msg = "Setting degradable volatile solids, non-degradable volatile solids, and total volatile solids "
             "pools to be 0.0."
             self._om.add_error(err_name, err_msg, info_map)

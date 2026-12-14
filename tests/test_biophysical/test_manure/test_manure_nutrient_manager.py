@@ -208,7 +208,7 @@ def test_evaluate_nutrient_request(
     elif projected_manure_mass <= current_nutrient_values.total_manure_mass:
         patch_for_create_nutrient_request_results.assert_called_once_with(projected_manure_mass, manure_type)
         patch_for_add_log.assert_called_once_with(
-            "Request fulfilled",
+            "Manure request fulfilled",
             f"Projected manure mass: {projected_manure_mass} kg.",
             {"class": "ManureNutrientManager", "function": "_evaluate_nutrient_request"},
         )
@@ -217,7 +217,7 @@ def test_evaluate_nutrient_request(
             current_nutrient_values.total_manure_mass, manure_type
         )
         patch_for_add_warning.assert_called_once_with(
-            "Partial request fulfilled",
+            "Partial manure request fulfilled",
             f"Not adequate manure on farm to fulfill request. Projected manure mass: {projected_manure_mass} kg.",
             {"class": "ManureNutrientManager", "function": "_evaluate_nutrient_request"},
         )

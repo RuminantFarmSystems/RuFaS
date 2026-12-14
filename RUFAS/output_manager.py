@@ -214,7 +214,7 @@ class OutputManager(object):
 
             self.add_log(
                 "init_log",
-                "Output Manager instantiated.",
+                "OutputManager instantiated.",
                 info_map={
                     "class": self.__class__.__name__,
                     "function": "__init__",
@@ -289,7 +289,7 @@ class OutputManager(object):
             ) * self.available_memory
             log_message += "The maximum output variable pool size is set to " f"{self.maximum_pool_size} Bytes"
         self.add_log(
-            "Pool Overflow Control Setup",
+            "Pool overflow control setup",
             log_message,
             info_map,
         )
@@ -406,8 +406,8 @@ class OutputManager(object):
                 "function": self._add_simulation_day_to_info_map.__name__,
             }
             self.add_warning(
-                name="no simulation_day available",
-                msg=f"no simulation day was available to add to the info_map for variable {name} "
+                name="No simulation day available",
+                msg=f"No simulation_day was available to add to the info_map for variable {name} "
                 + f"(from {info_map_copy.get('class')}.{info_map_copy.get('function')})",
                 info_map=warning_info_map,
             )
@@ -543,7 +543,7 @@ class OutputManager(object):
         saved_pool_file_path = Path.joinpath(self.saved_pool_chunks_path, saved_pool_file_name)
         self.dict_to_file_json(data_dict=self.variables_pool, path=saved_pool_file_path, minify_output_file=True)
         self.add_log(
-            "save_current_variable_pool",
+            "Save current variable pool",
             f"Saved the current variable pool to {saved_pool_file_path}",
             info_map,
         )
@@ -577,7 +577,7 @@ class OutputManager(object):
 
         if type(units) is not MeasurementUnits:
             self.add_error(
-                "invalid_units_type",
+                "Stringify units invalid units type error",
                 f"The following unit does not have the type MeasurementUnits: {units} (type {type(units)}).",
                 info_map={
                     "class": self.__class__.__name__,
@@ -858,7 +858,7 @@ class OutputManager(object):
             "class": self.__class__.__name__,
             "function": self.dict_to_file_json.__name__,
         }
-        self.add_log("save_dict_file_try", f"Attempting to save to {path}.", info_map)
+        self.add_log("Save dict to file try", f"Attempting to save to {path}.", info_map)
         data_dict = {**{"DISCLAIMER": DISCLAIMER_MESSAGE}, **data_dict}
         try:
             with open(path, "w", encoding="utf-8") as json_file:
@@ -877,7 +877,7 @@ class OutputManager(object):
                         indent=2,
                         ensure_ascii=False,
                     )
-                self.add_log("save_dict_file_success", f"Successfully saved to {path}.", info_map)
+                self.add_log("Save dict to file success", f"Successfully saved to {path}.", info_map)
         except Exception as e:
             raise type(e)(f"An error occurred while saving to {path}: {str(e)}") from e
 
@@ -1197,7 +1197,7 @@ class OutputManager(object):
 
         if subkey is None:
             self.add_error(
-                "units_subkey_missing",
+                "Units subkey missing",
                 f"Variable {variable_name} has a dictionary for its 'units' property, "
                 f"but the 'values' associated with this variable are not dictionaries themselves.",
                 info_map={
@@ -1211,7 +1211,7 @@ class OutputManager(object):
             return f" ({units[subkey]})"
 
         self.add_error(
-            "units_key_error",
+            "Units key error",
             f"Key '{subkey}' not found in the units dictionary for variable '{variable_name}'.",
             info_map={
                 "class": self.__class__.__name__,
@@ -1240,11 +1240,11 @@ class OutputManager(object):
             "function": self._dict_to_file_csv.__name__,
         }
 
-        self.add_log("save_dict_file_try", f"Attempting to save to {path}.", info_map)
+        self.add_log("Save dict to file try", f"Attempting to save to {path}.", info_map)
 
         if len(data_dict) == 0:
             self.add_log(
-                "save_dict_file_try",
+                "Save empty dict to file attempt",
                 f"Nothing to save to {path}. Data dictionary is empty.",
                 info_map,
             )
@@ -1266,14 +1266,14 @@ class OutputManager(object):
             df.T.to_csv(path, encoding="utf-8")
         else:
             self.add_error(
-                "Unknown Direction for CSV Output",
+                "Unknown direction for CSV output",
                 f"The provided direction '{direction}' is not recognized. "
                 f"Saving the output in portrait direction as default.",
                 info_map,
             )
             df.to_csv(path, index=False, encoding="utf-8")
 
-        self.add_log("save_dict_file_try", f"Successfully saved to {path}.", info_map)
+        self.add_log("Save dict to file success", f"Successfully saved to {path}.", info_map)
 
     def _list_to_file_txt(self, data_list: list[str], path: Path) -> None:
         """
@@ -1295,12 +1295,12 @@ class OutputManager(object):
             "class": self.__class__.__name__,
             "function": self._list_to_file_txt.__name__,
         }
-        self.add_log("save_txt_file_try", f"Attempting to save to {path}.", info_map)
+        self.add_log("Save text file try", f"Attempting to save to {path}.", info_map)
         try:
             with open(path, "w") as var_names_file:
                 self._write_disclaimer(var_names_file)
                 var_names_file.writelines(data_list)
-                self.add_log("save_txt_file_success", f"Successfully saved to {path}.", info_map)
+                self.add_log("Save text file success", f"Successfully saved to {path}.", info_map)
         except Exception as e:
             raise type(e)(f"An error occurred while saving to {path}: {str(e)}") from e
 
@@ -1353,7 +1353,7 @@ class OutputManager(object):
             "function": self._list_filter_files_in_dir.__name__,
         }
         self.add_log(
-            "search_path_for_filenames_try",
+            "Search path for filenames try",
             f"Attempting to search in {dir_path}.",
             info_map,
         )
@@ -1369,14 +1369,14 @@ class OutputManager(object):
                             break
                     else:
                         self.add_warning(
-                            "invalid filter file prefix",
+                            "Invalid filter file prefix",
                             f"{filename} prefix is not in {list(self._filter_prefixes.values())}",
                             info_map,
                         )
                         continue
                     filter_files.append(filename)
             self.add_log(
-                "search_path_for_filenames_success",
+                "Search path for filenames success",
                 f"Successfully searched in {dir_path}" f" and found {len(filter_files)} filter files.",
                 info_map,
             )
@@ -1430,7 +1430,7 @@ class OutputManager(object):
             "class": self.__class__.__name__,
             "function": self._load_filter_file_content.__name__,
         }
-        self.add_log("open_filter_file", f"Attempting to open {path}.", info_map)
+        self.add_log("Open filter file attempt", f"Attempting to open {path}.", info_map)
         try:
             with open(path) as filter_file:
                 direction: str | None = None
@@ -1449,7 +1449,7 @@ class OutputManager(object):
                     result = [{"filters": list_of_elements, "filter_by_exclusion": filter_by_exclusion}]
                 else:
                     raise Exception(f"Unsupported file format {path.suffix}; only json and txt are supported.")
-            self.add_log("text_file_load_log", f"Successfully opened {path}.", info_map)
+            self.add_log("Text file open success", f"Successfully opened {path}.", info_map)
             return result, direction
         except FileNotFoundError:
             self.add_error("File not found", f"The file '{path}' does not exist.", info_map)
@@ -1499,7 +1499,7 @@ class OutputManager(object):
             filter_excl_msg = f"Performing filtering by exclusion per filter's contents. {filter_name=}"
         else:
             filter_excl_msg = f"Performing filtering by inclusion per filter's contents. {filter_name=}"
-        self.add_log("filtering_log", filter_excl_msg, info_map)
+        self.add_log("Filtering variables pool", filter_excl_msg, info_map)
 
         filtered_pool: dict[str, OutputManager.pool_element_type] = Utility.filter_dictionary(
             dict_to_filter=self._get_flat_variables_pool(),
@@ -1507,7 +1507,7 @@ class OutputManager(object):
             filter_by_exclusion=filter_by_exclusion,
         )
         self.add_log(
-            "num_filter_pattern_matches",
+            "Num filter pattern matches",
             f"There were {len(filtered_pool)} matches for filter pattern(s) in {filter_name=}.",
             info_map,
         )
@@ -1602,7 +1602,7 @@ class OutputManager(object):
             elif is_data_in_dict:
                 if not isinstance(selected_variables, list):
                     self.add_error(
-                        "Unpacking Pool Error",
+                        "Unpacking pool error",
                         f"Unable to unpack {key=} in the data pool, need a valid `variables` entry for this entry."
                         f"{is_data_in_dict=}, {selected_variables=}, see Wiki for proper setup details.",
                         info_map,
@@ -1692,7 +1692,7 @@ class OutputManager(object):
             "function": self.save_results.__name__,
         }
         self.add_log(
-            "exclude_info_maps",
+            "Exclude info-maps set",
             f"exclude_info_maps flag set to {exclude_info_maps}",
             info_map,
         )
@@ -1711,7 +1711,7 @@ class OutputManager(object):
             filter_contents, direction = self._load_filter_file_content(input_path)
             if filter_file.startswith(self.__supported_filter_types_prefixes["report"]):
                 self.add_log(
-                    "init_report_generation",
+                    "Init report generation",
                     f"Generating report for file: {filter_file}",
                     info_map,
                 )
@@ -1721,7 +1721,7 @@ class OutputManager(object):
                     "filters" not in filter_content.keys() and "cross_references" not in filter_content.keys()
                 ):
                     self.add_error(
-                        "Parsing error",
+                        "Parsing output filter error",
                         f"Could not parse {filter_content.get('name')=} in {filter_file=},\
                             it has to have JSON blobs and have `filters` entry."
                         f"The `filters` can only be skipped if `references` entry is present "
@@ -1769,7 +1769,7 @@ class OutputManager(object):
                     )
                     cross_referenced_reports = ", ".join(f"'{report}'" for report in cross_ref_reports)
                     self.add_warning(
-                        "Report Generation Warning",
+                        "Report generation warning",
                         "Reports generated have both cross references and data significant digits. "
                         "Significant digits were limited for the following reports: "
                         f"{significant_digits_limited_reports}. "
@@ -1810,7 +1810,7 @@ class OutputManager(object):
                 for key, value in filtered_pool.items()
             }
             self.add_log(
-                "Rounding Values",
+                "Rounding values",
                 f"Rounded values to {filter_content['data_significant_digits']} significant digits",
                 info_map,
             )
@@ -1839,10 +1839,10 @@ class OutputManager(object):
                     )
                     self.route_logs(log_pool)
                 except Exception as e:
-                    self.add_error("graph generation exception", str(e), info_map)
+                    self.add_error("Graph generation exception", str(e), info_map)
             else:
                 self.add_warning(
-                    "No Graphics",
+                    "No graphics warning",
                     f"Graphic generation is disabled, skipping {filter_file=}",
                     info_map,
                 )
@@ -1915,7 +1915,7 @@ class OutputManager(object):
                         self.add_error(log["error"], log["message"], log["info_map"])
                     else:
                         self.add_warning(
-                            "Wrong format for adding error.",
+                            "Wrong format for adding error",
                             f"Unable to add error with the format: {log}",
                             info_map,
                         )
@@ -1928,7 +1928,7 @@ class OutputManager(object):
                         self.add_log(log["log"], log["message"], log["info_map"])
                     else:
                         self.add_warning(
-                            "Wrong format for adding log.",
+                            "Wrong format for adding log",
                             f"Unable to add log with the format: {log}",
                             info_map,
                         )
@@ -1941,7 +1941,7 @@ class OutputManager(object):
                         self.add_warning(log["warning"], log["message"], log["info_map"])
                     else:
                         self.add_warning(
-                            "Wrong format for adding warning.",
+                            "Wrong format for adding warning",
                             f"Unable to add warning with the format: {log}",
                             info_map,
                         )
@@ -2309,26 +2309,26 @@ class OutputManager(object):
         info_map: dict[str, Any],
     ) -> dict[str, list[Any]]:
         """Reads a ``variables_pool`` JSON file and returns its contents."""
-        self.add_log("open_json_file", f"Attempting to open {str(file_path)}.", info_map)
+        self.add_log("Open JSON file attempt", f"Attempting to open {str(file_path)}.", info_map)
         try:
             with open(file_path) as file:
                 loaded_pool: dict[str, list[Any]] = json.load(file)
                 loaded_pool.pop("DISCLAIMER", None)
                 self.add_log(
-                    "load_data_successful",
+                    "Load data success",
                     f"Successfully loaded data from {str(file_path)}.",
                     info_map,
                 )
                 return loaded_pool
         except FileNotFoundError:
             self.add_error(
-                "File not found",
+                "Variables pool file not found",
                 f"The file '{str(file_path)}' does not exist.",
                 info_map,
             )
             raise
         except json.JSONDecodeError as e:
-            self.add_error("JSON parsing error", str(e), info_map)
+            self.add_error("Variables pool JSON parsing error", str(e), info_map)
             raise
 
     def load_variables_pool_from_file(self, file_path: Path) -> None:
@@ -2451,21 +2451,21 @@ class OutputManager(object):
             "function": self.create_directory.__name__,
         }
         self.add_log(
-            "Attempting to create a new directory.",
+            "Attempting to create a new directory",
             f"Attempting to create a new directory at {path}.",
             info_map,
         )
         try:
             path.mkdir(parents=True, exist_ok=True)
             self.add_log(
-                "Directory successfully created.",
+                "Directory successfully created",
                 f"Created a new directory at {path}.",
                 info_map,
             )
         except PermissionError as e:
-            self.add_error("Permission Error", f"{path=}; Exception: {str(e)}", info_map)
+            self.add_error("Create directory permission error", f"{path=}; Exception: {str(e)}", info_map)
         except Exception as e:
-            self.add_error("mkdir failure", f"{path=}; Exception: {str(e)}", info_map)
+            self.add_error("Create directory mkdir failure", f"{path=}; Exception: {str(e)}", info_map)
 
     def _get_errors_warnings_logs_counts(self) -> tuple[int, int, int]:
         """
@@ -2584,7 +2584,7 @@ class OutputManager(object):
                 with open(file_path, "r") as file:
                     data: dict[str, Any] = json.load(file)
             except Exception as exc:
-                self.add_error("File path invalid.", f"Failed to read {file_path}: {exc}", info_map)
+                self.add_error("E2E results file path invalid", f"Failed to read {file_path}: {exc}", info_map)
                 continue
 
             matched_prefix = next((prefix for prefix in output_prefixes if prefix.lower() in filename.lower()), None)
@@ -2714,7 +2714,7 @@ class OutputManager(object):
 
         if not isinstance(origin_label_value, str):
             self.add_error(
-                "invalid_origin_label",
+                "Invalid origin label",
                 f"Origin label must be a string. Received '{origin_label_value}' of type {type(origin_label_value)}.",
                 info_map={
                     "class": self.__class__.__name__,
@@ -2725,7 +2725,7 @@ class OutputManager(object):
 
         if origin_label_value not in supported_options:
             self.add_error(
-                "invalid_origin_label",
+                "Invalid origin label",
                 f"Origin label must be one of {supported_options}. Received '{origin_label_value}'.",
                 info_map={
                     "class": self.__class__.__name__,
@@ -2848,7 +2848,7 @@ class OutputManager(object):
         }
         if not isinstance(filter_content, dict):
             self.add_error(
-                "Parsing error",
+                "JSON filter parsing error",
                 f"Could not validate {filter_name} must be a dictionary, it needs to be dictionary",
                 info_map,
             )
@@ -2862,7 +2862,7 @@ class OutputManager(object):
 
         if not isinstance(filter_content, dict) or "filters" not in filter_content.keys():
             self.add_error(
-                "Parsing error",
+                "Filter parsing error",
                 f"Could not parse {filter_content.get('name')=} in {filter_name},\
                     it has to have JSON blobs and have `filters` entry.",
                 info_map,
@@ -2872,7 +2872,7 @@ class OutputManager(object):
         for key, value in filter_content.items():
             if key not in key_validators:
                 self.add_error(
-                    "Unknown key in json filter",
+                    "Unknown key in JSON filter",
                     f"Key: {key}, is not a supported option for json filter {filter_content.get('name')=} in"
                     f" {filter_name}.",
                     info_map,
@@ -2899,7 +2899,7 @@ class OutputManager(object):
         }
         if not isinstance(filter_content, dict) or "filters" not in filter_content.keys():
             self.add_error(
-                "Parsing error",
+                "CSV parsing error",
                 f"Could not parse {filter_name},\
                     it has to have JSON blobs and have `filters` entry.",
                 info_map,
@@ -2915,7 +2915,7 @@ class OutputManager(object):
         for key, value in filter_content.items():
             if key not in key_validators:
                 self.add_error(
-                    "Unknown key in csv filter",
+                    "Unknown key in CSV filter",
                     f"Key: {key}, is not a supported option for csv filter {filter_content.get('name')=} in"
                     f" {filter_name}.",
                     info_map,
@@ -2955,7 +2955,7 @@ class OutputManager(object):
             "filters" not in filter_content.keys() and "cross_references" not in filter_content.keys()
         ):
             self.add_error(
-                "Parsing error",
+                "Report filter parsing error",
                 f"Could not parse {filter_content.get('name')=} in {filter_name},\
                     it has to have JSON blobs and have `filters` entry."
                 f"The `filters` can only be skipped if `cross_references` entry is present "
@@ -3047,7 +3047,7 @@ class OutputManager(object):
 
                     setattr(UserConstants, name, new_value)
                     self.add_warning(
-                        "UserConstants overwritten.",
+                        "UserConstants overwritten",
                         f"{name} overwritten by report filter; now set to {new_value}",
                         info_map={
                             "class": self.__class__.__name__,
@@ -3074,7 +3074,7 @@ class OutputManager(object):
         }
         if value not in ["portrait", "landscape"]:
             self.add_error(
-                "Invalid report direction.",
+                "Invalid report direction",
                 f"[ERROR] '{content_name}' in {filter_name} " f"must be portrait or landscape.",
                 info_map,
             )
@@ -3099,7 +3099,7 @@ class OutputManager(object):
         }
         if not isinstance(value, dict):
             self.add_error(
-                "Incorrect filter format.",
+                "Incorrect graph filter format",
                 f"'{content_name}' must be a dictionary format in {filter_name}.",
                 info_map,
             )
@@ -3142,7 +3142,7 @@ class OutputManager(object):
                 continue
             if key not in key_validators:
                 self.add_error(
-                    "Unknown key in graph details.",
+                    "Unknown key in graph details",
                     f"Key: {key}, is not a supported option in {filter_name}.",
                     info_map,
                 )

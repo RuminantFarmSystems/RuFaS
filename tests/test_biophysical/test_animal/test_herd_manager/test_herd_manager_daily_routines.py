@@ -587,7 +587,7 @@ def test_warn_when_lactating_cows_have_no_milk(herd_manager: HerdManager, mocker
     herd_manager._warn_when_lactating_cows_have_no_milk(mock_time)
 
     mock_add_warning.assert_called_once_with(
-        "Warning: Lactating cows with no production.",
+        "Warning: lactating cows with no production",
         "There are 1/2 lactating cows with no milking production on simulation day 15.",
         info_map={
             "class": herd_manager.__class__.__name__,

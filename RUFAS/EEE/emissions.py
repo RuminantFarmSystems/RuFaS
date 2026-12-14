@@ -189,7 +189,7 @@ class EmissionsEstimator:
         if missing_purchased:
             info_map = {"class": self.__class__.__name__, "function": self.check_available_purchased_feed_data.__name__}
             self.om.add_warning(
-                "Missing Purchased Feed Emissions Data",
+                "Missing purchased feed emissions data",
                 "Missing emissions data for RuFaS feed IDs: "
                 + ", ".join(missing_purchased)
                 + ". These feeds will be omitted from purchased feed emissions estimations.",
@@ -198,7 +198,7 @@ class EmissionsEstimator:
         if missing_land_use:
             info_map = {"class": self.__class__.__name__, "function": self.check_available_purchased_feed_data.__name__}
             self.om.add_warning(
-                "Missing Land Use Change Purchased Feed Emissions Data",
+                "Missing land use change purchased feed emissions data",
                 "Missing land use change emissions data for RuFaS feed IDs: "
                 + ", ".join(missing_land_use)
                 + ". These feeds will be omitted from land use change purchased feed emissions estimations.",
@@ -277,7 +277,7 @@ class EmissionsEstimator:
                 "function": self._get_feed_emissions_data.__name__,
             }
             self.om.add_error(
-                "Invalid country code access.",
+                "Invalid country code access",
                 f"Emission data have county codes {county_codes}," f"Tried to get data with county code: {county_code}",
                 info_map,
             )

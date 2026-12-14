@@ -241,7 +241,7 @@ class NonWaterUptake(NutrientUptake):
         om = OutputManager()
         if len(requests) != len(sources):
             om.add_error(
-                "Invalid requests and sources length.",
+                "Invalid requests and sources length",
                 f"The length of requests({len(requests)}) and sources({len(sources)}) are unequal.",
                 info_map,
             )
@@ -331,7 +331,7 @@ class NonWaterUptake(NutrientUptake):
             }
             om = OutputManager()
             om.add_error(
-                "Invalid root depth.", f"Root depth must be >= 0, provided root depth is {root_depth}.", info_map
+                "Invalid root depth", f"Root depth must be >= 0, provided root depth is {root_depth}.", info_map
             )
             raise ValueError("root_depth cannot be less than zero")
         elif root_depth == 0.0:
@@ -413,7 +413,7 @@ class NonWaterUptake(NutrientUptake):
         sorted_boundaries.sort()
         if sorted_boundaries != layer_bounds:
             om.add_error(
-                "Invalid layer boundaries order.",
+                "Invalid layer boundaries order",
                 f"Boundaries must be in ascending order (deeper layers follow shallower ones),"
                 f" received {layer_bounds}.",
                 info_map,
@@ -422,7 +422,7 @@ class NonWaterUptake(NutrientUptake):
 
         if len(layer_bounds) != len(set(layer_bounds)):
             om.add_error(
-                "Invalid layer boundaries depth.",
+                "Invalid layer boundaries depth",
                 f"Boundaries all have different depth, received {layer_bounds}.",
                 info_map,
             )
@@ -481,7 +481,7 @@ class NonWaterUptake(NutrientUptake):
         om = OutputManager()
         if nutrient_distribution_parameter == 0:
             om.add_error(
-                "Invalid nutrient_distribution_parameter.",
+                "Invalid nutrient_distribution_parameter",
                 "Received invalid value 0 for nutrient_distribution_parameter. 0 nutrient_distribution_parameter"
                 " will lead to exp(0) calculation.",
                 info_map,
@@ -587,7 +587,7 @@ class NonWaterUptake(NutrientUptake):
             }
             om = OutputManager()
             om.add_error(
-                "A crop's half mature heat fraction and mature heat fraction are equal.",
+                "A crop's half mature heat fraction and mature heat fraction are equal",
                 f"Half mature heat fraction and mature heat fraction are both {mature_heat_fraction},"
                 f" this results in a division by zero error.",
                 info_map,
@@ -693,7 +693,7 @@ class NonWaterUptake(NutrientUptake):
             raise ValueError(frac_error_msg)
         if emergence_nutrient_fraction == mature_nutrient_fraction:
             om.add_error(
-                "A crop's emergence_nutrient_fraction and mature_nutrient_fraction are equal.",
+                "A crop's emergence_nutrient_fraction and mature_nutrient_fraction are equal",
                 f"The emergence_nutrient_fraction and mature_nutrient_fraction are both"
                 f" {emergence_nutrient_fraction}, this results in a divide by zero error.",
                 info_map,
@@ -701,7 +701,7 @@ class NonWaterUptake(NutrientUptake):
             raise ValueError("emergence_nutrient_fraction must not be equivalent to mature_nutrient_fraction")
         if nutrient_fraction == emergence_nutrient_fraction:
             om.add_error(
-                "A crop's emergence_nutrient_fraction and nutrient_fraction are equal.",
+                "A crop's emergence_nutrient_fraction and nutrient_fraction are equal",
                 f"The emergence_nutrient_fraction andnutrient_fraction are both"
                 f" {emergence_nutrient_fraction}, this results in a divide by zero error.",
                 info_map,
@@ -709,7 +709,7 @@ class NonWaterUptake(NutrientUptake):
             raise ValueError("nutrient_fraction must not be equivalent to emergence_nutrient_fraction")
         if nutrient_fraction == mature_nutrient_fraction:
             om.add_error(
-                "A crop's nutrient_fraction and mature_nutrient_fraction are equal.",
+                "A crop's nutrient_fraction and mature_nutrient_fraction are equal",
                 f"The nutrient_fraction and mature_nutrient_fraction are both"
                 f" {mature_nutrient_fraction}, this results in a divide by zero error.",
                 info_map,
@@ -717,7 +717,7 @@ class NonWaterUptake(NutrientUptake):
             raise ValueError("nutrient_fraction must not be equivalent to mature_nutrient_fraction")
         if nutrient_fraction > emergence_nutrient_fraction:
             om.add_error(
-                "A crop's nutrient_fraction is greater than emergence_nutrient_fraction.",
+                "A crop's nutrient_fraction is greater than emergence_nutrient_fraction",
                 f"The nutrient_fraction is greater than mature_nutrient_fraction,"
                 f" nutrient_fraction is {mature_nutrient_fraction} and mature_nutrient_fraction is"
                 f" {emergence_nutrient_fraction}, this results in ln(-y) calculation.",
@@ -725,10 +725,10 @@ class NonWaterUptake(NutrientUptake):
             )
             raise ValueError("nutrient_fraction must be less than emergence_nutrient_fraction")
         if nutrient_fraction == 0:
-            om.add_error("Invalid nutrient_fraction.", "nutrient_fraction can not be 0.", info_map)
+            om.add_error("Invalid nutrient_fraction", "nutrient_fraction can not be 0.", info_map)
             raise ValueError("nutrient_fraction must be greater than 0")
         if heat_fraction == 0:
-            om.add_error("Invalid heat_fraction.", "heat_fraction can not be 0.", info_map)
+            om.add_error("Invalid heat_fraction", "heat_fraction can not be 0.", info_map)
             raise ValueError("heat_fraction must be greater than 0")
 
         denominator = 1 - (
@@ -738,7 +738,7 @@ class NonWaterUptake(NutrientUptake):
         if denominator > 1:
             om.add_error(
                 "Invalid value pair for nutrient_fraction and mature_nutrient_fraction or"
-                " emergence_nutrient_fraction and mature_nutrient_fraction or both pairs.",
+                " emergence_nutrient_fraction and mature_nutrient_fraction or both pairs",
                 "the quantity (nutrient_fraction - mature_nutrient_fraction) /"
                 " (emergence_nutrient_fraction - mature_nutrient_fraction)"
                 f"is negative, which will leads to log(-y) calculation. \nIs nutrient_fraction({nutrient_fraction}) <"
@@ -881,7 +881,7 @@ class NonWaterUptake(NutrientUptake):
         om = OutputManager()
         if len(layer_uptake_potentials) != len(layer_demands) or len(layer_uptake_potentials) != len(layer_nutrient):
             om.add_error(
-                "Invalid layer_potential, layer_demand, and layer_nitrate length.",
+                "Invalid layer_potential, layer_demand, and layer_nitrate length",
                 "layer_potential, layer_demand, and layer_nitrate length do not have equal length,"
                 f"length of layer_potential, layer_demand, and layer_nitrate are"
                 f" {len(layer_uptake_potentials)}, {len(layer_demands)} and {len(layer_nutrient)}.",

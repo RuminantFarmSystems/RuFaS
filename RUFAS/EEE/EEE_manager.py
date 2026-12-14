@@ -28,7 +28,7 @@ class EEEManager:
         info_map = {"class": EEEManager.__class__.__name__, "function": EEEManager.estimate_all.__name__}
 
         if simulate_fields:
-            om.add_log("Emissions Processing", "Starting processing of emissions.", info_map)
+            om.add_log("Emissions processing", "Starting processing of emissions.", info_map)
             emissions_estimator = EmissionsEstimator(
                 simulate_animals=simulate_animals,
                 simulate_feed=simulate_feed,
@@ -36,20 +36,20 @@ class EEEManager:
                 simulate_manure=simulate_manure,
             )
             emissions_estimator.estimate_farmgrown_feed_emissions()
-            om.add_log("Emissions Processing", "Completed processing of emissions.", info_map)
+            om.add_log("Emissions orocessing", "Completed processing of emissions.", info_map)
 
-            om.add_log("Energy Processing", "Starting processing of energy.", info_map)
+            om.add_log("Energy processing", "Starting processing of energy.", info_map)
             EnergyEstimator.estimate_all(
                 simulate_animals=simulate_animals,
                 simulate_feed=simulate_feed,
                 simulate_fields=simulate_fields,
                 simulate_manure=simulate_manure,
             )
-            om.add_log("Energy Processing", "Completed processing of energy.", info_map)
+            om.add_log("Energy processing", "Completed processing of energy.", info_map)
 
         else:
             om.add_log(
-                "No Energy or Emissions processing",
+                "No energy or emissions processing",
                 "Fields not simulated, none of these calculations will be run.",
                 info_map,
             )

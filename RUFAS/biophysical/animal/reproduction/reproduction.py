@@ -273,7 +273,7 @@ class Reproduction:
             reproduction_data_stream = self.cow_reproduction_update(reproduction_data_stream, time)
         else:
             OutputManager().add_error(
-                "Reproduction Update Error",
+                "Reproduction update error",
                 f"Unknown animal type: {reproduction_data_stream.animal_type}.",
                 info_map={"class": self.__class__.__name__, "function": self.reproduction_update.__name__},
             )
@@ -383,7 +383,7 @@ class Reproduction:
             CowReproductionProtocol.ED_TAI,
         ]:
             OutputManager().add_error(
-                "Cow Reproduction Validation Error",
+                "Cow reproduction validation error",
                 f"Invalid cow repro program: {self.cow_reproduction_program}.",
                 info_map={
                     "class": self.__class__.__name__,
@@ -480,7 +480,7 @@ class Reproduction:
             return self.execute_heifer_synch_ed_protocol(reproduction_data_stream, simulation_day)
         else:
             OutputManager().add_error(
-                "Heifer Reproduction Protocol Error",
+                "Heifer reproduction protocol error",
                 f"Invalid heifer repro program: {self.heifer_reproduction_program}.",
                 info_map={
                     "class": self.__class__.__name__,
@@ -591,7 +591,7 @@ class Reproduction:
             HeiferReproductionProtocol.SynchED,
         ]:
             OutputManager().add_error(
-                "Heifer Reproduction Setter Error",
+                "Heifer reproduction setter error",
                 f"Invalid repro program: {repro_program}.",
                 info_map={"class": self.__class__.__name__, "function": self._set_heifer_reproduction_program.__name__},
             )
@@ -624,7 +624,7 @@ class Reproduction:
             CowReproductionProtocol.ED_TAI,
         ]:
             OutputManager().add_error(
-                "Cow Reproduction Setter Error",
+                "Cow reproduction setter error",
                 f"Invalid repro program: {repro_program}.",
                 info_map={"class": self.__class__.__name__, "function": self._set_cow_reproduction_program.__name__},
             )
@@ -855,7 +855,7 @@ class Reproduction:
                 event = animal_constants.INJECT_CIDR
             else:
                 OutputManager().add_error(
-                    "Hormone Delivery Error",
+                    "Hormone delivery error",
                     f"Invalid hormone: {hormone}.",
                     info_map={"class": self.__class__.__name__, "function": self._deliver_hormones.__name__},
                 )
@@ -969,7 +969,7 @@ class Reproduction:
             )
             if hormone_schedule is None:
                 OutputManager().add_error(
-                    "Hormone Schedule Error",
+                    "Hormone schedule error",
                     f"No hormone delivery schedule for {reproduction_data_stream.animal_type} - "
                     f"{self.heifer_reproduction_sub_program}",
                     info_map={"class": self.__class__.__name__, "function": self._set_up_hormone_schedule.__name__},
@@ -986,7 +986,7 @@ class Reproduction:
             )
             if hormone_schedule is None:
                 OutputManager().add_error(
-                    "Hormone Schedule Error",
+                    "Hormone schedule error",
                     f"No hormone delivery schedule for {reproduction_data_stream.animal_type} - "
                     f"{self.cow_ovsynch_program}",
                     info_map={"class": self.__class__.__name__, "function": self._set_up_hormone_schedule.__name__},
