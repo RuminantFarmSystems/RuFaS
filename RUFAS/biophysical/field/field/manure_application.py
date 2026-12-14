@@ -3,7 +3,6 @@ from RUFAS.biophysical.field.field.fertilizer_application import FertilizerAppli
 from RUFAS.biophysical.field.soil.soil_data import SoilData
 from RUFAS.output_manager import OutputManager
 
-
 SOIL_INFILTRATION = 0.6
 """Surphos assumes infiltration of 60% of nutrients from manure with less than 15% dry matter"""
 
