@@ -1040,9 +1040,7 @@ def test_harvest_crop_warnings(
 
     for crop in crops:
         crop._data.id = "test"
-        mock_manage_crops.append(
-            mocker.patch.object(crop, "manage_crop_harvest")
-        )
+        mock_manage_crops.append(mocker.patch.object(crop, "manage_crop_harvest"))
 
     field = _create_field(field_data=mock_field_data)
     field.crops = crops
@@ -1056,9 +1054,7 @@ def test_harvest_crop_warnings(
     mock_conditions = MagicMock(CurrentDayConditions)
     mock_conditions.rainfall = 11.0
 
-    field._harvest_crop(
-        "test", HarvestOperation.HARVEST_KILL, mock_time, mock_conditions
-    )
+    field._harvest_crop("test", HarvestOperation.HARVEST_KILL, mock_time, mock_conditions)
 
     for mock_manage in mock_manage_crops:
         mock_manage.assert_called_once_with(
@@ -1225,16 +1221,12 @@ def test_execute_fertilizer_application(
     record = mocker.patch.object(field, "_record_fertilizer_application")
     mock_add_log = mocker.patch.object(field.om, "add_log")
 
-    field._execute_fertilizer_application(
-        mix_name, requested_n, requested_p, requested_k, depth, remainder, year, day
-    )
+    field._execute_fertilizer_application(mix_name, requested_n, requested_p, requested_k, depth, remainder, year, day)
 
     if fertilizer_applied:
         formulate.assert_called_once_with(0.3, 0.2, 0.5, requested_n, requested_p, requested_k)
         apply.assert_called_once_with(15, 20.0, ammonium_fraction, depth, remainder, field_size)
-        record.assert_called_once_with(
-            mix_name, 100, 20, 15, 10, ammonium_fraction, depth, remainder, year, day
-        )
+        record.assert_called_once_with(mix_name, 100, 20, 15, 10, ammonium_fraction, depth, remainder, year, day)
     else:
         expected_info_map = {
             "class": Field.__name__,
@@ -1243,9 +1235,7 @@ def test_execute_fertilizer_application(
             "year": year,
             "day": day,
         }
-        expected_log_message = (
-            "Tried to apply fertilizer with no nitrogen, phosphorus, or potassium requested."
-        )
+        expected_log_message = "Tried to apply fertilizer with no nitrogen, phosphorus, or potassium requested."
 
         mock_add_log.assert_called_once_with(
             "Fertilizer application",

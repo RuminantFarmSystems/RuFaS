@@ -3582,9 +3582,7 @@ def test_check_modifiability_error(
 
         mock_add_error.assert_called_once()
         mock_modifiable.assert_called_once_with(variable_name=variable_name, variable_properties=metadata_properties)
-        assert e.args[0] == (
-            f"IM runtime modification: {variable_name} is not modifiable during runtime."
-        )
+        assert e.args[0] == (f"IM runtime modification: {variable_name} is not modifiable during runtime.")
 
 
 @pytest.mark.parametrize(
