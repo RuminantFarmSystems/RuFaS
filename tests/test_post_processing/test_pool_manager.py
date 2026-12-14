@@ -132,7 +132,7 @@ def test_setup_pool_overflow_control(
     assert pool_manager.save_chunk_threshold_call_count == expected_threshold
     assert pool_manager.maximum_pool_size == expected_maximum_pool_size
     mock_file_manager.create_directory.assert_called_once_with(expected_saved_pool_chunks_path)
-    assert_logged_once(mock_logger.info, "Pool Overflow Control Setup", expected_log_message)
+    assert_logged_once(mock_logger.info, "Pool overflow control setup", expected_log_message)
 
 
 def test_pool_element_factory(pool_manager: PoolManager) -> None:
@@ -329,7 +329,7 @@ def test_add_simulation_day_to_info_map(
         assert actual == original_info_map
         assert_logged_once(
             mock_logger.warning,
-            "no simulation_day available",
+            "No simulation_day available",
             "no simulation day was available to add to the info_map for variable test_name "
             "(from test.test_map_simulation_day)",
         )
@@ -351,7 +351,7 @@ def test_add_simulation_day_to_info_map_time_without_simulation_day(
     assert actual == info_map
     assert_logged_once(
         mock_logger.warning,
-        "no simulation_day available",
+        "No simulation_day available",
         "no simulation day was available to add to the info_map for variable None (from test.test_map_simulation_day)",
     )
 
@@ -708,7 +708,7 @@ def test_save_current_variable_pool(
     )
     mock_logger.info.assert_called_once_with(
         f"Saved the current variable pool to {dummy_file_path}",
-        extra={"rufas_log_name": "save_current_variable_pool", "rufas_metadata_prefix": "test_prefix"},
+        extra={"rufas_log_name": "Save current variable pool success", "rufas_metadata_prefix": "test_prefix"},
     )
     assert pool_manager.variables_pool == {}
     assert pool_manager.variables_pool is not dummy_variable_pool
@@ -798,7 +798,7 @@ def test_stringify_units_invalid_units(
         pool_manager._stringify_units(units)
 
     assert str(error.value) == expected_message
-    assert_logged_once(mock_logger.error, "invalid_units_type", expected_message)
+    assert_logged_once(mock_logger.error, "Invalid units type", expected_message)
 
 
 def test_generate_key(pool_manager: PoolManager) -> None:
