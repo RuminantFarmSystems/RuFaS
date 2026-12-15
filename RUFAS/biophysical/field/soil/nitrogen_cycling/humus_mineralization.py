@@ -84,7 +84,7 @@ class HumusMineralization:
         Notes
         -----
         When the amount determined to be transferred is negative, it indicates that nitrogen is being transferred from
-        the stable pool to the stable pool.
+        the stable pool to the active pool.
 
         The SWAT documentation does not correctly specify this equation, there is a missing pair of parentheses. This
         change was identified in the course of evaluating the nitrogen cycling module, and verified by checking the

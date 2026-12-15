@@ -367,8 +367,8 @@ class ManureApplication:
         This method allows nitrogen to be added to any soil layer in the profile by specifying the index of that layer.
         The top soil layer will always be at index 0.
 
-        Instead of partitioning organic nitrogen between the fresh and stable pools, it is partitioned between the
-        stable and stable pools. Refer to the pseudocode for this.
+        Instead of partitioning organic nitrogen between the active and stable pools, it is partitioned between the
+        fresh and stable pools. Refer to the pseudocode for this.
 
         """
         nitrates_added = (dry_matter_mass * inorganic_nitrogen_fraction * (1 - ammonium_fraction)) / field_size
