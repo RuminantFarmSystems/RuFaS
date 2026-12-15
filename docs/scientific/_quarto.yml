@@ -5,7 +5,7 @@ project:
 book:
   title: "Ruminant Farm Systems (RuFaS)"
   subtitle: "Scientific Documentation"
-  date: "4/1/2026"
+  date: "12/15/2026"
   output-file: "rufas-scientific-documentation" # name of output file (non-html)
   search: true
   page-navigation: true
