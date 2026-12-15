@@ -524,6 +524,7 @@ class FieldManager:
             "denitrification_rate_coefficient",
             "denitrification_threshold_water_content",
             "residue_fresh_organic_mineralization_rate",
+            "fresh_fraction_of_organic_nitrogen",
         ]
 
         for value in expected_values:
