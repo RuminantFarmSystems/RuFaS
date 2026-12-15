@@ -1902,9 +1902,7 @@ class TaskManager:
                 )
             )
 
-        setup_failed = any(
-            result.status == SetupCheckStatus.FAILED for result in results
-        )
+        setup_failed = any(result.status == SetupCheckStatus.FAILED for result in results)
 
         if setup_failed:
             self.output_manager.add_error(

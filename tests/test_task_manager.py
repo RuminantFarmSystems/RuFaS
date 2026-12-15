@@ -15,7 +15,13 @@ from RUFAS.data_structures.setup_status_tracker import (
 )
 from RUFAS.input_manager import InputManager
 from RUFAS.output_manager import LogVerbosity, OutputManager
-from RUFAS.task_manager import EXCLUSIVE_TASK_TYPES, MINIMUM_PYTHON_VERSION, EnvironmentValidationError, TaskManager, TaskType
+from RUFAS.task_manager import (
+    EXCLUSIVE_TASK_TYPES,
+    MINIMUM_PYTHON_VERSION,
+    EnvironmentValidationError,
+    TaskManager,
+    TaskType,
+)
 from RUFAS.units import MeasurementUnits
 from RUFAS.util import Utility
 from RUFAS.e2e_test_results_handler import E2ETestResultsHandler
@@ -916,14 +922,10 @@ def test_task_manager_start_environment_validation_failure(
     assert len(results) == 2
 
     assert results[0].name == "Python version compatibility"
-    assert results[0].status == (
-        SetupCheckStatus.FAILED if python_check_fails else SetupCheckStatus.PASSED
-    )
+    assert results[0].status == (SetupCheckStatus.FAILED if python_check_fails else SetupCheckStatus.PASSED)
 
     assert results[1].name == "Required dependency versions"
-    assert results[1].status == (
-        SetupCheckStatus.FAILED if dependency_check_fails else SetupCheckStatus.PASSED
-    )
+    assert results[1].status == (SetupCheckStatus.FAILED if dependency_check_fails else SetupCheckStatus.PASSED)
 
     if suppress_log_files:
         mock_save_setup_logs.assert_not_called()

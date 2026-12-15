@@ -91,15 +91,11 @@ def test_main_exception_path(monkeypatch: pytest.MonkeyPatch, mocker: MockerFixt
     assert "check error logs" in str(excinfo.value)
 
 
-def test_main_environment_validation_error(
-    monkeypatch: pytest.MonkeyPatch, mocker: MockerFixture
-) -> None:
+def test_main_environment_validation_error(monkeypatch: pytest.MonkeyPatch, mocker: MockerFixture) -> None:
     """Verify that environment validation failures exit without unexpected error handling."""
     mock_tm_cls = mocker.patch("RUFAS.main.TaskManager")
     mock_tm = mock_tm_cls.return_value
-    mock_tm.start.side_effect = EnvironmentValidationError(
-        "RuFaS setup verification failed."
-    )
+    mock_tm.start.side_effect = EnvironmentValidationError("RuFaS setup verification failed.")
 
     mock_om_cls = mocker.patch("RUFAS.main.OutputManager")
     mock_format_exc = mocker.patch("RUFAS.main.traceback.format_exc")
