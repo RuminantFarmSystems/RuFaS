@@ -2,6 +2,7 @@ import json
 import re
 from collections import namedtuple
 import math
+from enum import Enum
 from numbers import Number
 from collections.abc import Iterable
 from pathlib import Path
@@ -18,10 +19,26 @@ from RUFAS.output_manager import OutputManager
 from RUFAS.units import MeasurementUnits
 from RUFAS.util import Utility
 
-TOLERANCE_TYPE_PERCENT = "percent"
-TOLERANCE_TYPE_ABSOLUTE = "absolute"
-TOLERANCE_TYPE_SIGNIFICANT_DIGITS = "significant_digits"
-TOLERANCE_TYPES = (TOLERANCE_TYPE_PERCENT, TOLERANCE_TYPE_ABSOLUTE, TOLERANCE_TYPE_SIGNIFICANT_DIGITS)
+
+class ToleranceType(Enum):
+    """
+    The ways a tolerance between an expected and an actual value can be interpreted.
+
+    Attributes
+    ----------
+    PERCENT : str
+        The values may differ by up to the tolerance percent of the expected value.
+    ABSOLUTE : str
+        The values may differ by up to the tolerance.
+    SIGNIFICANT_DIGITS : str
+        The values have to agree once both are rounded to the tolerance number of significant digits.
+    """
+
+    PERCENT = "percent"
+    ABSOLUTE = "absolute"
+    SIGNIFICANT_DIGITS = "significant_digits"
+
+
 ResultPathType = namedtuple(
     "ResultPathType",
     [
@@ -34,7 +51,7 @@ ResultPathType = namedtuple(
         "tolerance_type",
         "variable_tolerances_path",
     ],
-    defaults=["", "", TOLERANCE_TYPE_PERCENT, ""],
+    defaults=["", "", ToleranceType.PERCENT, ""],
 )
 ORDERED_EXPECTED_RESULTS_FILE_KEYS = [
     "name",
@@ -51,9 +68,9 @@ VARIABLE_TOLERANCES_KEY = "variable_tolerances"
 TOLERANCE_KEY = "tolerance"
 TOLERANCE_TYPE_KEY = "tolerance_type"
 TOLERANCE_REQUIREMENTS = (
-    f"'{TOLERANCE_TYPE_KEY}' must be one of {list(TOLERANCE_TYPES)}, a '{TOLERANCE_TYPE_PERCENT}' or "
-    f"'{TOLERANCE_TYPE_ABSOLUTE}' '{TOLERANCE_KEY}' must be a number of at least 0, and a "
-    f"'{TOLERANCE_TYPE_SIGNIFICANT_DIGITS}' '{TOLERANCE_KEY}' must be a whole number of at least 1"
+    f"'{TOLERANCE_TYPE_KEY}' must be one of {[tolerance_type.value for tolerance_type in ToleranceType]}, a "
+    f"'{ToleranceType.PERCENT.value}' or '{ToleranceType.ABSOLUTE.value}' '{TOLERANCE_KEY}' must be a number of at "
+    f"least 0, and a '{ToleranceType.SIGNIFICANT_DIGITS.value}' '{TOLERANCE_KEY}' must be a whole number of at least 1"
 )
 TOP_LEVEL_DIFF_PATH_PATTERN = re.compile(r"""^root\[(?:'([^']+)'|"([^"]+)")\]""")
 
@@ -94,7 +111,7 @@ class E2ETestResultsHandler:
         Notes
         -----
         Each domain's values are compared with the domain's ``tolerance``, interpreted according to its
-        ``tolerance_type`` (see ``_exceeds_tolerance``). A variable listed in the input set's variable tolerances
+        ``tolerance_type`` (see ``_exceeds_tolerance`` method). A variable listed in the input set's variable tolerances
         file is compared with its own tolerance and tolerance type instead, for the regular comparison and for the
         must-change check alike.
 
@@ -224,9 +241,9 @@ class E2ETestResultsHandler:
             If the configuration is not valid. The message lists every problem found: must-change variables files,
             accepted ranges files, variable tolerances files, expected results files, or a conversion table that
             cannot be loaded, result path sets that cannot be resolved once the simulation has run or whose domain
-            tolerance is not valid (see ``_validate_result_path_set``), and must-change variables, variables with an
-            accepted range, or variables with a tolerance override that are not found in the expected results of
-            any domain.
+            tolerance is not valid (see ``_validate_result_path_set``), variables with different tolerance overrides
+            in different files, and must-change variables, variables with an accepted range, or variables with a
+            tolerance override that are not found in the expected results of any domain.
 
         Notes
         -----
@@ -241,7 +258,8 @@ class E2ETestResultsHandler:
 
         Every check runs before the error is raised, so one run reports all the problems of the input set. The
         must-change, ranged, and overridden variable names are only checked when every expected results file could
-        be loaded, because a name may belong to a file that could not be read.
+        be loaded, because a name may belong to a file that could not be read. A warning is logged when this check
+        is skipped.
         """
         info_map: dict[str, Any] = {
             "class": E2ETestResultsHandler.__name__,
@@ -304,6 +322,13 @@ class E2ETestResultsHandler:
                 "End-to-end testing tolerance configuration error",
                 "Variables with a tolerance override",
                 set(variable_tolerances) - matched_overridden_variables,
+                info_map,
+            )
+        else:
+            OutputManager().add_warning(
+                "End-to-end testing variable-name validation skipped",
+                "The must-change, accepted-range, and tolerance-override variable names were not checked because not "
+                "all expected results files could be loaded.",
                 info_map,
             )
         if errors:
@@ -1074,8 +1099,8 @@ class E2ETestResultsHandler:
         -------
         list[ResultPathType]
             List of result path sets, each containing the domain, expected results path,
-            actual results path, tolerance, and the optional must-change variables, accepted ranges, and variable
-            tolerances file paths and tolerance type for one test domain.
+            actual results path, tolerance, tolerance type, and the optional must-change variables, accepted ranges,
+            and variable tolerances file paths for one test domain.
         """
         im = InputManager()
         result_paths: list[dict[str, str]] = im.get_data(
@@ -1091,7 +1116,7 @@ class E2ETestResultsHandler:
                     path_set["tolerance"],
                     path_set.get("must_change_variables_path", ""),
                     path_set.get("accepted_ranges_path", ""),
-                    path_set.get("tolerance_type", TOLERANCE_TYPE_PERCENT),
+                    ToleranceType(path_set["tolerance_type"]),
                     path_set.get("variable_tolerances_path", ""),
                 )
             )
@@ -1349,7 +1374,7 @@ class E2ETestResultsHandler:
             E2ETestResultsHandler._record_configuration_error(errors, message)
         if not E2ETestResultsHandler._is_valid_tolerance(path_set.tolerance, path_set.tolerance_type):
             message = (
-                f"tolerance '{path_set.tolerance}' with tolerance_type '{path_set.tolerance_type}' for "
+                f"tolerance '{path_set.tolerance}' with tolerance_type '{path_set.tolerance_type.value}' for "
                 f"{path_set.domain} is not valid: {TOLERANCE_REQUIREMENTS}."
             )
             om.add_error(error_title, message, info_map)
@@ -1362,7 +1387,7 @@ class E2ETestResultsHandler:
         actual_results: dict[str, Any],
         must_change_variable_names: list[str],
         tolerance: float,
-        tolerance_type: str = TOLERANCE_TYPE_PERCENT,
+        tolerance_type: ToleranceType = ToleranceType.PERCENT,
         variable_tolerances: dict[str, dict[str, Any]] | None = None,
     ) -> tuple[list[str], dict[str, str]]:
         """
@@ -1379,9 +1404,8 @@ class E2ETestResultsHandler:
         tolerance : float
             The domain threshold below which a difference is considered no change, interpreted according to
             ``tolerance_type``.
-        tolerance_type : str, optional
-            How ``tolerance`` is interpreted, one of ``TOLERANCE_TYPES`` (see ``_exceeds_tolerance``). Defaults to
-            ``percent``.
+        tolerance_type : ToleranceType, optional
+            How ``tolerance`` is interpreted (see ``_exceeds_tolerance``). Defaults to ``ToleranceType.PERCENT``.
         variable_tolerances : dict[str, dict[str, Any]] | None, optional
             Tolerance overrides keyed by variable name, applied to the flagged variables they list instead of the
             domain tolerance (see ``filter_nested``). ``None`` (the default) applies the domain tolerance to all.
@@ -1554,32 +1578,28 @@ class E2ETestResultsHandler:
         return False
 
     @staticmethod
-    def _load_variable_tolerances(test_result_path_sets: list[ResultPathType]) -> dict[str, dict[str, Any]]:
+    def _load_variable_tolerances(path: Path) -> dict[str, dict[str, Any]]:
         """
-        Loads the tolerance overrides of the variables of an end-to-end testing input set.
+        Loads the tolerance overrides recorded in a variable tolerances file.
 
         Parameters
         ----------
-        test_result_path_sets : list[ResultPathType]
-            List of result path sets for the input set, each optionally referencing a variable tolerances file
-            through its ``variable_tolerances_path`` field.
+        path : Path
+            The path to the variable tolerances file.
 
         Returns
         -------
         dict[str, dict[str, Any]]
-            The tolerance overrides read from the referenced files, keyed by variable name. Each override is the
-            entry recorded in the file, holding its ``tolerance`` and its ``tolerance_type``, which is filled in with
-            ``percent`` when the file leaves it out. Path sets with an empty ``variable_tolerances_path`` are
-            skipped.
+            The tolerance overrides, keyed by variable name. Each override is the entry recorded in the file, holding
+            its ``tolerance`` and its ``tolerance_type`` as a ``ToleranceType``.
 
         Raises
         ------
         FileNotFoundError
-            If a referenced variable tolerances file does not exist.
+            If the file does not exist.
         ValueError
-            If a referenced file is not valid JSON, does not contain a dictionary of overrides under the
-            ``variable_tolerances`` key, or contains an override without a valid ``tolerance`` for its
-            ``tolerance_type`` (see ``_is_valid_tolerance``).
+            If the file is not valid JSON, does not contain a dictionary of overrides under the
+            ``variable_tolerances`` key, or contains an invalid override (see ``_is_valid_variable_tolerance``).
         """
         om = OutputManager()
         info_map: dict[str, Any] = {
@@ -1587,51 +1607,46 @@ class E2ETestResultsHandler:
             "function": E2ETestResultsHandler._load_variable_tolerances.__name__,
         }
         error_title = "End-to-end testing tolerance configuration error"
-        variable_tolerances: dict[str, dict[str, Any]] = {}
-        variable_tolerances_paths = {
-            path_set.variable_tolerances_path for path_set in test_result_path_sets if path_set.variable_tolerances_path
-        }
-        for path_str in sorted(variable_tolerances_paths):
-            path = Path(path_str)
-            if not path.exists():
-                om.add_error(error_title, f"Variable tolerances file not found: {path}", info_map)
-                raise FileNotFoundError(f"E2E testing error: Variable tolerances file not found: {path}")
-            try:
-                with open(path, "r", encoding="utf-8") as variable_tolerances_file:
-                    file_contents = json.load(variable_tolerances_file)
-            except json.JSONDecodeError as e:
-                om.add_error(error_title, f"Variable tolerances file {path} is not valid JSON: {e}", info_map)
-                raise ValueError(f"E2E testing error: Variable tolerances file {path} is not valid JSON.") from e
-            file_tolerances = file_contents.get(VARIABLE_TOLERANCES_KEY) if isinstance(file_contents, dict) else None
-            if not isinstance(file_tolerances, dict):
-                message = (
-                    f"Variable tolerances file {path} must contain a dictionary of tolerance overrides under the "
-                    f"'{VARIABLE_TOLERANCES_KEY}' key."
-                )
-                om.add_error(error_title, message, info_map)
-                raise ValueError(f"E2E testing error: {message}")
-            invalid_overrides = sorted(
-                name
-                for name, variable_tolerance in file_tolerances.items()
-                if not E2ETestResultsHandler._is_valid_variable_tolerance(variable_tolerance)
+        if not path.exists():
+            om.add_error(error_title, f"Variable tolerances file not found: {path}", info_map)
+            raise FileNotFoundError(f"E2E testing error: Variable tolerances file not found: {path}")
+        try:
+            with open(path, "r", encoding="utf-8") as variable_tolerances_file:
+                file_contents = json.load(variable_tolerances_file)
+        except json.JSONDecodeError as e:
+            om.add_error(error_title, f"Variable tolerances file {path} is not valid JSON: {e}", info_map)
+            raise ValueError(f"E2E testing error: Variable tolerances file {path} is not valid JSON.") from e
+        file_tolerances = file_contents.get(VARIABLE_TOLERANCES_KEY) if isinstance(file_contents, dict) else None
+        if not isinstance(file_tolerances, dict):
+            message = (
+                f"Variable tolerances file {path} must contain a dictionary of tolerance overrides under the "
+                f"'{VARIABLE_TOLERANCES_KEY}' key."
             )
-            if invalid_overrides:
-                message = (
-                    f"Variable tolerances file {path} has invalid tolerance overrides for {invalid_overrides}: each "
-                    f"override must have a '{TOLERANCE_KEY}' and {TOLERANCE_REQUIREMENTS}."
-                )
-                om.add_error(error_title, message, info_map)
-                raise ValueError(f"E2E testing error: {message}")
-            for name, variable_tolerance in file_tolerances.items():
-                variable_tolerances[name] = {TOLERANCE_TYPE_KEY: TOLERANCE_TYPE_PERCENT, **variable_tolerance}
-        return variable_tolerances
+            om.add_error(error_title, message, info_map)
+            raise ValueError(f"E2E testing error: {message}")
+        invalid_overrides = sorted(
+            name
+            for name, variable_tolerance in file_tolerances.items()
+            if not E2ETestResultsHandler._is_valid_variable_tolerance(variable_tolerance)
+        )
+        if invalid_overrides:
+            message = (
+                f"Variable tolerances file {path} has invalid tolerance overrides for {invalid_overrides}: each "
+                f"override must have a '{TOLERANCE_KEY}' and a '{TOLERANCE_TYPE_KEY}', {TOLERANCE_REQUIREMENTS}."
+            )
+            om.add_error(error_title, message, info_map)
+            raise ValueError(f"E2E testing error: {message}")
+        return {
+            name: {**variable_tolerance, TOLERANCE_TYPE_KEY: ToleranceType(variable_tolerance[TOLERANCE_TYPE_KEY])}
+            for name, variable_tolerance in file_tolerances.items()
+        }
 
     @staticmethod
     def _collect_variable_tolerances(
         test_result_path_sets: list[ResultPathType], errors: list[str]
     ) -> dict[str, dict[str, Any]]:
         """
-        Loads every variable tolerances file of an input set, recording the files that cannot be loaded.
+        Loads every variable tolerances file of an input set, recording the problems found.
 
         Parameters
         ----------
@@ -1639,8 +1654,7 @@ class E2ETestResultsHandler:
             List of result path sets for the input set, each optionally referencing a variable tolerances file
             through its ``variable_tolerances_path`` field.
         errors : list[str]
-            The list that the problem of every file that cannot be loaded is appended to, so that the caller can
-            report them all together.
+            The list that every problem found is appended to, so that the caller can report them all together.
 
         Returns
         -------
@@ -1649,19 +1663,46 @@ class E2ETestResultsHandler:
 
         Notes
         -----
-        Each distinct file is loaded on its own with ``_load_variable_tolerances``, so that one unreadable file does
-        not hide the problems of another.
+        Each distinct file is loaded on its own, so that one unreadable file does not hide the problems of another. A
+        variable may be listed in more than one file only if every file gives it the same tolerance and tolerance
+        type; anything else is recorded as a problem instead of letting one file silently override another.
         """
+        info_map: dict[str, Any] = {
+            "class": E2ETestResultsHandler.__name__,
+            "function": E2ETestResultsHandler._collect_variable_tolerances.__name__,
+        }
         variable_tolerances: dict[str, dict[str, Any]] = {}
-        checked_variable_tolerances_paths: set[str] = set()
-        for path_set in test_result_path_sets:
-            if path_set.variable_tolerances_path in checked_variable_tolerances_paths:
-                continue
-            checked_variable_tolerances_paths.add(path_set.variable_tolerances_path)
+        conflicting_variables: set[str] = set()
+        variable_tolerances_paths = sorted(
+            {
+                path_set.variable_tolerances_path
+                for path_set in test_result_path_sets
+                if path_set.variable_tolerances_path
+            }
+        )
+        for path in variable_tolerances_paths:
             try:
-                variable_tolerances.update(E2ETestResultsHandler._load_variable_tolerances([path_set]))
+                file_tolerances = E2ETestResultsHandler._load_variable_tolerances(Path(path))
             except (FileNotFoundError, ValueError) as e:
                 E2ETestResultsHandler._record_configuration_error(errors, str(e))
+                continue
+            for name, new_entry in file_tolerances.items():
+                if name not in variable_tolerances:
+                    variable_tolerances[name] = new_entry
+                    continue
+                saved_entry = variable_tolerances[name]
+                if (
+                    saved_entry[TOLERANCE_KEY] != new_entry[TOLERANCE_KEY]
+                    or saved_entry[TOLERANCE_TYPE_KEY] != new_entry[TOLERANCE_TYPE_KEY]
+                ):
+                    conflicting_variables.add(name)
+        if conflicting_variables:
+            message = (
+                "Variables with different tolerance overrides in the variable tolerances files "
+                f"{variable_tolerances_paths}: {sorted(conflicting_variables)}"
+            )
+            OutputManager().add_error("End-to-end testing tolerance configuration error", message, info_map)
+            E2ETestResultsHandler._record_configuration_error(errors, message)
         return variable_tolerances
 
     @staticmethod
@@ -1677,18 +1718,21 @@ class E2ETestResultsHandler:
         Returns
         -------
         bool
-            ``True`` if the entry is a dictionary whose ``tolerance`` is valid for its ``tolerance_type``, taken as
-            ``percent`` when absent (see ``_is_valid_tolerance``), ``False`` otherwise. Any other keys of the entry
-            are ignored.
+            ``True`` if the entry is a dictionary with a ``tolerance_type`` that names a ``ToleranceType`` and a
+            ``tolerance`` that is valid for it (see ``_is_valid_tolerance``), ``False`` otherwise. Any other keys of
+            the entry are ignored.
         """
         if not isinstance(variable_tolerance, dict):
             return False
+        tolerance_type = variable_tolerance.get(TOLERANCE_TYPE_KEY)
+        if tolerance_type not in [supported_type.value for supported_type in ToleranceType]:
+            return False
         return E2ETestResultsHandler._is_valid_tolerance(
-            variable_tolerance.get(TOLERANCE_KEY), variable_tolerance.get(TOLERANCE_TYPE_KEY, TOLERANCE_TYPE_PERCENT)
+            variable_tolerance.get(TOLERANCE_KEY), ToleranceType(tolerance_type)
         )
 
     @staticmethod
-    def _is_valid_tolerance(tolerance: Any, tolerance_type: Any) -> bool:
+    def _is_valid_tolerance(tolerance: Any, tolerance_type: ToleranceType) -> bool:
         """
         Checks that a tolerance is valid for its tolerance type.
 
@@ -1696,19 +1740,18 @@ class E2ETestResultsHandler:
         ----------
         tolerance : Any
             The tolerance to check.
-        tolerance_type : Any
-            The tolerance type, expected to be one of ``TOLERANCE_TYPES``.
+        tolerance_type : ToleranceType
+            The tolerance type.
 
         Returns
         -------
         bool
-            ``True`` if ``tolerance_type`` is one of ``TOLERANCE_TYPES`` and ``tolerance`` is a number of at least 0
-            for ``percent`` and ``absolute``, or a whole number of at least 1 for ``significant_digits``; ``False``
-            otherwise.
+            ``True`` if ``tolerance`` is a number of at least 0 for ``PERCENT`` and ``ABSOLUTE``, or a whole number of
+            at least 1 for ``SIGNIFICANT_DIGITS``; ``False`` otherwise.
         """
-        if tolerance_type not in TOLERANCE_TYPES or not DataValidator.is_number(tolerance):
+        if not DataValidator.is_number(tolerance):
             return False
-        if tolerance_type == TOLERANCE_TYPE_SIGNIFICANT_DIGITS:
+        if tolerance_type == ToleranceType.SIGNIFICANT_DIGITS:
             return float(tolerance).is_integer() and tolerance >= 1
         return tolerance >= 0
 
@@ -1863,9 +1906,9 @@ class E2ETestResultsHandler:
     def _resolve_tolerance(
         changed_path: str,
         tolerance: float,
-        tolerance_type: str,
+        tolerance_type: ToleranceType,
         variable_tolerances: dict[str, dict[str, Any]] | None,
-    ) -> tuple[float, str]:
+    ) -> tuple[float, ToleranceType]:
         """
         Picks the tolerance that applies to a changed ``DeepDiff`` path.
 
@@ -1875,25 +1918,25 @@ class E2ETestResultsHandler:
             The changed path reported by ``DeepDiff``.
         tolerance : float
             The domain tolerance.
-        tolerance_type : str
-            The domain tolerance type, one of ``TOLERANCE_TYPES``.
+        tolerance_type : ToleranceType
+            The domain tolerance type.
         variable_tolerances : dict[str, dict[str, Any]] | None
             Tolerance overrides keyed by variable name, or ``None`` when there are none.
 
         Returns
         -------
-        tuple[float, str]
+        tuple[float, ToleranceType]
             The ``tolerance`` and ``tolerance_type`` of the override of the path's top-level variable when there is
             one, the domain tolerance and tolerance type otherwise.
         """
         variable_name = E2ETestResultsHandler._get_top_level_variable_name(changed_path)
         if variable_tolerances and variable_name in variable_tolerances:
             variable_tolerance = variable_tolerances[variable_name]
-            return variable_tolerance[TOLERANCE_KEY], variable_tolerance.get(TOLERANCE_TYPE_KEY, TOLERANCE_TYPE_PERCENT)
+            return variable_tolerance[TOLERANCE_KEY], variable_tolerance[TOLERANCE_TYPE_KEY]
         return tolerance, tolerance_type
 
     @staticmethod
-    def _exceeds_tolerance(old_value: float, new_value: float, tolerance: float, tolerance_type: str) -> bool:
+    def _exceeds_tolerance(old_value: float, new_value: float, tolerance: float, tolerance_type: ToleranceType) -> bool:
         """
         Checks whether two numbers differ beyond a tolerance.
 
@@ -1905,36 +1948,26 @@ class E2ETestResultsHandler:
             The actual value.
         tolerance : float
             The tolerance, interpreted according to ``tolerance_type``.
-        tolerance_type : str
-            One of ``TOLERANCE_TYPES``: ``percent`` allows a difference of up to ``tolerance`` percent of the
-            expected value (of 1 when the expected value is 0), ``absolute`` allows a difference of up to
-            ``tolerance``, and ``significant_digits`` requires the two values to agree once rounded to ``tolerance``
-            significant digits.
+        tolerance_type : ToleranceType
+            ``PERCENT`` allows a difference of up to ``tolerance`` percent of the expected value (of 1 when the
+            expected value is 0), ``ABSOLUTE`` allows a difference of up to ``tolerance``, and
+            ``SIGNIFICANT_DIGITS`` requires the two values to agree once rounded to ``tolerance`` significant digits.
 
         Returns
         -------
         bool
             ``True`` if the values differ beyond the tolerance, ``False`` otherwise.
-
-        Raises
-        ------
-        ValueError
-            If ``tolerance_type`` is not one of ``TOLERANCE_TYPES``.
         """
-        if tolerance_type == TOLERANCE_TYPE_SIGNIFICANT_DIGITS:
+        if tolerance_type == ToleranceType.SIGNIFICANT_DIGITS:
             significant_digits = int(tolerance)
             rounded_old_value = E2ETestResultsHandler._round_to_significant_digits(old_value, significant_digits)
             rounded_new_value = E2ETestResultsHandler._round_to_significant_digits(new_value, significant_digits)
             return rounded_old_value != rounded_new_value
         difference = abs(new_value - old_value)
-        if tolerance_type == TOLERANCE_TYPE_ABSOLUTE:
+        if tolerance_type == ToleranceType.ABSOLUTE:
             return difference > tolerance
-        if tolerance_type == TOLERANCE_TYPE_PERCENT:
-            reference = abs(old_value) if abs(old_value) > 0 else 1
-            return difference > tolerance * GeneralConstants.PERCENTAGE_TO_FRACTION * reference
-        raise ValueError(
-            f"E2E testing error: unknown tolerance type '{tolerance_type}', expected one of {list(TOLERANCE_TYPES)}."
-        )
+        reference = abs(old_value) if abs(old_value) > 0 else 1
+        return difference > tolerance * GeneralConstants.PERCENTAGE_TO_FRACTION * reference
 
     @staticmethod
     def _round_to_significant_digits(value: float, significant_digits: int) -> float:
@@ -1958,7 +1991,9 @@ class E2ETestResultsHandler:
         return round(value, significant_digits - int(math.floor(math.log10(abs(value)))) - 1)
 
     @staticmethod
-    def is_significant(changes: dict[str, Any], tolerance: float, tolerance_type: str = TOLERANCE_TYPE_PERCENT) -> bool:
+    def is_significant(
+        changes: dict[str, Any], tolerance: float, tolerance_type: ToleranceType = ToleranceType.PERCENT
+    ) -> bool:
         """
         Determines if a numerical change is significant based on if the change between the
         "old_value" and "new_value" exceeds the specified tolerance.
@@ -1969,9 +2004,8 @@ class E2ETestResultsHandler:
             A dictionary representing changes with "old_value" and "new_value".
         tolerance : float
             The threshold for considering a difference as significant, interpreted according to ``tolerance_type``.
-        tolerance_type : str, optional
-            How ``tolerance`` is interpreted, one of ``TOLERANCE_TYPES`` (see ``_exceeds_tolerance``). Defaults to
-            ``percent``.
+        tolerance_type : ToleranceType, optional
+            How ``tolerance`` is interpreted (see ``_exceeds_tolerance``). Defaults to ``ToleranceType.PERCENT``.
 
         Returns
         -------
@@ -2018,7 +2052,7 @@ class E2ETestResultsHandler:
     def filter_nested(
         values_changed: dict[str, Any],
         tolerance: float,
-        tolerance_type: str = TOLERANCE_TYPE_PERCENT,
+        tolerance_type: ToleranceType = ToleranceType.PERCENT,
         variable_tolerances: dict[str, dict[str, Any]] | None = None,
     ) -> None:
         """
@@ -2030,9 +2064,8 @@ class E2ETestResultsHandler:
             The ``values_changed`` section of a ``DeepDiff`` result.
         tolerance : float
             The threshold for considering a difference as significant, interpreted according to ``tolerance_type``.
-        tolerance_type : str, optional
-            How ``tolerance`` is interpreted, one of ``TOLERANCE_TYPES`` (see ``_exceeds_tolerance``). Defaults to
-            ``percent``.
+        tolerance_type : ToleranceType, optional
+            How ``tolerance`` is interpreted (see ``_exceeds_tolerance``). Defaults to ``ToleranceType.PERCENT``.
         variable_tolerances : dict[str, dict[str, Any]] | None, optional
             Tolerance overrides keyed by variable name. A change whose ``DeepDiff`` path starts with an overridden
             variable is graded with the override's ``tolerance`` and ``tolerance_type`` instead (see
@@ -2061,7 +2094,7 @@ class E2ETestResultsHandler:
     def filter_insignificant_changes(
         diff_result: dict[str, dict[str, dict[str, float | str]]],
         tolerance: float,
-        tolerance_type: str = TOLERANCE_TYPE_PERCENT,
+        tolerance_type: ToleranceType = ToleranceType.PERCENT,
         variable_tolerances: dict[str, dict[str, Any]] | None = None,
     ) -> dict[str, dict[str, dict[str, float | str]]]:
         """
@@ -2073,9 +2106,8 @@ class E2ETestResultsHandler:
             The ``DeepDiff`` result to filter.
         tolerance : float
             The threshold for considering a difference as significant, interpreted according to ``tolerance_type``.
-        tolerance_type : str, optional
-            How ``tolerance`` is interpreted, one of ``TOLERANCE_TYPES`` (see ``_exceeds_tolerance``). Defaults to
-            ``percent``.
+        tolerance_type : ToleranceType, optional
+            How ``tolerance`` is interpreted (see ``_exceeds_tolerance``). Defaults to ``ToleranceType.PERCENT``.
         variable_tolerances : dict[str, dict[str, Any]] | None, optional
             Tolerance overrides keyed by variable name, applied to the changes of the variables they list instead of
             ``tolerance`` (see ``filter_nested``). ``None`` (the default) grades every change with ``tolerance``.

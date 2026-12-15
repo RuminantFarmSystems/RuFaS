@@ -6403,15 +6403,14 @@
           },
           "tolerance": {
             "type": "number",
-            "description": "The tolerance used to compare expected and actual results for changed values found in the e2e results comparison, interpreted according to 'tolerance_type' (a percent of the expected value by default).",
+            "description": "The tolerance used to compare expected and actual results for changed values found in the e2e results comparison, interpreted according to 'tolerance_type'. For 'significant_digits' it must be a whole number of at least 1.",
             "default": 0.0,
             "minimum": 0.0
           },
           "tolerance_type": {
             "type": "string",
             "pattern": "^(percent|absolute|significant_digits)$",
-            "description": "How the domain tolerance is interpreted: 'percent' allows a difference of up to the tolerance percent of the expected value, 'absolute' allows a difference of up to the tolerance, and 'significant_digits' requires the expected and actual values to agree once rounded to the tolerance significant digits.",
-            "default": "percent"
+            "description": "How the domain tolerance is interpreted: 'percent' allows a difference of up to the tolerance percent of the expected value, 'absolute' allows a difference of up to the tolerance, and 'significant_digits' requires the expected and actual values to agree once rounded to the tolerance significant digits."
           },
           "must_change_variables_path": {
             "type": "string",
@@ -6448,15 +6447,14 @@
           },
           "tolerance": {
             "type": "number",
-            "description": "The tolerance used to compare expected and actual results for changed values found in the e2e results comparison, interpreted according to 'tolerance_type' (a percent of the expected value by default).",
+            "description": "The tolerance used to compare expected and actual results for changed values found in the e2e results comparison, interpreted according to 'tolerance_type'. For 'significant_digits' it must be a whole number of at least 1.",
             "default": 0.0,
             "minimum": 0.0
           },
           "tolerance_type": {
             "type": "string",
             "pattern": "^(percent|absolute|significant_digits)$",
-            "description": "How the domain tolerance is interpreted: 'percent' allows a difference of up to the tolerance percent of the expected value, 'absolute' allows a difference of up to the tolerance, and 'significant_digits' requires the expected and actual values to agree once rounded to the tolerance significant digits.",
-            "default": "percent"
+            "description": "How the domain tolerance is interpreted: 'percent' allows a difference of up to the tolerance percent of the expected value, 'absolute' allows a difference of up to the tolerance, and 'significant_digits' requires the expected and actual values to agree once rounded to the tolerance significant digits."
           },
           "must_change_variables_path": {
             "type": "string",
@@ -6493,15 +6491,14 @@
           },
           "tolerance": {
             "type": "number",
-            "description": "The tolerance used to compare expected and actual results for changed values found in the e2e results comparison, interpreted according to 'tolerance_type' (a percent of the expected value by default).",
+            "description": "The tolerance used to compare expected and actual results for changed values found in the e2e results comparison, interpreted according to 'tolerance_type'. For 'significant_digits' it must be a whole number of at least 1.",
             "default": 0.0,
             "minimum": 0.0
           },
           "tolerance_type": {
             "type": "string",
             "pattern": "^(percent|absolute|significant_digits)$",
-            "description": "How the domain tolerance is interpreted: 'percent' allows a difference of up to the tolerance percent of the expected value, 'absolute' allows a difference of up to the tolerance, and 'significant_digits' requires the expected and actual values to agree once rounded to the tolerance significant digits.",
-            "default": "percent"
+            "description": "How the domain tolerance is interpreted: 'percent' allows a difference of up to the tolerance percent of the expected value, 'absolute' allows a difference of up to the tolerance, and 'significant_digits' requires the expected and actual values to agree once rounded to the tolerance significant digits."
           },
           "must_change_variables_path": {
             "type": "string",
@@ -6538,15 +6535,14 @@
           },
           "tolerance": {
             "type": "number",
-            "description": "The tolerance used to compare expected and actual results for changed values found in the e2e results comparison, interpreted according to 'tolerance_type' (a percent of the expected value by default).",
+            "description": "The tolerance used to compare expected and actual results for changed values found in the e2e results comparison, interpreted according to 'tolerance_type'. For 'significant_digits' it must be a whole number of at least 1.",
             "default": 0.0,
             "minimum": 0.0
           },
           "tolerance_type": {
             "type": "string",
             "pattern": "^(percent|absolute|significant_digits)$",
-            "description": "How the domain tolerance is interpreted: 'percent' allows a difference of up to the tolerance percent of the expected value, 'absolute' allows a difference of up to the tolerance, and 'significant_digits' requires the expected and actual values to agree once rounded to the tolerance significant digits.",
-            "default": "percent"
+            "description": "How the domain tolerance is interpreted: 'percent' allows a difference of up to the tolerance percent of the expected value, 'absolute' allows a difference of up to the tolerance, and 'significant_digits' requires the expected and actual values to agree once rounded to the tolerance significant digits."
           },
           "must_change_variables_path": {
             "type": "string",
