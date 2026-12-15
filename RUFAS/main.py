@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from RUFAS.output_manager import LogVerbosity, OutputManager
-from RUFAS.task_manager import TaskManager
+from RUFAS.task_manager import EnvironmentValidationError, TaskManager
 
 
 def main() -> None:
@@ -32,6 +32,8 @@ def main() -> None:
             suppress_log_files=cmd_arguments.suppress_log_files,
             metadata_depth_limit=cmd_arguments.metadata_depth_limit,
         )
+    except EnvironmentValidationError:
+        sys.exit(1)
     except Exception as e:
         info_map = {"class": "No caller class", "function": main.__name__}
         output_manager = OutputManager()

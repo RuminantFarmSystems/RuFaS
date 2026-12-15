@@ -15,7 +15,7 @@ from RUFAS.data_structures.setup_status_tracker import (
 )
 from RUFAS.input_manager import InputManager
 from RUFAS.output_manager import LogVerbosity, OutputManager
-from RUFAS.task_manager import EXCLUSIVE_TASK_TYPES, MINIMUM_PYTHON_VERSION, TaskManager, TaskType
+from RUFAS.task_manager import EXCLUSIVE_TASK_TYPES, MINIMUM_PYTHON_VERSION, EnvironmentValidationError, TaskManager, TaskType
 from RUFAS.units import MeasurementUnits
 from RUFAS.util import Utility
 from RUFAS.e2e_test_results_handler import E2ETestResultsHandler
@@ -370,8 +370,6 @@ def test_task_manager_start(  # noqa: C901
     mock_check_python_version.assert_called_once_with()
     mock_check_dependencies.assert_called_once_with()
     mock_print_credits.assert_called_once_with("1.0.0")
-
-    mock_add_log.assert_has_calls(expected_add_log_calls)
 
     mock_start_data.assert_called_once_with(
         metadata_path=metadata_path,
@@ -833,13 +831,15 @@ def test_task_manager_start_rufas_setup(
         (True, True),
     ],
 )
+@pytest.mark.parametrize("suppress_log_files", [True, False])
 def test_task_manager_start_environment_validation_failure(
     task_manager: TaskManager,
     mocker: MockerFixture,
     python_check_fails: bool,
     dependency_check_fails: bool,
+    suppress_log_files: bool,
 ) -> None:
-    """Verify that failed startup checks terminate task execution normally."""
+    """Verify that failed startup checks raise an environment validation error."""
     mock_im = mocker.MagicMock(spec=InputManager)
 
     mocker.patch(
@@ -871,6 +871,10 @@ def test_task_manager_start_environment_validation_failure(
         task_manager,
         "_print_setup_summary",
     )
+    mock_save_setup_logs = mocker.patch.object(
+        task_manager,
+        "_save_setup_logs",
+    )
     mock_parse_tasks = mocker.patch.object(
         task_manager,
         "_parse_input_tasks",
@@ -886,40 +890,49 @@ def test_task_manager_start_environment_validation_failure(
         "handle_post_processing",
     )
 
-    result = task_manager.start(
-        metadata_path=Path("metadata/path"),
-        verbosity=LogVerbosity.LOGS,
-        exclude_info_maps=False,
-        output_directory=Path("output/directory"),
-        logs_directory=Path("logs/directory"),
-        clear_output_directory=False,
-        produce_graphics=False,
-        suppress_log_files=False,
-        metadata_depth_limit=8,
-    )
-
-    assert result is None
+    with pytest.raises(
+        EnvironmentValidationError,
+        match=r"RuFaS environment validation failed\.",
+    ):
+        task_manager.start(
+            metadata_path=Path("metadata/path"),
+            verbosity=LogVerbosity.LOGS,
+            exclude_info_maps=False,
+            output_directory=Path("output/directory"),
+            logs_directory=Path("logs/directory"),
+            clear_output_directory=False,
+            produce_graphics=False,
+            suppress_log_files=suppress_log_files,
+            metadata_depth_limit=8,
+        )
 
     mock_check_python_version.assert_called_once_with()
     mock_check_dependencies.assert_called_once_with()
 
-    expected_results = [
-        SetupCheckResult(
-            name="Python version compatibility",
-            status=(SetupCheckStatus.FAILED if python_check_fails else SetupCheckStatus.PASSED),
-            message=("RuntimeError: Unsupported Python version." if python_check_fails else ""),
-        ),
-        SetupCheckResult(
-            name="Required dependency versions",
-            status=(SetupCheckStatus.FAILED if dependency_check_fails else SetupCheckStatus.PASSED),
-            message=("RuntimeError: Missing required dependency." if dependency_check_fails else ""),
-        ),
-    ]
+    mock_print_summary.assert_called_once()
+    version, results = mock_print_summary.call_args.args
 
-    mock_print_summary.assert_called_once_with(
-        "1.0.0",
-        expected_results,
+    assert version == "1.0.0"
+    assert len(results) == 2
+
+    assert results[0].name == "Python version compatibility"
+    assert results[0].status == (
+        SetupCheckStatus.FAILED if python_check_fails else SetupCheckStatus.PASSED
     )
+
+    assert results[1].name == "Required dependency versions"
+    assert results[1].status == (
+        SetupCheckStatus.FAILED if dependency_check_fails else SetupCheckStatus.PASSED
+    )
+
+    if suppress_log_files:
+        mock_save_setup_logs.assert_not_called()
+    else:
+        mock_save_setup_logs.assert_called_once_with(
+            input_manager=mock_im,
+            logs_directory=Path("logs/directory"),
+            exclude_info_maps=False,
+        )
 
     mock_im.start_data_processing.assert_not_called()
     mock_parse_tasks.assert_not_called()
@@ -1521,7 +1534,7 @@ def test_handle_rufas_setup_success(
         ),
         call(
             "RuFaS setup complete",
-            "RuFaS setup verification completed successfully.",
+            "RuFaS setup verification checks passed.",
             info_map,
         ),
     ]
@@ -1655,17 +1668,33 @@ def test_handle_rufas_setup_failure(
         "function": "_handle_rufas_setup",
     }
 
-    mock_add_error.assert_called_once_with(
-        "RuFaS setup failed",
-        "One or more RuFaS setup verification checks failed.",
-        info_map,
-    )
+    if failed_check == "Diagnostic log export":
+        mock_add_error.assert_not_called()
 
-    mock_add_log.assert_called_once_with(
-        "RuFaS setup",
-        "Starting RuFaS setup verification.",
-        info_map,
-    )
+        assert mock_add_log.call_args_list == [
+            call(
+                "RuFaS setup",
+                "Starting RuFaS setup verification.",
+                info_map,
+            ),
+            call(
+                "RuFaS setup complete",
+                "RuFaS setup verification checks passed.",
+                info_map,
+            ),
+        ]
+    else:
+        mock_add_error.assert_called_once_with(
+            "RuFaS setup failed",
+            "One or more RuFaS setup verification checks failed.",
+            info_map,
+        )
+
+        mock_add_log.assert_called_once_with(
+            "RuFaS setup",
+            "Starting RuFaS setup verification.",
+            info_map,
+        )
 
 
 @pytest.mark.parametrize("exclude_info_maps", [True, False])

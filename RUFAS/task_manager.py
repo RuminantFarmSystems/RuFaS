@@ -1,7 +1,6 @@
 from collections import defaultdict
-from importlib.metadata import PackageNotFoundError, version as get_installed_version
+from importlib.metadata import PackageNotFoundError, version as get_installed_version, packages_distributions
 from importlib import import_module
-from importlib.metadata import packages_distributions
 import os
 import platform
 
@@ -37,6 +36,10 @@ MINIMUM_PYTHON_VERSION = Version("3.12")
 """These constants define the minimum and maximum integers that can be passed to Numpy's random.seed method."""
 NUMPY_RANDOM_SEED_LOWER_BOUND = 0
 NUMPY_RANDOM_SEED_UPPER_BOUND = 2**32 - 1
+
+
+class EnvironmentValidationError(RuntimeError):
+    """Raised when the RuFaS execution environment fails verification."""
 
 
 class TaskType(Enum):
@@ -206,7 +209,13 @@ class TaskManager:
 
         if any(result.status == SetupCheckStatus.FAILED for result in startup_results):
             self._print_setup_summary(rufas_version, startup_results)
-            return
+            if not suppress_log_files:
+                self._save_setup_logs(
+                    input_manager=self.input_manager,
+                    logs_directory=logs_directory,
+                    exclude_info_maps=exclude_info_maps,
+                )
+            raise EnvironmentValidationError("RuFaS environment validation failed.")
 
         self.output_manager.print_credits(rufas_version)
         info_map = {
@@ -218,6 +227,7 @@ class TaskManager:
         is_data_valid = self.input_manager.start_data_processing(
             metadata_path=metadata_path, input_root=Path(""), task_id="TASK MANAGER", cross_validation_file_paths=None
         )
+
         task_config: dict[str, Any] = self.input_manager.get_data("tasks")
         for task in task_config.get("tasks", []):
             filters_path = Path(task["filters_directory"])
@@ -571,6 +581,7 @@ class TaskManager:
             - If ``SIMULATION_SINGLE_RUN`` task type and multiple random seeds specified in task inputs.
             - If an exclusive task type is mixed with another task type in the same task configuration.
             - If the task configuration has no tasks.
+            - If multiple ``RUFAS_SETUP`` tasks are specified in the same task configuration.
 
         Returns
         -------
@@ -612,6 +623,19 @@ class TaskManager:
                     },
                 )
                 raise ValueError(error_message)
+        if TaskType.RUFAS_SETUP in task_types and len(tasks_from_input) > 1:
+            error_message = "RUFAS_SETUP must be the only task in the task configuration."
+
+            self.output_manager.add_error(
+                "Duplicate RuFaS setup tasks",
+                error_message,
+                info_map={
+                    "class": TaskManager.__name__,
+                    "function": self._parse_input_tasks.__name__,
+                },
+            )
+
+            raise ValueError(error_message)
         task_manager_metadata_properties = self.input_manager.get_metadata("properties")
         export_input_data_to_csv = task_config.get("export_input_data_to_csv")
         input_data_csv_export_path = Path(task_config.get("input_data_csv_export_path"))
@@ -1099,6 +1123,11 @@ class TaskManager:
             Directory where task outputs will be written.
         verbosity : LogVerbosity or None
             Log verbosity override. If ``None``, the value from ``args`` is used.
+
+        Raises
+        ------
+        ValueError
+            If no handler is registered for the specified task type.
 
         Returns
         -------
@@ -1858,19 +1887,12 @@ class TaskManager:
         )
 
         if suppress_log_files:
-            results.extend(
-                [
-                    SetupCheckResult(
-                        name="Log directory permissions",
-                        status=SetupCheckStatus.SKIPPED,
-                        message="Log files disabled by configuration.",
-                    ),
-                    SetupCheckResult(
-                        name="Diagnostic log export",
-                        status=SetupCheckStatus.SKIPPED,
-                        message="Log files disabled by configuration.",
-                    ),
-                ]
+            results.append(
+                SetupCheckResult(
+                    name="Log directory permissions",
+                    status=SetupCheckStatus.SKIPPED,
+                    message="Log files disabled by configuration.",
+                )
             )
         else:
             results.append(
@@ -1880,6 +1902,32 @@ class TaskManager:
                 )
             )
 
+        setup_failed = any(
+            result.status == SetupCheckStatus.FAILED for result in results
+        )
+
+        if setup_failed:
+            self.output_manager.add_error(
+                "RuFaS setup failed",
+                "One or more RuFaS setup verification checks failed.",
+                info_map,
+            )
+        else:
+            self.output_manager.add_log(
+                "RuFaS setup complete",
+                "RuFaS setup verification checks passed.",
+                info_map,
+            )
+
+        if suppress_log_files:
+            results.append(
+                SetupCheckResult(
+                    name="Diagnostic log export",
+                    status=SetupCheckStatus.SKIPPED,
+                    message="Log files disabled by configuration.",
+                )
+            )
+        else:
             results.append(
                 self._run_setup_check(
                     "Diagnostic log export",
@@ -1895,18 +1943,7 @@ class TaskManager:
         self._print_setup_summary(rufas_version, results)
 
         if any(result.status == SetupCheckStatus.FAILED for result in results):
-            self.output_manager.add_error(
-                "RuFaS setup failed",
-                "One or more RuFaS setup verification checks failed.",
-                info_map,
-            )
-            raise RuntimeError("RuFaS setup verification failed.")
-
-        self.output_manager.add_log(
-            "RuFaS setup complete",
-            "RuFaS setup verification completed successfully.",
-            info_map,
-        )
+            raise EnvironmentValidationError("RuFaS setup verification failed.")
 
     def _save_setup_logs(
         self,

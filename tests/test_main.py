@@ -8,6 +8,7 @@ from pytest_mock import MockerFixture
 
 from RUFAS.main import CaseInsensitiveArgumentAction, main, parse_gnu_args
 from RUFAS.output_manager import LogVerbosity
+from RUFAS.task_manager import EnvironmentValidationError
 
 
 @pytest.fixture
@@ -88,6 +89,31 @@ def test_main_exception_path(monkeypatch: pytest.MonkeyPatch, mocker: MockerFixt
 
     assert "main error" in str(excinfo.value)
     assert "check error logs" in str(excinfo.value)
+
+
+def test_main_environment_validation_error(
+    monkeypatch: pytest.MonkeyPatch, mocker: MockerFixture
+) -> None:
+    """Verify that environment validation failures exit without unexpected error handling."""
+    mock_tm_cls = mocker.patch("RUFAS.main.TaskManager")
+    mock_tm = mock_tm_cls.return_value
+    mock_tm.start.side_effect = EnvironmentValidationError(
+        "RuFaS setup verification failed."
+    )
+
+    mock_om_cls = mocker.patch("RUFAS.main.OutputManager")
+    mock_format_exc = mocker.patch("RUFAS.main.traceback.format_exc")
+
+    monkeypatch.setattr(sys, "argv", ["prog"])
+
+    with pytest.raises(SystemExit) as excinfo:
+        main()
+
+    assert excinfo.value.code == 1
+
+    mock_tm.start.assert_called_once()
+    mock_om_cls.assert_not_called()
+    mock_format_exc.assert_not_called()
 
 
 def test_parse_gnu_args(mocker: MockerFixture) -> None:
