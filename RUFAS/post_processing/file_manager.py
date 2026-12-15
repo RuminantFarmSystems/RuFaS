@@ -621,24 +621,24 @@ class FileManager:
             f"Attempting to open {path}.",
             extra={"rufas_log_name": "Opening Filter File Attempt"},
         )
+        json_content: Any = self._read_json_file(path) if path.suffix == ".json" else None
         try:
-            with open(path) as filter_file:
-                direction: str | None = None
-                if path.suffix == ".json":
-                    json_content = json.load(filter_file)
-                    direction = json_content.get("direction", None)
-                    if "multiple" in json_content.keys():
-                        result = json_content["multiple"]
-                    else:
-                        result = [json_content]
-                elif path.suffix == ".txt":
-                    list_of_elements = [element for element in filter_file.read().splitlines() if element]
-                    filter_by_exclusion = list_of_elements[0] == "exclude"
-                    if filter_by_exclusion:
-                        list_of_elements.pop(0)
-                    result = [{"filters": list_of_elements, "filter_by_exclusion": filter_by_exclusion}]
+            direction: str | None = None
+            if path.suffix == ".json":
+                direction = json_content.get("direction", None)
+                if "multiple" in json_content.keys():
+                    result = json_content["multiple"]
                 else:
-                    raise Exception(f"Unsupported file format {path.suffix}; only json and txt are supported.")
+                    result = [json_content]
+            elif path.suffix == ".txt":
+                with open(path) as filter_file:
+                    list_of_elements = [element for element in filter_file.read().splitlines() if element]
+                filter_by_exclusion = list_of_elements[0] == "exclude"
+                if filter_by_exclusion:
+                    list_of_elements.pop(0)
+                result = [{"filters": list_of_elements, "filter_by_exclusion": filter_by_exclusion}]
+            else:
+                raise Exception(f"Unsupported file format {path.suffix}; only json and txt are supported.")
             logger.info(
                 f"Successfully opened {path}.",
                 extra={"rufas_log_name": "Filter File Opening Successful"},
@@ -648,12 +648,6 @@ class FileManager:
             logger.error(
                 f"The file '{path}' does not exist.",
                 extra={"rufas_log_name": "Filter File Not Found Error"},
-            )
-            raise
-        except json.JSONDecodeError as e:
-            logger.error(
-                str(e),
-                extra={"rufas_log_name": "Filter File JSON Parsing Error"},
             )
             raise
         except UnicodeDecodeError as e:
@@ -702,7 +696,8 @@ class FileManager:
         file_path = save_path / file_name
         self.dict_to_file_json(filtered_pool, file_path, origin_label=origin_label)
 
-    def _read_json_file(self, file_path: Path) -> Any:
+    @staticmethod
+    def _read_json_file(file_path: Path) -> Any:
         """
         Reads a JSON file and returns its contents.
 
@@ -721,15 +716,27 @@ class FileManager:
         FileNotFoundError
             If the specified file does not exist.
 
+        PermissionError
+            If the file cannot be opened because of missing permissions.
+
+        IsADirectoryError
+            If the specified path is a directory.
+
         json.JSONDecodeError
             If there is an issue with parsing the JSON file.
 
-        Notes
-        -----
-        Errors are not caught or logged here, so that each caller handles them in its own way.
+        UnicodeDecodeError
+            If the file is not UTF-8 encoded.
         """
-        with open(file_path, "r", encoding="utf-8") as file:
-            return json.load(file)
+        try:
+            with file_path.open("r", encoding="utf-8") as file:
+                return json.load(file)
+        except (OSError, ValueError) as exc:
+            logger.error(
+                f"Failed to read JSON file '{file_path}': {exc}",
+                extra={"rufas_log_name": "JSON File Read Error"},
+            )
+            raise
 
     def read_variables_pool_file(
         self,
@@ -740,22 +747,13 @@ class FileManager:
             f"Attempting to open {str(file_path)}.",
             extra={"rufas_log_name": "Reading JSON File Attempt"},
         )
-        try:
-            loaded_pool: dict[str, list[POOL_ELEMENT_TYPE]] = self._read_json_file(file_path)
-            loaded_pool.pop("DISCLAIMER", None)
-            logger.info(
-                f"Successfully loaded pool data from {str(file_path)}.",
-                extra={"rufas_log_name": "Pool Load Successful"},
-            )
-            return loaded_pool
-        except FileNotFoundError:
-            logger.error(
-                f"The file '{str(file_path)}' does not exist.", extra={"rufas_log_name": "Pool File Not Found Error"}
-            )
-            raise
-        except json.JSONDecodeError as e:
-            logger.error(str(e), extra={"rufas_log_name": "JSON Pool File Parsing Error"})
-            raise
+        loaded_pool: dict[str, list[POOL_ELEMENT_TYPE]] = self._read_json_file(file_path)
+        loaded_pool.pop("DISCLAIMER", None)
+        logger.info(
+            f"Successfully loaded pool data from {str(file_path)}.",
+            extra={"rufas_log_name": "Pool Load Successful"},
+        )
+        return loaded_pool
 
     def clear_output_dir(self, vars_file_path: Path, output_dir: Path) -> None:
         """
@@ -946,11 +944,7 @@ class FileManager:
 
             try:
                 data: dict[str, Any] = self._read_json_file(file_path)
-            except (OSError, ValueError) as exc:
-                logger.error(
-                    f"Failed to read {file_path}: {exc}",
-                    extra={"rufas_log_name": "E2E Comparison File Reading Error"},
-                )
+            except (OSError, ValueError):
                 continue
 
             comparison_results.setdefault(matched_prefix, []).append(data)
