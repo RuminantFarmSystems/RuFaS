@@ -1,5 +1,4 @@
 from abc import abstractmethod, ABC
-from typing import Optional
 from RUFAS.biophysical.field.crop.crop_data import CropData
 from RUFAS.biophysical.field.soil.soil_data import SoilData
 
@@ -10,14 +9,13 @@ class NutrientUptake(ABC):
 
     Parameters
     ----------
-    crop_data : Optional[CropData], optional
-        An instance of `CropData` containing crop specifications and attributes.
-        Defaults to a new instance of `CropData` if not provided.
+    crop_data : CropData
+        An instance of ``CropData`` containing crop specifications and attributes.
 
     """
 
-    def __init__(self, crop_data: Optional[CropData]):
-        self.crop_data = crop_data or CropData()
+    def __init__(self, crop_data: CropData):
+        self.crop_data = crop_data
 
     @abstractmethod
     def uptake(self, soil_data: SoilData) -> None:
@@ -59,8 +57,13 @@ class NutrientUptake(ABC):
 
         Parameters
         ----------
-        actual_nutrient_uptakes : Optional[List[float]]
+        actual_nutrient_uptakes : list[float]
             Actual nutrient uptake from each soil layer (kg/ha or mm).
+
+        Returns
+        -------
+        float
+            Total nutrient extracted from each soil layer (kg/ha).
 
         """
         return sum(actual_nutrient_uptakes)

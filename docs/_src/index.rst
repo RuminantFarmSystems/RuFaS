@@ -27,12 +27,14 @@ Navigation
    :caption: Documentation:
 
    _code/modules
+   Scientific Documentation <https://ruminantfarmsystems.github.io/RuFaS/scientific/>
 
 .. toctree::
    :maxdepth: 1
    :caption: Getting Started:
 
    _wiki/onboarding
+   _wiki/Onboarding-videos
 
 .. toctree::
    :maxdepth: 2
@@ -53,6 +55,7 @@ Tools
 -----
 .. toctree::
    :maxdepth: 1
+   :caption: Tools:
 
    _wiki/Github-Actions
    _wiki/Using-Mypy
@@ -64,9 +67,11 @@ Team Culture
 ------------
 .. toctree::
    :maxdepth: 1
+   :caption: Team Culture:
 
    _wiki/RuFaS-Versioning-Policy
    _wiki/SCRUM-at-RuFaS
+   _wiki/Version-Update-Workflow
 
 Release Notes
 -------------

@@ -1,5 +1,4 @@
 from math import exp, log
-from typing import Optional
 
 from RUFAS.biophysical.field.soil.soil_data import SoilData
 
@@ -11,11 +10,8 @@ class PhosphorusMineralization:
 
     Parameters
     ----------
-    soil_data : SoilData, optional
-        An instance of SoilData to be used for tracking manure phosphorus activity. If not provided, a new instance
-        will be created with the given field size.
-    field_size : float, optional
-        The size of the field (ha).
+    soil_data : SoilData
+        An instance of SoilData to be used for tracking manure phosphorus activity.
 
     Attributes
     ----------
@@ -24,8 +20,8 @@ class PhosphorusMineralization:
 
     """
 
-    def __init__(self, soil_data: Optional[SoilData] = None, field_size: Optional[float] = None):
-        self.data = soil_data or SoilData(field_size=field_size)
+    def __init__(self, soil_data: SoilData):
+        self.data = soil_data
 
     def mineralize_phosphorus(self, field_size) -> None:
         """
@@ -146,8 +142,8 @@ class PhosphorusMineralization:
         is added to soils in fertilizer and manure, and we don’t want PSP changing rapidly." Be recalculating the
         phosphorus sorption parameter with this equation every day (as opposed to recalculating it with
         calculate_phosphorus_sorption_parameter() in LayerData), we keep changes in it limited. This equation
-        approximates taking a weighted average over a time span that is determined by the `days_to_average_over_value`,
-        currently set to the length of a year.
+        approximates taking a weighted average over a time span that is determined by the
+        ``days_to_average_over_value``, currently set to the length of a year.
 
         """
         days_to_average_over = 365
@@ -330,7 +326,7 @@ class PhosphorusMineralization:
 
         Parameters
         ----------
-        sorption_scalar
+        sorption_scalar : float
             The scalar used in determining how much phosphorus is removed from the labile inorganic phosphorus pool and
             transferred to the active inorganic phosphorus pool (unitless).
 

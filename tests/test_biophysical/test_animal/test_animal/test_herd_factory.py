@@ -1,6 +1,6 @@
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, cast
 from unittest.mock import call, MagicMock
 
 import pytest
@@ -8,12 +8,14 @@ from freezegun import freeze_time
 from pytest_mock import MockerFixture
 
 from RUFAS.biophysical.animal.animal_config import AnimalConfig
+from RUFAS.biophysical.animal.animal_genetics.animal_genetics import Genetics
 from RUFAS.biophysical.animal.animal_module_constants import AnimalModuleConstants
 from RUFAS.biophysical.animal.animal_module_reporter import AnimalModuleReporter
-from RUFAS.biophysical.animal.data_types.animal_enums import AnimalStatus, Breed
+from RUFAS.biophysical.animal.data_types.animal_enums import AnimalStatus, Breed, Sex
 from RUFAS.biophysical.animal.data_types.animal_typed_dicts import NewBornCalfValuesTypedDict
 from RUFAS.biophysical.animal.data_types.animal_types import AnimalType
 from RUFAS.biophysical.animal.data_types.daily_routines_output import DailyRoutinesOutput
+from RUFAS.biophysical.animal.data_types.genetic_history import GeneticHistory
 
 from RUFAS.biophysical.animal.data_types.animal_population import AnimalPopulation
 from RUFAS.biophysical.animal.animal import Animal
@@ -22,6 +24,7 @@ from RUFAS.biophysical.animal.herd_factory import HerdFactory
 from RUFAS.input_manager import InputManager
 from RUFAS.output_manager import OutputManager
 from RUFAS.rufas_time import RufasTime
+from RUFAS.util import Utility
 
 
 @pytest.fixture
@@ -29,10 +32,6 @@ def mock_herd_factory(mocker: MockerFixture) -> HerdFactory:
     """Returns an HerdFactory object"""
     mocker.patch("RUFAS.rufas_time.RufasTime.__init__", return_value=None)
     mock_im_get_data([], mocker)
-    mocker.patch(
-        "RUFAS.biophysical.animal.animal_genetics.animal_genetics.AnimalGenetics.initialize_class_variables",
-        return_value=None,
-    )
     return HerdFactory()
 
 
@@ -80,10 +79,6 @@ def test_init(
     """Unit test for __init__()"""
     mock_time_init = mocker.patch("RUFAS.rufas_time.RufasTime.__init__", return_value=None)
     mock_get_data = mock_im_get_data([], mocker)
-    mock_animal_genetics_initialize_class_variables = mocker.patch(
-        "RUFAS.biophysical.animal.animal_genetics.animal_genetics.AnimalGenetics.initialize_class_variables",
-        return_value=None,
-    )
     mock_animal_population_init = mocker.patch(
         "RUFAS.biophysical.animal.data_types.animal_population.AnimalPopulation.__init__",
         return_value=None,
@@ -98,7 +93,6 @@ def test_init(
         call("animal.herd_initialization.initial_animal_num"),
         call("animal.herd_initialization.simulation_days"),
     ]
-    mock_animal_genetics_initialize_class_variables.assert_called_once_with()
     assert mock_animal_population_init.call_args_list == [
         call(
             calves=[],
@@ -220,8 +214,11 @@ def test_animal_update_functions(
 
     for function_call, should_raise_type_error in type_error_to_function_call_map_by_animal_type[animal_type].items():
         if should_raise_type_error:
+            om = OutputManager()
+            mock_om_add_error = mocker.patch.object(om, "add_error")
             with pytest.raises(TypeError):
                 function_call(animal)
+            mock_om_add_error.assert_called_once()
         else:
             result = function_call(animal)
             assert animal.days_born == 16
@@ -442,7 +439,6 @@ def test_cow_give_birth(is_calf_sold: bool, mock_herd_factory: HerdFactory, mock
     """Unit test for _cow_give_birth() if the newborn calf is not sold"""
     dam_cow = mock_animal(AnimalType.DRY_COW, 6, mocker)
     dam_cow.breed = Breed.HO
-    dam_cow.net_merit = 99.9
     dam_cow.nutrients.total_phosphorus_in_animal = 88.8
     dam_cow.nutrients.phosphorus_for_growth = 66.6
     dam_cow.nutrients.phosphorus_reserves = 23.3
@@ -458,11 +454,7 @@ def test_cow_give_birth(is_calf_sold: bool, mock_herd_factory: HerdFactory, mock
     mock_time = MagicMock(auto_spec=RufasTime)
     mock_herd_factory.time = mock_time
 
-    mock_genetics_assign_net_merit_value_to_newborn_calf = mocker.patch(
-        "RUFAS.biophysical.animal.animal_genetics.animal_genetics."
-        "AnimalGenetics.assign_net_merit_value_to_newborn_calf",
-        return_value=108.8,
-    )
+    mocker.patch("RUFAS.biophysical.animal.herd_factory.random.random", return_value=0.99)
 
     mock_pre_animal_population = AnimalPopulation(
         calves=[],
@@ -485,21 +477,21 @@ def test_cow_give_birth(is_calf_sold: bool, mock_herd_factory: HerdFactory, mock
 
     mock_calf_init.assert_called_once_with(
         NewBornCalfValuesTypedDict(
+            sex=Sex.FEMALE,
+            bred_from_semen=None,
             id=AnimalPopulation.current_animal_id,
             breed=Breed.HO.name,
             birth_date="",
             days_born=0,
             initial_phosphorus=8.8,
             birth_weight=18.8,
-            net_merit=0.0,
             animal_type=AnimalType.CALF.value,
-        )
+        ),
+        mock_time,
     )
     if is_calf_sold:
-        mock_genetics_assign_net_merit_value_to_newborn_calf.assert_not_called()
         assert mock_herd_factory.pre_animal_population.calves == []
     else:
-        mock_genetics_assign_net_merit_value_to_newborn_calf.assert_called_once_with(mock_time, Breed.HO, 99.9)
         assert mock_herd_factory.pre_animal_population.calves == [mock_calf]
 
 
@@ -607,6 +599,68 @@ def test_heiferIII_update_cow_stage_false(
     assert [heiferIII.animal_type for heiferIII in mock_herd_factory.pre_animal_population.replacement] == []
 
 
+@pytest.mark.parametrize(
+    "days_in_milk, is_pregnant, expected_cow_num",
+    [
+        (399, False, 1),
+        (400, False, 1),
+        (401, False, 0),
+        (500, False, 0),
+        (399, True, 1),
+        (400, True, 1),
+        (401, True, 1),
+        (500, True, 1),
+    ],
+)
+def test_cows_update_dim_based_culling(
+    days_in_milk: int,
+    is_pregnant: bool,
+    expected_cow_num: int,
+    mock_herd_factory: HerdFactory,
+    mocker: MockerFixture,
+) -> None:
+    """Test DIM-based culling of non-pregnant cows during population generation."""
+    mock_cows = mock_animals(
+        animal_type=AnimalType.LAC_COW,
+        number_of_animals=1,
+        mocker=mocker,
+    )
+    cow = mock_cows[0]
+    cow.reproduction.calves = 1
+    cow.days_in_milk = days_in_milk
+    setattr(cow, "is_pregnant", is_pregnant)
+
+    mock_cow_update = mocker.patch.object(
+        mock_herd_factory,
+        "_cow_update",
+        return_value=DailyRoutinesOutput(
+            animal_status=AnimalStatus.REMAIN,
+            herd_reproduction_statistics=HerdReproductionStatistics(),
+        ),
+    )
+    mock_cow_give_birth = mocker.patch.object(
+        mock_herd_factory,
+        "_cow_give_birth",
+    )
+
+    mock_herd_factory.pre_animal_population = AnimalPopulation(
+        calves=[],
+        heiferIs=[],
+        heiferIIs=[],
+        heiferIIIs=[],
+        cows=mock_cows,
+        replacement=[],
+    )
+
+    mock_herd_factory._cows_update()
+
+    mock_cow_update.assert_called_once_with(cow)
+    mock_cow_give_birth.assert_not_called()
+
+    assert len(mock_herd_factory.pre_animal_population.cows) == expected_cow_num
+    assert mock_herd_factory.pre_animal_population.cows == ([cow] if expected_cow_num else [])
+
+
 @pytest.mark.parametrize("cow_num", [0, 1, 100])
 def test_cow_update_culled_false_new_born_false(
     cow_num: int,
@@ -617,6 +671,8 @@ def test_cow_update_culled_false_new_born_false(
     mock_cows = mock_animals(animal_type=AnimalType.DRY_COW, number_of_animals=cow_num, mocker=mocker)
     for cow in mock_cows:
         cow.reproduction.calves = 1
+        cow.days_in_milk = 200
+        setattr(cow, "is_pregnant", False)
 
     mock_cow_update_update = mocker.patch.object(
         mock_herd_factory,
@@ -653,6 +709,8 @@ def test_cow_update_culled_true(
     mock_cows = mock_animals(animal_type=AnimalType.DRY_COW, number_of_animals=cow_num, mocker=mocker)
     for cow in mock_cows:
         cow.reproduction.calves = 1
+        cow.days_in_milk = 200
+        setattr(cow, "is_pregnant", False)
 
     mock_cow_update_update = mocker.patch.object(
         mock_herd_factory,
@@ -725,6 +783,8 @@ def test_cow_update_culled_false_new_born_true(
     mock_cows = mock_animals(animal_type=AnimalType.DRY_COW, number_of_animals=cow_num, mocker=mocker)
     for cow in mock_cows:
         cow.reproduction.calves = 1
+        cow.days_in_milk = 200
+        setattr(cow, "is_pregnant", False)
 
     mock_cow_update_update = mocker.patch.object(
         mock_herd_factory,
@@ -732,13 +792,14 @@ def test_cow_update_culled_false_new_born_true(
         return_value=DailyRoutinesOutput(
             animal_status=AnimalStatus.LIFE_STAGE_CHANGED,
             newborn_calf_config=NewBornCalfValuesTypedDict(
+                sex=Sex.FEMALE,
+                bred_from_semen=None,
                 id=1,
                 breed=Breed.HO.name,
                 birth_date="",
                 days_born=0,
                 initial_phosphorus=18.8,
                 birth_weight=28.8,
-                net_merit=0.0,
                 animal_type=AnimalType.CALF.value,
             ),
             herd_reproduction_statistics=HerdReproductionStatistics(),
@@ -798,11 +859,6 @@ def test_generate_animals(
     mock_time.current_date = datetime.today()
 
     mocker.patch("RUFAS.input_manager.InputManager.get_data", return_value=None)
-    mock_genetics_assign_net_merit_value_to_newborn_calf = mocker.patch(
-        "RUFAS.biophysical.animal.animal_genetics.animal_genetics."
-        "AnimalGenetics.assign_net_merit_value_to_animals_entering_herd",
-        return_value=108.8,
-    )
 
     mock_herd_factory.time = mock_time
     mock_herd_factory.breed = Breed.HO
@@ -817,6 +873,7 @@ def test_generate_animals(
     mock_heiferIIs_update = mocker.patch.object(mock_herd_factory, "_heiferIIs_update")
     mock_heiferIIIs_update = mocker.patch.object(mock_herd_factory, "_heiferIIIs_update")
     mock_cows_update = mocker.patch.object(mock_herd_factory, "_cows_update")
+    mock_redraw_genetics = mocker.patch.object(mock_herd_factory, "_redraw_generated_animal_genetics")
 
     mock_calf = MagicMock(auto_spec=Animal)
     mock_calf.sold = is_calf_sold
@@ -832,15 +889,209 @@ def test_generate_animals(
     assert mock_heiferIIs_update.call_count == simulation_days
     assert mock_heiferIIIs_update.call_count == simulation_days
     assert mock_cows_update.call_count == simulation_days
+    mock_redraw_genetics.assert_called_once_with()
 
     if is_calf_sold:
-        assert mock_genetics_assign_net_merit_value_to_newborn_calf.call_count == 0
-        assert mock_genetics_assign_net_merit_value_to_newborn_calf.call_count == 0
         assert len(result.calves) == 0
     else:
-        assert mock_genetics_assign_net_merit_value_to_newborn_calf.call_count == initial_animal_num
-        assert mock_genetics_assign_net_merit_value_to_newborn_calf.call_count == initial_animal_num
         assert len(result.calves) == initial_animal_num
+
+
+def _generated_population(
+    calves: list[Animal],
+    heiferIs: list[Animal],
+    heiferIIs: list[Animal],
+    heiferIIIs: list[Animal],
+    cows: list[Animal],
+    replacement: list[Animal],
+) -> AnimalPopulation:
+    """Builds a population whose groups are set after init, so the global max animal ID is left untouched."""
+    population = AnimalPopulation(calves=[], heiferIs=[], heiferIIs=[], heiferIIIs=[], cows=[], replacement=[])
+    population.calves = calves
+    population.heiferIs = heiferIs
+    population.heiferIIs = heiferIIs
+    population.heiferIIIs = heiferIIIs
+    population.cows = cows
+    population.replacement = replacement
+    return population
+
+
+def test_redraw_generated_animal_genetics(mock_herd_factory: HerdFactory, mocker: MockerFixture) -> None:
+    """
+    Every generated animal except the replacements gets new genetics for the birth year backtracked from its age,
+    and its genetic history restarts from those genetics. The EBVs and ranking indexes are then updated group by
+    group.
+    """
+    mocker.patch.object(AnimalConfig, "simulate_genetics", True)
+    mock_genetics = mocker.patch("RUFAS.biophysical.animal.herd_factory.Genetics")
+    mock_update_genetic_values = mocker.patch.object(mock_herd_factory, "_update_genetic_values")
+    mock_time = MagicMock(auto_spec=RufasTime)
+    mock_time.current_date = datetime(2020, 1, 1)
+    mock_time.simulation_day = 0
+    mock_herd_factory.time = mock_time
+
+    days_born_and_birth_year_by_type = {
+        AnimalType.CALF: (30, 2019),
+        AnimalType.HEIFER_I: (200, 2019),
+        AnimalType.HEIFER_II: (500, 2018),
+        AnimalType.HEIFER_III: (700, 2018),
+        AnimalType.LAC_COW: (1500, 2015),
+    }
+    animals: dict[AnimalType, Animal] = {}
+    for animal_id, (animal_type, (days_born, _)) in enumerate(days_born_and_birth_year_by_type.items()):
+        animal = mock_animal(animal_type, animal_id, mocker)
+        animal.days_born = days_born
+        animal.genetic_history = [
+            GeneticHistory(start_day=0, end_day=0, id=animal_id, animal_type=animal_type, genetics={"TBV_fat": 0.0})
+        ]
+        animals[animal_type] = animal
+    replacement = mock_animal(AnimalType.HEIFER_III, 99, mocker)
+    replacement_genetics = replacement.genetics
+    mock_herd_factory.pre_animal_population = _generated_population(
+        calves=[animals[AnimalType.CALF]],
+        heiferIs=[animals[AnimalType.HEIFER_I]],
+        heiferIIs=[animals[AnimalType.HEIFER_II]],
+        heiferIIIs=[animals[AnimalType.HEIFER_III]],
+        cows=[animals[AnimalType.LAC_COW]],
+        replacement=[replacement],
+    )
+
+    mock_herd_factory._redraw_generated_animal_genetics()
+
+    assert mock_genetics.call_args_list == [
+        call(birth_year=birth_year, animal_type=animal_type)
+        for animal_type, (_, birth_year) in days_born_and_birth_year_by_type.items()
+    ]
+    for animal in animals.values():
+        assert animal.genetics is mock_genetics.return_value
+        assert animal.genetic_history == []
+        cast(MagicMock, animal.update_genetic_history).assert_called_once_with(simulation_day=0)
+    assert mock_update_genetic_values.call_args_list == [call([animal]) for animal in animals.values()]
+    assert replacement.genetics is replacement_genetics
+
+
+def test_redraw_generated_animal_genetics_without_genetics(
+    mock_herd_factory: HerdFactory, mocker: MockerFixture
+) -> None:
+    """Nothing changes when genetics are not simulated."""
+    mocker.patch.object(AnimalConfig, "simulate_genetics", False)
+    mock_genetics = mocker.patch("RUFAS.biophysical.animal.herd_factory.Genetics")
+    cow = mock_animal(AnimalType.LAC_COW, 1, mocker)
+    cow_genetics = cow.genetics
+    mock_herd_factory.pre_animal_population = _generated_population(
+        calves=[], heiferIs=[], heiferIIs=[], heiferIIIs=[], cows=[cow], replacement=[]
+    )
+
+    mock_herd_factory._redraw_generated_animal_genetics()
+
+    mock_genetics.assert_not_called()
+    assert cow.genetics is cow_genetics
+    cast(MagicMock, cow.update_genetic_history).assert_not_called()
+
+
+def test_redraw_generated_animal_genetics_follows_birth_year_national_average(
+    mock_herd_factory: HerdFactory, mocker: MockerFixture
+) -> None:
+    """
+    A generated cow's TBV is centered on the national average breeding value of her backtracked birth year, not of
+    the simulation start year, and an average cow's phenotype is the mean phenotype of her birth year.
+    """
+    mocker.patch.object(AnimalConfig, "simulate_genetics", True)
+    mocker.patch.object(
+        AnimalConfig,
+        "average_phenotype",
+        {"fat_kg": {2015: 480.0, 2020: 500.0}, "protein_kg": {2015: 380.0, 2020: 390.0}},
+    )
+    mocker.patch.object(
+        AnimalConfig,
+        "national_average_breeding_value",
+        {"fat_kg": {2015: -45.0, 2020: 0.0}, "protein_kg": {2015: -30.0, 2020: 0.0}},
+    )
+    # Every random draw returns the mean of its distribution, so the values below are the distribution means.
+    mocker.patch.object(Utility, "generate_bivariate_random_numbers", side_effect=lambda mu_x, mu_y, *_: (mu_x, mu_y))
+    mock_time = MagicMock(auto_spec=RufasTime)
+    mock_time.current_date = datetime(2020, 1, 1)
+    mock_time.simulation_day = 0
+    mock_herd_factory.time = mock_time
+    cow = mock_animal(AnimalType.LAC_COW, 1, mocker)
+    cow.days_born = 1500
+    cow.calves = 1
+    cow.genetic_history = []
+    mock_herd_factory.pre_animal_population = _generated_population(
+        calves=[], heiferIs=[], heiferIIs=[], heiferIIIs=[], cows=[cow], replacement=[]
+    )
+
+    mock_herd_factory._redraw_generated_animal_genetics()
+
+    assert cow.genetics is not None
+    assert cow.genetics.TBV_fat == -45.0
+    assert cow.genetics.TBV_protein == -30.0
+    assert cow.genetics.phenotype_fat == 480.0
+    assert cow.genetics.phenotype_protein == 380.0
+
+
+def test_redraw_generated_animal_genetics_updates_ebv_and_ranking_index(
+    mock_herd_factory: HerdFactory, mocker: MockerFixture
+) -> None:
+    """
+    The EBVs and ranking indexes of a generated herd are not left at 0. Within each group, an animal's EBV is its
+    TBV regressed toward the mean TBV of the group, and its ranking index is the weighted sum of its EBVs.
+    """
+    mocker.patch.object(AnimalConfig, "simulate_genetics", True)
+    mocker.patch.object(
+        AnimalConfig,
+        "average_phenotype",
+        {"fat_kg": {2015: 480.0, 2017: 490.0, 2019: 500.0}, "protein_kg": {2015: 380.0, 2017: 385.0, 2019: 390.0}},
+    )
+    mocker.patch.object(
+        AnimalConfig,
+        "national_average_breeding_value",
+        {"fat_kg": {2015: -45.0, 2017: -25.0, 2019: -5.0}, "protein_kg": {2015: -30.0, 2017: -20.0, 2019: -10.0}},
+    )
+    mocker.patch.object(AnimalConfig, "genetic_selection_index_weights", {"fat": 0.318, "protein": 0.13})
+    # Every random draw returns the mean of its distribution, so each TBV is the national average of the birth year
+    # and the EBVs carry no estimation noise.
+    mocker.patch.object(Utility, "generate_bivariate_random_numbers", side_effect=lambda mu_x, mu_y, *_: (mu_x, mu_y))
+    mocker.patch("numpy.random.normal", return_value=0.0)
+    mock_time = MagicMock(auto_spec=RufasTime)
+    mock_time.current_date = datetime(2020, 1, 1)
+    mock_time.simulation_day = 0
+    mock_herd_factory.time = mock_time
+    calf = mock_animal(AnimalType.CALF, 1, mocker)
+    calf.days_born = 30
+    calf.calves = 0
+    first_parity_cow = mock_animal(AnimalType.LAC_COW, 2, mocker)
+    first_parity_cow.days_born = 1500
+    first_parity_cow.calves = 1
+    second_parity_cow = mock_animal(AnimalType.LAC_COW, 3, mocker)
+    second_parity_cow.days_born = 800
+    second_parity_cow.calves = 2
+    mock_herd_factory.pre_animal_population = _generated_population(
+        calves=[calf],
+        heiferIs=[],
+        heiferIIs=[],
+        heiferIIIs=[],
+        cows=[first_parity_cow, second_parity_cow],
+        replacement=[],
+    )
+
+    mock_herd_factory._redraw_generated_animal_genetics()
+
+    # The calf is alone in its group, so the group mean TBV is its own TBV (-5.0 fat, -10.0 protein).
+    assert calf.genetics is not None
+    assert calf.genetics.EBV_fat == pytest.approx(-5.0)
+    assert calf.genetics.EBV_protein == pytest.approx(-10.0)
+    assert calf.genetics.ranking_index == pytest.approx(0.318 * -5.0 + 0.13 * -10.0)
+    # The cows were born in 2015 and 2017, so their group mean TBV is -35.0 for fat and -25.0 for protein. The
+    # reliability is 0.80 in parity 1 and 0.85 in parity 2.
+    assert first_parity_cow.genetics is not None
+    assert first_parity_cow.genetics.EBV_fat == pytest.approx(-35.0 + (-45.0 + 35.0) * 0.80)
+    assert first_parity_cow.genetics.EBV_protein == pytest.approx(-25.0 + (-30.0 + 25.0) * 0.80)
+    assert first_parity_cow.genetics.ranking_index == pytest.approx(0.318 * -43.0 + 0.13 * -29.0)
+    assert second_parity_cow.genetics is not None
+    assert second_parity_cow.genetics.EBV_fat == pytest.approx(-35.0 + (-25.0 + 35.0) * 0.85)
+    assert second_parity_cow.genetics.EBV_protein == pytest.approx(-25.0 + (-20.0 + 25.0) * 0.85)
+    assert second_parity_cow.genetics.ranking_index == pytest.approx(0.318 * -26.5 + 0.13 * -20.75)
 
 
 @pytest.mark.parametrize(
@@ -883,19 +1134,9 @@ def test_init_animal_from_data(
     dummy_animal_id = 31415
     dummy_animal_data = {"dummy": "data", "breed": "dummy", "days_born": 15}
 
-    mock_genetics_assignment = mocker.patch(
-        "RUFAS.biophysical.animal.animal_genetics.animal_genetics."
-        "AnimalGenetics.assign_net_merit_value_to_animals_entering_herd",
-        return_value=0.0,
-    )
-
     mocked_animal = MagicMock(auto_spec=Animal)
     mocked_animal.breed = Breed.HO
     mock_animal_init = mocker.patch("RUFAS.biophysical.animal.herd_factory.Animal", return_value=mocked_animal)
-
-    mock_backtrack_animal_birth_date = mocker.patch.object(
-        mock_herd_factory, "_backtrack_animal_birth_date", return_value=""
-    )
 
     mock_pre_animal_population = MagicMock(auto_spec=AnimalPopulation)
     mock_pre_animal_population.next_id.return_value = dummy_animal_id
@@ -909,9 +1150,7 @@ def test_init_animal_from_data(
     if animal_type == "calf":
         dummy_animal_data.update(p_init=0)
 
-    mock_animal_init.assert_called_once_with(dummy_animal_data)
-    mock_backtrack_animal_birth_date.assert_called_once_with(dummy_animal_data["days_born"], mock_time)
-    mock_genetics_assignment.assert_called_once_with(birth_date="", breed=Breed.HO)
+    mock_animal_init.assert_called_once_with(dummy_animal_data, mock_time)
 
     assert result == mocked_animal
 
@@ -931,10 +1170,6 @@ def test_initialize_herd_from_data(
 ) -> None:
     """Unit test for _init_herd_from_data()"""
     mocker.patch("RUFAS.rufas_time.RufasTime.__init__", return_value=None)
-    mocker.patch(
-        "RUFAS.biophysical.animal.animal_genetics.animal_genetics.AnimalGenetics.initialize_class_variables",
-        return_value=None,
-    )
     mock_get_data = mock_im_get_data(
         [
             {
@@ -1104,10 +1339,6 @@ def test_random_sample_with_replacement_by_type(
     }
 
     mocker.patch("RUFAS.rufas_time.RufasTime.__init__", return_value=None)
-    mocker.patch(
-        "RUFAS.biophysical.animal.animal_genetics.animal_genetics.AnimalGenetics.initialize_class_variables",
-        return_value=None,
-    )
     mock_get_data = mock_im_get_data([post_num], mocker)
 
     herd_factory = HerdFactory()
@@ -1123,19 +1354,13 @@ def test_random_sample_with_replacement_by_type(
     herd_factory.pre_animal_population = mock_pre_animal_population
 
     mock_post_animal_population = MagicMock(auto_spec=AnimalPopulation)
-    mock_post_animal_population_next_id_list = list(range(post_num))
-    mock_post_animal_population.next_id = mocker.patch.object(
-        mock_post_animal_population,
-        "next_id",
-        side_effct=mock_post_animal_population_next_id_list,
-    )
+    mocker.patch.object(AnimalPopulation, "next_id", return_value=1)
     herd_factory.post_animal_population = mock_post_animal_population
 
     mock_random_choices = MagicMock(return_value=[0] * post_num)
     mocker.patch("random.choices", mock_random_choices)
 
-    mock_deepcopy = MagicMock()
-    mocker.patch("copy.deepcopy", mock_deepcopy)
+    mock_deepcopy = mocker.patch("copy.deepcopy")
 
     result = herd_factory._random_sample_with_replacement_by_type(
         TEST_CONFIG_BY_ANIMAL_TYPE[animal_type]["animal_type_string"]
@@ -1148,7 +1373,7 @@ def test_random_sample_with_replacement_by_type(
         call("animal.herd_initialization.simulation_days"),
         call(ANIMAL_NUM_KEY[TEST_CONFIG_BY_ANIMAL_TYPE[animal_type]["animal_type_string"]]),
     ]
-    mock_random_choices.assert_called_once_with(list(range(pre_num)), k=post_num)
+    mock_random_choices.assert_called_once_with(range(pre_num), k=post_num)
     assert mock_deepcopy.call_count == post_num
     assert len(result) == post_num
 
@@ -1293,10 +1518,6 @@ def test_random_sample_with_replacement_by_type_replacement(
 ) -> None:
     """Unit test for _random_sample_with_replacement_by_type() with replacement cows"""
     mocker.patch("RUFAS.rufas_time.RufasTime.__init__", return_value=None)
-    mocker.patch(
-        "RUFAS.biophysical.animal.animal_genetics.animal_genetics.AnimalGenetics.initialize_class_variables",
-        return_value=None,
-    )
     mock_get_data = mock_im_get_data([post_num], mocker)
 
     herd_factory = HerdFactory()
@@ -1331,7 +1552,7 @@ def test_random_sample_with_replacement_by_type_replacement(
         call("animal.herd_initialization.simulation_days"),
         call("animal.herd_information.replace_num"),
     ]
-    mock_random_choices.assert_called_once_with(list(range(pre_num)), k=post_num)
+    mock_random_choices.assert_called_once_with(range(pre_num), k=post_num)
     assert mock_deepcopy.call_count == post_num
     assert len(result) == post_num
 
@@ -1388,7 +1609,7 @@ def test_initialize_herd_init_herd_true_save_animals_true(
 
     mock_om_create_directory.assert_called_once_with(Path("dummy_path"))
     mock_om_dict_to_file_json.assert_called_once_with(
-        mock_herd_factory.pre_animal_population.__repr__(),
+        mock_herd_factory.pre_animal_population.to_dict(),
         expected_save_path,
         minify_output_file=True,
     )
@@ -1469,7 +1690,10 @@ def test_initialize_herd_init_herd_with_sexed_semen_save_animals_false(
     mock_report_animal_population_statistics = mocker.patch.object(
         AnimalModuleReporter, "report_animal_population_statistics"
     )
-    AnimalConfig.semen_type = "sexed"
+    # Sexed semen is now expressed through the selective reproduction strategy and a
+    # non-zero sexed_dairy allocation proportion (patched for clean restoration).
+    mocker.patch.object(AnimalConfig, "selective_repro_strategy", True)
+    mocker.patch.object(AnimalConfig, "heiferII_semen_allocation_proportions", {"sexed_dairy": 0.5})
 
     mock_herd_factory.initialize_herd()
 
@@ -1531,3 +1755,53 @@ def test_initialize_herd_init_herd_false(
     assert mock_report_animal_population_statistics.call_count == 2
 
     mock_om_dict_to_file_json.assert_not_called()
+
+
+def test_update_genetic_values_disabled(mock_herd_factory: HerdFactory, mocker: MockerFixture) -> None:
+    """simulate_genetics=False → early return, no EBV calculations."""
+    AnimalConfig.simulate_genetics = False
+    animals = [mock_animal(AnimalType.LAC_COW, i, mocker) for i in range(3)]
+    for a in animals:
+        a.genetics = MagicMock(spec=Genetics)
+
+    mock_calculate_average_tbv = mocker.patch.object(Genetics, "calculate_average_tbv")
+
+    mock_herd_factory._update_genetic_values(animals)
+
+    mock_calculate_average_tbv.assert_not_called()
+
+
+def test_update_genetic_values_enabled(mock_herd_factory: HerdFactory, mocker: MockerFixture) -> None:
+    """simulate_genetics=True → group TBV computed, EBV updated for every animal."""
+    AnimalConfig.simulate_genetics = True
+    animals = [mock_animal(AnimalType.LAC_COW, i, mocker) for i in range(3)]
+    mock_calculate_ebv_and_ranking_index_calls = []
+    for animal in animals:
+        animal.genetics = MagicMock(spec=Genetics)
+        animal.calves = 2
+        mock_calculate_ebv_and_ranking_index_calls.append(
+            mocker.patch.object(animal.genetics, "calculate_ebv_and_ranking_index")
+        )
+
+    mocker.patch.object(Genetics, "calculate_average_tbv", return_value=(10.0, 20.0))
+
+    mock_herd_factory._update_genetic_values(animals)
+
+    for mock_calculate_ebv_and_ranking_index in mock_calculate_ebv_and_ranking_index_calls:
+        mock_calculate_ebv_and_ranking_index.assert_called_once_with(AnimalType.LAC_COW, 10.0, 20.0, 2)
+
+
+def test_update_genetic_values_missing_genetics(mock_herd_factory: HerdFactory, mocker: MockerFixture) -> None:
+    """simulate_genetics=True + an animal without genetics → error is logged and raised."""
+    mocker.patch.object(AnimalConfig, "simulate_genetics", True)
+    animals = [mock_animal(AnimalType.LAC_COW, i, mocker) for i in range(2)]
+    animals[0].genetics = MagicMock(spec=Genetics)
+    animals[1].genetics = None
+
+    mocker.patch.object(Genetics, "calculate_average_tbv", return_value=(10.0, 20.0))
+    mock_add_error = mocker.patch.object(OutputManager, "add_error")
+
+    with pytest.raises(ValueError, match="Animal 1 has no genetics"):
+        mock_herd_factory._update_genetic_values(animals)
+
+    mock_add_error.assert_called_once()

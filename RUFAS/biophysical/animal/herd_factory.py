@@ -9,10 +9,11 @@ from tqdm import tqdm
 from RUFAS.biophysical.animal import animal_constants
 from RUFAS.biophysical.animal.animal import Animal
 from RUFAS.biophysical.animal.animal_config import AnimalConfig
-from RUFAS.biophysical.animal.animal_genetics.animal_genetics import AnimalGenetics
+from RUFAS.biophysical.animal.animal_genetics.animal_genetics import Genetics
 from RUFAS.biophysical.animal.animal_module_constants import AnimalModuleConstants
 from RUFAS.biophysical.animal.animal_module_reporter import AnimalModuleReporter
-from RUFAS.biophysical.animal.data_types.animal_enums import AnimalStatus, Breed
+from RUFAS.biophysical.animal.calf_retention_policy import CalfRetentionPolicy
+from RUFAS.biophysical.animal.data_types.animal_enums import AnimalStatus, Breed, Sex
 from RUFAS.biophysical.animal.data_types.animal_population import AnimalPopulation
 from RUFAS.biophysical.animal.data_types.animal_typed_dicts import NewBornCalfValuesTypedDict
 from RUFAS.biophysical.animal.data_types.animal_types import AnimalType
@@ -36,9 +37,23 @@ class HerdFactory:
     """
     Class to initialize herd for simulation.
 
+    Parameters
+    ----------
+    init_herd : bool, default=False
+        A flag to indicate whether to initialize through simulation or from input data.
+    save_animals : bool, default=False
+        Indicates whether to save the generated animals to JSON files.
+    save_animals_path : Path, default=Path("output/")
+        The directory path where the animal data JSON files will be saved if
+        save_animals is True.
+
     Attributes
     ----------
-    breed : str
+    HERD_GENERATION_MAX_NON_PREGNANT_COW_DIM : int
+        Maximum days in milk for non-pregnant cows during herd population
+        generation, (days). Cows exceeding this threshold are removed from
+        the generated population. Does not apply to the mainstream simulation.
+    breed : Breed
         The breed of the animals in the simulation, retrieved from input data.
     CI : int
         Calving interval from the animal configuration, retrieved from input data.
@@ -49,11 +64,12 @@ class HerdFactory:
     pre_animal_population : AnimalPopulation
         An instance of AnimalPopulation representing the animal population
         before random sampling with replacement.
-    post_animal_population : AnimalPopulation
+    post_animal_population : AnimalPopulation | None
         An instance of AnimalPopulation representing the animal population
         after random sampling with replacement.
     """
 
+    HERD_GENERATION_MAX_NON_PREGNANT_COW_DIM = 400
     post_animal_population: AnimalPopulation | None = None
 
     def __init__(
@@ -64,16 +80,6 @@ class HerdFactory:
     ) -> None:
         """
         Initializes HerdFactory.
-
-        Parameters
-        ----------
-        init_herd : bool, default=False
-            A flag to indicate whether to initialize through simulation or from input data.
-        save_animals : bool, default=False
-            Indicates whether to save the generated animals to JSON files.
-        save_animals_path : Path, default=Path("output/")
-            The directory path where the animal data JSON files will be saved if
-            save_animals is True.
         """
         self.im = InputManager()
         self.init_herd = init_herd
@@ -86,7 +92,6 @@ class HerdFactory:
         self.CI = self.im.get_data("animal.animal_config.farm_level.repro.calving_interval")
         self.initial_animal_num = self.im.get_data("animal.herd_initialization.initial_animal_num")
         self.simulation_days = self.im.get_data("animal.herd_initialization.simulation_days")
-        AnimalGenetics.initialize_class_variables()
 
         self.pre_animal_population = AnimalPopulation(
             calves=[],
@@ -107,10 +112,6 @@ class HerdFactory:
         ----------
         animal_population : AnimalPopulation
             An instance of AnimalPopulation that represents the updated animal population.
-
-        Returns
-        -------
-        None
 
         """
         cls.post_animal_population = animal_population
@@ -136,6 +137,12 @@ class HerdFactory:
 
         """
         if animal.animal_type not in [AnimalType.CALF, AnimalType.HEIFER_I]:
+            om.add_error(
+                "Calf and Heifer_I update error",
+                f"Unexpected {animal.animal_type.value} type. "
+                f"Expecting {AnimalType.CALF.value} or {AnimalType.HEIFER_I.value}.",
+                info_map={"class": self.__class__.__name__, "function": self._calf_and_heiferI_update.__name__},
+            )
             raise TypeError(
                 f"Unexpected {animal.animal_type.value} type. "
                 f"Expecting {AnimalType.CALF.value} or {AnimalType.HEIFER_I.value}."
@@ -171,6 +178,11 @@ class HerdFactory:
 
         """
         if not animal.animal_type == AnimalType.HEIFER_II:
+            om.add_error(
+                "Heifer_II update error",
+                f"Unexpected {animal.animal_type.value} type. Expecting {AnimalType.HEIFER_II.value}.",
+                info_map={"class": self.__class__.__name__, "function": self._heiferII_update.__name__},
+            )
             raise TypeError(f"Unexpected {animal.animal_type.value} type. Expecting {AnimalType.HEIFER_II.value}.")
 
         daily_routines_output = DailyRoutinesOutput(herd_reproduction_statistics=HerdReproductionStatistics())
@@ -203,6 +215,11 @@ class HerdFactory:
 
         """
         if not animal.animal_type == AnimalType.HEIFER_III:
+            om.add_error(
+                "Heifer_III update error",
+                f"Unexpected {animal.animal_type.value} type. Expecting {AnimalType.HEIFER_III.value}.",
+                info_map={"class": self.__class__.__name__, "function": self._heiferIII_update.__name__},
+            )
             raise TypeError(f"Unexpected {animal.animal_type.value} type. Expecting {AnimalType.HEIFER_III.value}.")
 
         daily_routines_output = DailyRoutinesOutput(herd_reproduction_statistics=HerdReproductionStatistics())
@@ -239,6 +256,11 @@ class HerdFactory:
 
         """
         if not animal.animal_type.is_cow:
+            om.add_error(
+                "Cow update error",
+                f"Unexpected {animal.animal_type.value} type. Expecting cow.",
+                info_map={"class": self.__class__.__name__, "function": self._cow_update.__name__},
+            )
             raise TypeError(f"Unexpected {animal.animal_type.value} type. Expecting cow.")
 
         daily_routines_output = DailyRoutinesOutput(herd_reproduction_statistics=HerdReproductionStatistics())
@@ -305,19 +327,16 @@ class HerdFactory:
         cow : Animal
             The cow that is giving birth.
 
-        Returns
-        -------
-        None
-
         """
         args = NewBornCalfValuesTypedDict(
             id=self.pre_animal_population.next_id(),
             breed=self.breed.name,
+            sex=Sex.MALE if random.random() < animal_constants.CONVENTIONAL_DAIRY_MALE_CALF_RATE else Sex.FEMALE,
+            bred_from_semen=None,
             birth_date="",
             days_born=0,
             initial_phosphorus=cow.nutrients.phosphorus_for_gestation_required_for_calf,
             birth_weight=cow.reproduction.calf_birth_weight,
-            net_merit=0.0,
             animal_type=AnimalType.CALF.value,
         )
         cow.nutrients.total_phosphorus_in_animal = (
@@ -329,13 +348,22 @@ class HerdFactory:
         cow.nutrients.phosphorus_for_gestation_required_for_calf = 0.0
         cow.reproduction.calf_birth_weight = 0.0
 
-        calf = Animal(args)
+        calf = Animal(args, self.time)
+        CalfRetentionPolicy.apply_rate_based_retention(calf, self.time.simulation_day)
         if not calf.sold:
             self.pre_animal_population.calves.append(calf)
-            calf.net_merit = AnimalGenetics.assign_net_merit_value_to_newborn_calf(self.time, calf.breed, cow.net_merit)
 
     def _heiferIIIs_update(self, day: int) -> None:
-        """HeiferIIIs update for generating herd simulation"""
+        """
+        HeiferIIIs update for generating herd simulation
+
+        Notes
+        -----
+        The use of `deepcopy()` is necessary here because the graduated `heiferIII`s are subsequently mutated by
+        `transition_heiferIII_to_cow()` and appended to `cows`, so without it the snapshot saved to the `replacement`
+        array would reflect the cow state rather than the heiferIII state.
+
+        """
         remaining_heiferIIIs: list[Animal] = []
         for heiferIII in self.pre_animal_population.heiferIIIs:
             heiferIII_daily_routines_output: DailyRoutinesOutput = self._heiferIII_update(heiferIII)
@@ -359,10 +387,10 @@ class HerdFactory:
             if (
                 cow_daily_routines_output.animal_status in [AnimalStatus.SOLD, AnimalStatus.DEAD]
                 or cow.reproduction.calves > 5
+                or (cow.days_in_milk > self.HERD_GENERATION_MAX_NON_PREGNANT_COW_DIM and not cow.is_pregnant)
             ):
                 continue
-            else:
-                remaining_cows.append(cow)
+            remaining_cows.append(cow)
             if cow_daily_routines_output.newborn_calf_config:
                 self._cow_give_birth(cow)
         self.pre_animal_population.cows = remaining_cows
@@ -377,20 +405,18 @@ class HerdFactory:
             args = NewBornCalfValuesTypedDict(
                 id=self.pre_animal_population.next_id(),
                 breed=self.breed.name,
-                birth_date="",
+                sex=Sex.MALE if random.random() < animal_constants.CONVENTIONAL_DAIRY_MALE_CALF_RATE else Sex.FEMALE,
+                bred_from_semen=None,
+                birth_date=self.time.current_date.strftime("%Y-%m-%d"),
                 days_born=0,
                 initial_phosphorus=0,
                 birth_weight=birth_weight,
-                net_merit=0.0,
                 animal_type=AnimalType.CALF.value,
             )
-            calf = Animal(args)
+            calf = Animal(args, self.time)
+            CalfRetentionPolicy.apply_rate_based_retention(calf, self.time.simulation_day)
             if not (calf.sold or calf.stillborn):
                 self.pre_animal_population.calves.append(calf)
-                birth_date_str: str = self.time.current_date.strftime("%Y-%m-%d")
-                calf.net_merit = AnimalGenetics.assign_net_merit_value_to_animals_entering_herd(
-                    birth_date_str, self.breed
-                )
 
         for day in tqdm(range(self.simulation_days)):
             self._cows_update()
@@ -399,11 +425,46 @@ class HerdFactory:
             self._heiferIs_update()
             self._calves_update()
 
+        self._redraw_generated_animal_genetics()
         return self.pre_animal_population
 
+    def _redraw_generated_animal_genetics(self) -> None:
+        """
+        Redraws the genetics of the generated animals for their birth years.
+
+        Notes
+        -----
+        The herd is generated without advancing the simulation date, so every generated animal draws its genetics as
+        if it were born in the simulation start year. Once the herd is generated, the birth year of each animal is
+        backtracked from its age, the same way as for animals loaded from input data, and its genetics and genetic
+        history are reset for that birth year. The estimated breeding values and ranking indexes of each group are
+        then updated, also the same way as for animals loaded from input data. Replacement animals are skipped
+        because their genetics are drawn again when they are bought.
+
+        """
+        if not AnimalConfig.simulate_genetics:
+            return
+        population = self.pre_animal_population
+        generated_groups = [
+            population.calves,
+            population.heiferIs,
+            population.heiferIIs,
+            population.heiferIIIs,
+            population.cows,
+        ]
+        for group in generated_groups:
+            for animal in group:
+                birth_year = Utility.back_track_birth_date(animal.days_born, self.time.current_date).year
+                animal.genetics = Genetics(birth_year=birth_year, animal_type=animal.animal_type)
+                animal.genetic_history.clear()
+                animal.update_genetic_history(simulation_day=self.time.simulation_day)
+            self._update_genetic_values(group)
+
     def _backtrack_animal_birth_date(self, days_born: int, time: RufasTime) -> str:
-        """Function to backtrack the birthdate of an animal loaded from data by subtracting the age of the animal
-        from the simulation start date."""
+        """
+        Function to backtrack the birthdate of an animal loaded from data by subtracting the age of the animal
+        from the simulation start date.
+        """
         simulation_start_date = time.start_date
         birth_date: datetime.datetime = simulation_start_date - datetime.timedelta(days=days_born)
         return birth_date.strftime("%Y-%m-%d")
@@ -413,11 +474,7 @@ class HerdFactory:
         animal_data.update(id=self.pre_animal_population.next_id())
         if animal_type == "calf":
             animal_data.update(initial_phosphorus=0)
-        animal = Animal(animal_data)
-        animal_birth_date: str = self._backtrack_animal_birth_date(animal_data["days_born"], self.time)
-        animal.net_merit = AnimalGenetics.assign_net_merit_value_to_animals_entering_herd(
-            birth_date=animal_birth_date, breed=animal.breed
-        )
+        animal = Animal(animal_data, self.time)
         return animal
 
     def _initialize_herd_from_data(self) -> AnimalPopulation:
@@ -430,6 +487,7 @@ class HerdFactory:
                 herd_data["calves"],
             )
         )
+        self._update_genetic_values(calves)
         heiferIs = list(
             map(
                 self._init_animal_from_data,
@@ -437,6 +495,7 @@ class HerdFactory:
                 herd_data["heiferIs"],
             )
         )
+        self._update_genetic_values(heiferIs)
         heiferIIs = list(
             map(
                 self._init_animal_from_data,
@@ -444,6 +503,7 @@ class HerdFactory:
                 herd_data["heiferIIs"],
             )
         )
+        self._update_genetic_values(heiferIIs)
         heiferIIIs = list(
             map(
                 self._init_animal_from_data,
@@ -451,6 +511,7 @@ class HerdFactory:
                 herd_data["heiferIIIs"],
             )
         )
+        self._update_genetic_values(heiferIIIs)
         cows = list(
             map(
                 self._init_animal_from_data,
@@ -458,6 +519,7 @@ class HerdFactory:
                 herd_data["cows"],
             )
         )
+        self._update_genetic_values(cows)
         replacement = list(
             map(
                 self._init_animal_from_data,
@@ -465,6 +527,7 @@ class HerdFactory:
                 herd_data["replacement"],
             )
         )
+        self._update_genetic_values(replacement)
 
         return AnimalPopulation(
             calves=calves,
@@ -475,6 +538,32 @@ class HerdFactory:
             replacement=replacement,
             current_animal_id=self.pre_animal_population.current_animal_id,
         )
+
+    def _update_genetic_values(
+        self,
+        animals: list[Animal],
+    ) -> None:
+        """Function to update EBV and ranking index values of a specific group of animals."""
+        if not AnimalConfig.simulate_genetics:
+            return
+        mean_tbv_fat, mean_tbv_protein = Genetics.calculate_average_tbv(
+            [animal.genetics for animal in animals if animal.genetics is not None]
+        )
+        for animal in animals:
+            if animal.genetics is None:
+                error_message = (
+                    f"Animal {animal.id} has no genetics, so its estimated breeding values and ranking index cannot "
+                    "be updated. Every animal needs genetics when genetics are simulated."
+                )
+                om.add_error(
+                    "Missing animal genetics",
+                    error_message,
+                    info_map={"class": self.__class__.__name__, "function": self._update_genetic_values.__name__},
+                )
+                raise ValueError(error_message)
+            animal.genetics.calculate_ebv_and_ranking_index(
+                animal.animal_type, mean_tbv_fat, mean_tbv_protein, animal.calves
+            )
 
     def _random_sample_with_replacement(self) -> AnimalPopulation:
         """Function to randomly sample the herd with replacement"""
@@ -527,7 +616,17 @@ class HerdFactory:
         )
 
     def _random_sample_with_replacement_by_type(self, animal_type: str) -> list[Animal]:
-        """Function to randomly sample a specific animal type with replacement"""
+        """
+        Function to randomly sample a specific animal type with replacement
+
+        Notes
+        -----
+        The use of `deepcopy` is necessary here because the same animal may be
+        randomly selected multiple times, and without it all duplicate entries
+        in `post_animals` would share the same object, meaning mutations to
+        one would affect all others.
+
+        """
         PRE_ANIMAL_DATA: dict[str, list[Animal]] = {
             "calf": self.pre_animal_population.calves,
             "heiferI": self.pre_animal_population.heiferIs,
@@ -597,7 +696,10 @@ class HerdFactory:
 
         post_animals = []
         try:
-            random_choices = random.choices(list(range(len(pre_animals))), k=animal_num)
+            random_choices = random.choices(
+                range(len(pre_animals)),
+                k=animal_num,
+            )
             for choice in random_choices:
                 animal = copy.deepcopy(pre_animals[choice])
                 animal.id = AnimalPopulation.next_id()
@@ -622,9 +724,12 @@ class HerdFactory:
     def initialize_herd(self) -> None:
         """
         Initialize an AnimalPopulation object for simulation, either from input data or generate from simulation.
-        This function also optionally saves the generated herd data into a JSON file.
-        The initialized herd with be randomly sampled with replacement,
-        and set as the class attribute `post_animal_population`.
+
+        Notes
+        -----
+        This function also optionally saves the generated herd data into a JSON file. The initialized herd with be
+        randomly sampled with replacement, and set as the class attribute `post_animal_population`.
+
         """
 
         AnimalConfig.initialize_animal_config()
@@ -633,7 +738,11 @@ class HerdFactory:
             AnimalConfig.milk_fat_percent, AnimalConfig.true_protein_percent, AnimalModuleConstants.MILK_LACTOSE
         )
         if self.init_herd:
-            if AnimalConfig.semen_type == "sexed":
+            uses_sexed_semen = AnimalConfig.selective_repro_strategy and (
+                AnimalConfig.heiferII_semen_allocation_proportions["sexed_dairy"] > 0
+                or AnimalConfig.cow_semen_allocation_proportions["sexed_dairy"] > 0
+            )
+            if uses_sexed_semen:
                 om.add_warning(
                     "Longer herd generation runtime",
                     "Herd initialized with sexed semen will result in significantly longer runtime.",
@@ -645,7 +754,7 @@ class HerdFactory:
                 timestamp: str = datetime.datetime.now().strftime("%d-%b-%Y_%a_%H-%M-%S")
                 save_path = Path.joinpath(self.save_animals_path, f"animal_population-{timestamp}.json")
                 om.dict_to_file_json(
-                    self.pre_animal_population.__repr__(),
+                    self.pre_animal_population.to_dict(),
                     save_path,
                     minify_output_file=True,
                 )

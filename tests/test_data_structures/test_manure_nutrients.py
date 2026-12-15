@@ -15,9 +15,13 @@ from RUFAS.data_structures.manure_types import ManureType
 @mark.parametrize("ammonium_frac_one", [0.1, 0.01, 0.99])
 @mark.parametrize("ammonium_frac_two", [0.5, 0.01, 0.99])
 def test_add_nitrogen_nutrient_request_results(
-        nitrogen_one: float, nitrogen_two: float, inorganic_frac_one: float, inorganic_frac_two: float,
-        ammonium_frac_one: float, ammonium_frac_two: float
-) -> None:
+    nitrogen_one: float,
+    nitrogen_two: float,
+    inorganic_frac_one: float,
+    inorganic_frac_two: float,
+    ammonium_frac_one: float,
+    ammonium_frac_two: float,
+):
     """Tests that the various nitrogen components of two ``NutrientRequestResults`` object are properly added together
     via the custom ``__add__`` method.
 
@@ -32,13 +36,13 @@ def test_add_nitrogen_nutrient_request_results(
         nitrogen=nitrogen_one,
         organic_nitrogen_fraction=organic_frac_one,
         inorganic_nitrogen_fraction=inorganic_frac_one,
-        ammonium_nitrogen_fraction=ammonium_frac_one
+        ammonium_nitrogen_fraction=ammonium_frac_one,
     )
     second_request = NutrientRequestResults(
         nitrogen=nitrogen_two,
         organic_nitrogen_fraction=organic_frac_two,
         inorganic_nitrogen_fraction=inorganic_frac_two,
-        ammonium_nitrogen_fraction=ammonium_frac_two
+        ammonium_nitrogen_fraction=ammonium_frac_two,
     )
     # Act
 
@@ -57,8 +61,8 @@ def test_add_nitrogen_nutrient_request_results(
 
         expected_organic_frac = 1 - expected_inorganic_frac
 
-        inorganic_total = (expected_inorganic_frac * expected_nitrogen)
-        ammonium_one = (ammonium_frac_one * inorganic_frac_one * nitrogen_one)
+        inorganic_total = expected_inorganic_frac * expected_nitrogen
+        ammonium_one = ammonium_frac_one * inorganic_frac_one * nitrogen_one
         ammonium_two = ammonium_frac_two * inorganic_frac_two * nitrogen_two
         expected_ammonium_frac = (ammonium_one + ammonium_two) / inorganic_total
 
@@ -77,8 +81,11 @@ def test_add_nitrogen_nutrient_request_results(
 @mark.parametrize("inorganic_frac_one", [0.5, 0.01, 0.99])
 @mark.parametrize("inorganic_frac_two", [0.2, 0.01, 0.99])
 def test_add_phosphorus_nutrient_request_results(
-        phosphorus_one: float, phosphorus_two: float, inorganic_frac_one: float, inorganic_frac_two: float,
-) -> None:
+    phosphorus_one: float,
+    phosphorus_two: float,
+    inorganic_frac_one: float,
+    inorganic_frac_two: float,
+):
     # Assemble
     organic_frac_one = 1 - inorganic_frac_one
     organic_frac_two = 1 - inorganic_frac_two
@@ -122,20 +129,17 @@ def test_add_phosphorus_nutrient_request_results(
 @mark.parametrize("dry_frac_one", [0.5, 0.01, 0.99])
 @mark.parametrize("dry_frac_two", [0.2, 0.01, 0.99])
 def test_add_matter_nutrient_request_results(
-        mass_one: float, mass_two: float, dry_frac_one: float, dry_frac_two: float) -> None:
+    mass_one: float, mass_two: float, dry_frac_one: float, dry_frac_two: float
+):
     # Assemble
     dry_matter_one = dry_frac_one * mass_one
     dry_matter_two = dry_frac_two * mass_two
 
     first_request = NutrientRequestResults(
-        total_manure_mass=mass_one,
-        dry_matter_fraction=dry_frac_one,
-        dry_matter=dry_matter_one
+        total_manure_mass=mass_one, dry_matter_fraction=dry_frac_one, dry_matter=dry_matter_one
     )
     second_request = NutrientRequestResults(
-        total_manure_mass=mass_two,
-        dry_matter_fraction=dry_frac_two,
-        dry_matter=dry_matter_two
+        total_manure_mass=mass_two, dry_matter_fraction=dry_frac_two, dry_matter=dry_matter_two
     )
 
     # Act
@@ -296,11 +300,13 @@ def test_manure_nutrients_invalid_init(manure_type: ManureType | str, nutrient_v
     """
     for key in nutrient_values:
         if nutrient_values[key] < 0:
-            with pytest.raises(ValueError, match=f"Field {key} must be non-negative."):
+            with pytest.raises(ValueError, match=f"ManureNutrients Error: field {key} must be non-negative."):
                 ManureNutrients(**nutrient_values, manure_type=manure_type)
             break
     if not manure_type:
-        with pytest.raises(ValueError, match="Field manure_type must be an instance of ManureType."):
+        with pytest.raises(
+            ValueError, match="ManureNutrients Error: field manure_type must be an instance of" " ManureType."
+        ):
             ManureNutrients(**nutrient_values, manure_type=manure_type)
 
 
@@ -481,3 +487,41 @@ def test_reset_values() -> None:
     assert reset == ManureNutrients(
         manure_type=ManureType.LIQUID, nitrogen=0, phosphorus=0, potassium=0, dry_matter=0, total_manure_mass=0
     )
+
+
+def test_volatile_solids_and_lignin_compositions() -> None:
+    """Test that volatile solids and lignin compositions are fractions of the total manure mass."""
+    nutrients = ManureNutrients(
+        manure_type=ManureType.LIQUID,
+        nitrogen=10.0,
+        total_manure_mass=200.0,
+        volatile_solids=50.0,
+        lignin=8.0,
+    )
+
+    assert nutrients.volatile_solids_composition == approx(0.25)
+    assert nutrients.lignin_composition == approx(0.04)
+
+
+def test_volatile_solids_and_lignin_compositions_with_no_mass() -> None:
+    """Test that volatile solids and lignin compositions are zero when there is no manure."""
+    nutrients = ManureNutrients(manure_type=ManureType.LIQUID)
+
+    assert nutrients.volatile_solids_composition == 0.0
+    assert nutrients.lignin_composition == 0.0
+
+
+def test_reset_values_zeroes_volatile_solids_and_lignin() -> None:
+    """Test that reset_values() also zeroes the volatile solids and lignin."""
+    nutrients = ManureNutrients(
+        manure_type=ManureType.LIQUID,
+        nitrogen=134,
+        total_manure_mass=131,
+        volatile_solids=55.0,
+        lignin=6.0,
+    )
+
+    reset = nutrients.reset_values()
+
+    assert reset.volatile_solids == 0.0
+    assert reset.lignin == 0.0

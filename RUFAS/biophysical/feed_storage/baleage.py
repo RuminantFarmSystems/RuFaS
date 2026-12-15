@@ -10,39 +10,39 @@ INITIAL_LOSS_PERIOD = 30
 
 class Baleage(Storage):
     """
-    Class representing Baleage storage, a subclass of Storage.
+    Represents Baleage storage, a subclass of ``Storage``.
 
     Parameters
     ----------
-    config : dict[str, str | float]
+    config : dict[str, str | float | list[str]]
         Configuration dictionary for the baleage storage.
 
     Attributes
     ----------
-    bale_density : float
-        Density of the bale, calculated based on the dry matter.
     post_wilting_moisture_percentage : float
         The post-wilting moisture level that baleage will dry down to (unitless).
+    bale_density : float
+        Density of the bale (kg/m^3).
 
-    Methods
-    -------
-    calculate_protein_loss():
-        Calculates the protein loss specific to Baleage storage.
     """
 
     def __init__(self, config: dict[str, str | float | list[str]]) -> None:
         super().__init__(config)
         post_wilting_moisture_percentage = config["post_wilting_moisture_percentage"]
-        assert isinstance(post_wilting_moisture_percentage, (float, int))
+        if not isinstance(post_wilting_moisture_percentage, (float, int)):
+            raise self._log_invalid_config_value_error(
+                "post_wilting_moisture_percentage", post_wilting_moisture_percentage, "a number"
+            )
         self.post_wilting_moisture_percentage: float = post_wilting_moisture_percentage
         bale_density = config["bale_density"]
-        assert isinstance(bale_density, (float, int))
+        if not isinstance(bale_density, (float, int)):
+            raise self._log_invalid_config_value_error("bale_density", bale_density, "a number")
         self.bale_density: float = bale_density
 
     def process_degradations(self, weather: Weather, time: RufasTime) -> None:
         """
         Processes the loss of moisture in baled crops, and calls the base class's implementation of
-        `process_degradations` to process the loss of dry matter.
+        ``process_degradations`` to process the loss of dry matter.
 
         Parameters
         ----------
@@ -65,7 +65,7 @@ class Baleage(Storage):
         Parameters
         ----------
         crops : list[HarvestedCrop]
-            List of HarvestedCrops to project degradations for.
+            List of ``HarvestedCrop`` objects to project degradations for.
         weather : Weather
             Weather instance containing all weather information for the simulation.
         time : RufasTime
@@ -83,11 +83,5 @@ class Baleage(Storage):
         return super().project_degradations(moisture_loss_projected_crops, weather, time)
 
     def calculate_protein_loss(self) -> None:
-        """
-        Calculate the protein loss specific to Baleage storage.
-
-        Returns
-        -------
-        None
-        """
+        """Calculate the protein loss specific to Baleage storage."""
         pass

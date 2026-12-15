@@ -1,5 +1,4 @@
 from math import exp
-from typing import Optional
 
 from RUFAS.biophysical.field.crop.crop_data import CropData
 
@@ -9,34 +8,33 @@ class GrowthConstraints:
     A class pertaining to growth constraints of crops.
 
     This class is focused on managing and applying growth constraints to crop processes, as described in the Growth
-    Constraints section of the SWAT model (5:3.1). It uses data from the `CropData` class to assess and apply these
+    Constraints section of the SWAT model (5:3.1). It uses data from the ``CropData`` class to assess and apply these
     constraints.
 
     Parameters
     ----------
-    crop_data : Optional[CropData], optional
-        A `CropData` object containing crop specifications and tracked attributes. If not provided,
-        a default `CropData` object is initialized with default values.
+    crop_data : CropData
+        A ``CropData`` object containing crop specifications and tracked attributes.
     water_stress : float, default 0.0
         Water stress for the day (unitless).
-    temp_stress : Optional[float], default None
+    temp_stress : float, default 0.0
         Temperature stress for the day (unitless).
-    nitrogen_stress : Optional[float], default None
+    nitrogen_stress : float, default 0.0
         Nitrogen stress for the day (unitless).
-    phosphorus_stress : Optional[float], default None
+    phosphorus_stress : float, default 0.0
         Phosphorus stress for the day (unitless).
 
     Attributes
     ----------
     data : CropData
-        A reference to the `crop_data` object on which the growth constraint operations are conducted.
+        A reference to the ``crop_data`` object on which the growth constraint operations are conducted.
     water_stress : float
         Water stress for the day (unitless).
-    temp_stress : Optional[float]
+    temp_stress : float
         Temperature stress for the day (unitless).
-    nitrogen_stress : Optional[float]
+    nitrogen_stress : float
         Nitrogen stress for the day (unitless).
-    phosphorus_stress : Optional[float]
+    phosphorus_stress : float
         Phosphorus stress for the day (unitless).
 
     Methods
@@ -64,13 +62,13 @@ class GrowthConstraints:
 
     def __init__(
         self,
-        crop_data: Optional[CropData] = None,
+        crop_data: CropData,
         water_stress: float = 0.0,
-        temp_stress: Optional[float] = None,
-        nitrogen_stress: Optional[float] = None,
-        phosphorus_stress: Optional[float] = None,
+        temp_stress: float = 0.0,
+        nitrogen_stress: float = 0.0,
+        phosphorus_stress: float = 0.0,
     ) -> None:
-        self.data = crop_data or CropData()
+        self.data = crop_data
 
         self.water_stress = water_stress
         self.temp_stress = temp_stress
@@ -79,8 +77,8 @@ class GrowthConstraints:
 
     def constrain_growth(
         self,
-        max_transpiration: float | None,
-        temperature: float | None,
+        max_transpiration: float,
+        temperature: float,
         simulate_water_stress: bool,
         simulate_temp_stress: bool,
         simulate_nitrogen_stress: bool,
@@ -91,9 +89,9 @@ class GrowthConstraints:
 
         Parameters
         ----------
-        max_transpiration : float | None
+        max_transpiration : float
             The maximum amount of transpiration possible (in mm) on this day, determined by soil conditions.
-        temperature : float | None
+        temperature : float
             The current air temperature in degrees Celsius.
         simulate_water_stress : bool
             Whether water stress should affect growth of all crops grown in the field.

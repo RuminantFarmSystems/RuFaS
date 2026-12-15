@@ -1,5 +1,4 @@
 from math import exp, inf
-from typing import Optional
 
 from RUFAS.biophysical.field.soil.soil_data import SoilData
 
@@ -10,11 +9,8 @@ class MineralizationDecomposition:
 
     Parameters
     ----------
-    soil_data : SoilData, optional
-        The SoilData object used by this module to track nitrogen mineralization and decomposition, creates new one
-        if one is not provided.
-    field_size : float, optional
-        Size of the field (ha).
+    soil_data : SoilData
+        The SoilData object used by this module to track nitrogen mineralization and decomposition.
 
     Attributes
     ----------
@@ -23,8 +19,8 @@ class MineralizationDecomposition:
 
     """
 
-    def __init__(self, soil_data: Optional[SoilData] = None, field_size: Optional[float] = None):
-        self.data = soil_data or SoilData(field_size=field_size)
+    def __init__(self, soil_data: SoilData):
+        self.data = soil_data
 
     def mineralize_and_decompose_nitrogen(self) -> None:
         """
@@ -172,21 +168,17 @@ class MineralizationDecomposition:
         Notes
         -----
         The values of the constant used to determine the nitrogen and phosphorus terms are 25 and 200, respectively.
+        A minimum value of 1e-5 is used to truncate the C:N objective function at a practical upper limit (SME #2990).
 
         """
-        nitrogen_term = (  # noqa: F841
-            MineralizationDecomposition._calculate_nutrient_term_for_residue_composition_factor(
-                carbon_nitrogen_ratio, 25
-            )
+        nitrogen_term = MineralizationDecomposition._calculate_nutrient_term_for_residue_composition_factor(
+            carbon_nitrogen_ratio, 25
         )
-        phosphorus_term = (  # noqa: F841
-            MineralizationDecomposition._calculate_nutrient_term_for_residue_composition_factor(  # noqa: F841, E501
-                carbon_phosphorus_ratio, 200
-            )
+        phosphorus_term = MineralizationDecomposition._calculate_nutrient_term_for_residue_composition_factor(
+            carbon_phosphorus_ratio, 200
         )
-        # temporary fix to replace the process based method for the effect of the soil C, N, and P on the decomposition
-        # rate factor
-        return 1
+        composition_factor = min([nitrogen_term, phosphorus_term, 1])
+        return max(composition_factor, 1e-5)
 
     @staticmethod
     def _calculate_decay_rate_constant(

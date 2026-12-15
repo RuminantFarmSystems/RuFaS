@@ -1,4 +1,3 @@
-import multiprocessing
 from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from types import SimpleNamespace
@@ -9,12 +8,12 @@ import pytest
 from pytest_mock import MockerFixture
 from packaging.version import Version
 
-from RUFAS.e2e_test_results_handler import E2ETestResultsHandler
 from RUFAS.input_manager import InputManager
 from RUFAS.output_manager import LogVerbosity, OutputManager
-from RUFAS.task_manager import MINIMUM_PYTHON_VERSION, TaskManager, TaskType
+from RUFAS.task_manager import EXCLUSIVE_TASK_TYPES, MINIMUM_PYTHON_VERSION, TaskManager, TaskType
 from RUFAS.units import MeasurementUnits
 from RUFAS.util import Utility
+from RUFAS.e2e_test_results_handler import E2ETestResultsHandler
 
 
 @pytest.fixture
@@ -28,6 +27,30 @@ def task_manager(mock_output_manager: MagicMock) -> TaskManager:
     tm = TaskManager()
     tm.output_manager = mock_output_manager
     return tm
+
+
+@pytest.fixture
+def e2e_comparison_args() -> dict[str, Any]:
+    """Provide arguments for processing an E2E result group."""
+    return {
+        "e2e_group": "freestall_e2e",
+        "task_id": "E2E comparison 1/1",
+        "e2e_runs": [
+            {
+                "output_prefix": "freestall_e2e_run_1",
+                "log_verbosity": LogVerbosity.ERRORS.value,
+                "exclude_info_maps": False,
+                "chunkification": False,
+                "maximum_memory_usage_percent": 80,
+                "maximum_memory_usage": 1000,
+                "save_chunk_threshold_call_count": 100,
+                "convert_variable_table_path": Path("/fake/conversion.json"),
+                "filters_directory": Path("/fake/filters"),
+                "use_accepted_ranges": False,
+                "logs_directory": Path("/fake/logs"),
+            }
+        ],
+    }
 
 
 @pytest.mark.parametrize(
@@ -65,23 +88,27 @@ def test_task_manager_init(
 
 
 @pytest.mark.parametrize(
-    "verbosity, exclude_info_maps, clear_output_directory, produce_graphics, suppress_log_files, metadata_depth_limit,"
-    "workers, is_end_to_end_test_task",
+    "verbosity, exclude_info_maps, clear_output_directory, produce_graphics, suppress_log_files, "
+    "metadata_depth_limit, workers, is_end_to_end_test_task, is_update_end_to_end_test_task, "
+    "use_dedicated_e2e_output_directory",
     [
-        (LogVerbosity.LOGS, True, True, True, True, 8, 1, False),
-        (LogVerbosity.CREDITS, True, True, True, True, 8, 2, False),
-        (LogVerbosity.ERRORS, True, True, True, True, 8, 3, False),
-        (LogVerbosity.WARNINGS, True, True, True, True, 8, 4, False),
-        (LogVerbosity.NONE, True, True, True, True, 8, 5, False),
-        (LogVerbosity.LOGS, False, True, True, True, 8, 6, False),
-        (LogVerbosity.CREDITS, False, True, True, True, 8, 7, False),
-        (LogVerbosity.ERRORS, False, True, True, True, 8, 8, False),
-        (LogVerbosity.WARNINGS, False, True, True, True, 8, 9, False),
-        (LogVerbosity.NONE, False, True, True, True, 8, 10, False),
-        (LogVerbosity.ERRORS, False, True, True, True, 8, 8, True),
+        (LogVerbosity.LOGS, True, True, True, True, 8, 1, False, False, True),
+        (LogVerbosity.CREDITS, True, True, True, True, 8, 2, False, False, True),
+        (LogVerbosity.ERRORS, True, True, True, True, 8, 3, False, False, True),
+        (LogVerbosity.WARNINGS, True, True, True, True, 8, 4, False, False, True),
+        (LogVerbosity.NONE, True, True, True, True, 8, 5, False, False, True),
+        (LogVerbosity.LOGS, False, True, True, True, 8, 6, False, False, True),
+        (LogVerbosity.CREDITS, False, True, True, True, 8, 7, False, False, True),
+        (LogVerbosity.ERRORS, False, True, True, True, 8, 8, False, False, True),
+        (LogVerbosity.WARNINGS, False, True, True, True, 8, 9, False, False, True),
+        (LogVerbosity.NONE, False, True, True, True, 8, 10, False, False, True),
+        (LogVerbosity.ERRORS, False, True, True, True, 8, 8, True, False, True),
+        (LogVerbosity.LOGS, False, True, True, True, 8, 1, False, True, True),
+        (LogVerbosity.ERRORS, False, False, True, True, 8, 8, True, False, False),
+        (LogVerbosity.LOGS, False, False, True, True, 8, 1, False, True, False),
     ],
 )
-def test_task_manager_start(
+def test_task_manager_start(  # noqa: C901
     verbosity: LogVerbosity,
     exclude_info_maps: bool,
     clear_output_directory: bool,
@@ -92,14 +119,32 @@ def test_task_manager_start(
     mocker: MockerFixture,
     mock_output_manager: OutputManager,
     is_end_to_end_test_task: bool,
+    is_update_end_to_end_test_task: bool,
+    use_dedicated_e2e_output_directory: bool,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Unit test for TaskManager.start() with and without the e2e summary branch."""
+    """Tests task execution, E2E processing, and dedicated E2E output directory handling."""
     tm = TaskManager()
     tm.output_manager = mock_output_manager
 
-    mock_im = mocker.MagicMock(auto_spec=InputManager)
+    metadata_path = Path("metadata/path")
+    output_directory = Path("output/directory")
+    logs_directory = Path("logs/directory")
+    json_output_directory = Path("output/JSONs")
+    e2e_output_subdirectory = "end_to_end_testing"
+    e2e_output_directory = output_directory / e2e_output_subdirectory
+
+    is_e2e_execution = is_end_to_end_test_task or is_update_end_to_end_test_task
+    should_prepare_e2e_directory = is_e2e_execution and use_dedicated_e2e_output_directory
+
+    mock_im = mocker.MagicMock(spec=InputManager)
     mocker.patch("RUFAS.task_manager.InputManager", return_value=mock_im)
-    mock_start_data = mocker.patch.object(mock_im, "start_data_processing", return_value=True)
+
+    mock_start_data = mocker.patch.object(
+        mock_im,
+        "start_data_processing",
+        return_value=True,
+    )
     mock_get_data = mocker.patch.object(
         mock_im,
         "get_data",
@@ -108,41 +153,153 @@ def test_task_manager_start(
             "input_data_csv_export_path": "",
             "input_data_csv_import_path": "",
             "export_input_data_to_csv": False,
+            "use_dedicated_e2e_output_directory": use_dedicated_e2e_output_directory,
+            "e2e_output_subdirectory": e2e_output_subdirectory,
         },
     )
 
-    mock_run_startup_sequence = mocker.patch.object(mock_output_manager, "run_startup_sequence")
-    mock_print_credits = mocker.patch.object(mock_output_manager, "print_credits")
-    mock_add_log = mocker.patch.object(mock_output_manager, "add_log")
+    mock_handle_post_processing = mocker.patch.object(
+        TaskManager,
+        "handle_post_processing",
+    )
+    mock_run_startup_sequence = mocker.patch.object(
+        mock_output_manager,
+        "run_startup_sequence",
+    )
+    mock_print_credits = mocker.patch.object(
+        mock_output_manager,
+        "print_credits",
+    )
+    mock_add_log = mocker.patch.object(
+        mock_output_manager,
+        "add_log",
+    )
+
     mocker.patch.object(tm, "get_rufas_version", return_value="1.0.0")
     mock_check_dependencies = mocker.patch.object(tm, "check_dependencies")
     mock_check_python_version = mocker.patch.object(tm, "check_python_version")
 
-    if not is_end_to_end_test_task:
-        mock_parse_input_tasks = mocker.patch.object(tm, "_parse_input_tasks", return_value=([{}], [{}]))
-        mock_expand_multi_runs_to_single_runs = mocker.patch.object(
-            tm, "_expand_multi_runs_to_single_runs", return_value=[{}]
-        )
-    else:
-        e2e_task = {
-            "task_type": TaskType.END_TO_END_TESTING,
-            "output_prefix": "test_prefix",
-            "json_output_directory": Path("out/e2e"),
-        }
-        mock_parse_input_tasks = mocker.patch.object(tm, "_parse_input_tasks", return_value=([e2e_task], [{}]))
-        mock_expand_multi_runs_to_single_runs = mocker.patch.object(
-            tm, "_expand_multi_runs_to_single_runs", return_value=[]
-        )
+    mock_pool = mocker.patch("RUFAS.task_manager.multiprocessing.Pool")
 
-    mock_run_tasks = mocker.patch.object(tm, "_run_tasks")
-    mock_summarize = mocker.patch.object(mock_output_manager, "summarize_e2e_test_results")
+    mock_prepare_e2e_output_directory = mocker.patch.object(
+        tm,
+        "_prepare_e2e_output_directory",
+        return_value=e2e_output_directory,
+    )
+
+    parsed_single_run_args: list[dict[str, Any]] = []
+    parsed_multi_run_args: list[dict[str, Any]] = []
+
+    if is_end_to_end_test_task:
+        parsed_multi_run_args = [
+            {
+                "task_type": TaskType.END_TO_END_TESTING,
+                "output_prefix": "test_group",
+                "random_seeds": [42],
+                "json_output_directory": json_output_directory,
+            }
+        ]
+
+    elif is_update_end_to_end_test_task:
+        parsed_multi_run_args = [
+            {
+                "task_type": TaskType.UPDATE_E2E_TEST_RESULTS,
+                "output_prefix": "update_prefix",
+                "random_seeds": [42],
+                "json_output_directory": json_output_directory,
+            }
+        ]
+
+    else:
+        parsed_single_run_args = [
+            {
+                "task_type": TaskType.SIMULATION_SINGLE_RUN,
+                "output_prefix": "single_run",
+                "random_seed": 42,
+                "json_output_directory": json_output_directory,
+            }
+        ]
+        parsed_multi_run_args = [
+            {
+                "task_type": TaskType.SIMULATION_MULTI_RUN,
+                "output_prefix": "multi_run",
+                "multi_run_counts": 1,
+                "json_output_directory": json_output_directory,
+            }
+        ]
+
+    mock_parse_input_tasks = mocker.patch.object(
+        tm,
+        "_parse_input_tasks",
+        return_value=(parsed_single_run_args, parsed_multi_run_args),
+    )
+
+    def expand_multi_runs(
+        multi_run_args: list[dict[str, Any]],
+    ) -> list[dict[str, Any]]:
+        """Expands mocked tasks while preserving their configured output paths."""
+        expanded_args: list[dict[str, Any]] = []
+
+        for task_args in multi_run_args:
+            expanded_task = task_args.copy()
+
+            if task_args["task_type"] in (
+                TaskType.END_TO_END_TESTING,
+                TaskType.UPDATE_E2E_TEST_RESULTS,
+            ):
+                expanded_task["e2e_group"] = task_args["output_prefix"]
+                expanded_task["random_seed"] = 42
+                expanded_task["output_prefix"] = f"{task_args['output_prefix']}_run_1"
+                expanded_task.pop("random_seeds")
+            else:
+                expanded_task["task_type"] = TaskType.SIMULATION_SINGLE_RUN
+                expanded_task["random_seed"] = 42
+
+            expanded_args.append(expanded_task)
+
+        return expanded_args
+
+    mock_expand_multi_runs_to_single_runs = mocker.patch.object(
+        tm,
+        "_expand_multi_runs_to_single_runs",
+        side_effect=expand_multi_runs,
+    )
+
+    mock_run_tasks = mocker.patch.object(
+        tm,
+        "_run_tasks",
+        return_value=[],
+    )
+
+    expected_results_random_seeds = (
+        {
+            "test_group": {
+                "Animal": [42, 51],
+                "CropAndSoil": [42, 51],
+                "Manure": [42, 51],
+                "Feed": [42, 51],
+            },
+        }
+        if is_end_to_end_test_task
+        else {}
+    )
+
+    mock_process_e2e_results = mocker.patch.object(
+        tm,
+        "_process_e2e_results",
+        return_value=(True, expected_results_random_seeds),
+    )
+    mock_summarize = mocker.patch.object(
+        mock_output_manager,
+        "summarize_e2e_test_results",
+    )
 
     tm.start(
-        metadata_path=Path("metadata/path"),
+        metadata_path=metadata_path,
         verbosity=verbosity,
         exclude_info_maps=exclude_info_maps,
-        output_directory=Path("output/directory"),
-        logs_directory=Path("logs/directory"),
+        output_directory=output_directory,
+        logs_directory=logs_directory,
         clear_output_directory=clear_output_directory,
         produce_graphics=produce_graphics,
         suppress_log_files=suppress_log_files,
@@ -152,7 +309,7 @@ def test_task_manager_start(
     mock_run_startup_sequence.assert_called_once_with(
         verbosity=verbosity,
         exclude_info_maps=exclude_info_maps,
-        output_directory=Path("output/directory"),
+        output_directory=output_directory,
         clear_output_directory=clear_output_directory,
         chunkification=False,
         max_memory_usage_percent=0,
@@ -164,64 +321,162 @@ def test_task_manager_start(
         is_end_to_end_testing_run=False,
     )
 
-    info_map = {"class": TaskManager.__name__, "function": TaskManager.start.__name__}
-    expanded_len = 1 if is_end_to_end_test_task else 2
-    expected_add_log_calls = [
-        call("Task Manager Start", "Task Manager Started.", info_map),
-        call("Task Manager workers", f"Task Manager is going to run {workers} in parallel.", info_map),
-        call("Task Manager parsed tasks", "Parsed 2 tasks args.", info_map),
-        call("Task Manager expanded tasks", f"Expanded task args to {expanded_len}. Starting the tasks...", info_map),
-    ]
-    mock_add_log.assert_has_calls(expected_add_log_calls)
-
-    mock_start_data.assert_called_once_with(Path("metadata/path"), Path(""))
-    mock_get_data.assert_called_once_with("tasks")
-    mock_parse_input_tasks.assert_called_once()
-    mock_expand_multi_runs_to_single_runs.assert_called_once()
-
-    if not is_end_to_end_test_task:
-        mock_run_tasks.assert_called_once_with(
-            [{"task_id": "1/2"}, {"task_id": "2/2"}],
-            produce_graphics,
-            metadata_depth_limit,
-            workers,
-            Path("metadata/path"),
-        )
-        mock_summarize.assert_not_called()
-    else:
-        args, _kwargs = mock_run_tasks.call_args
-        runnable_passed = args[0]
-        assert len(runnable_passed) == 1
-        assert runnable_passed[0]["task_id"] == "1/1"
-        assert args[1] == produce_graphics
-        assert args[2] == metadata_depth_limit
-        assert args[3] == workers
-        assert args[4] == Path("metadata/path")
-
-        mock_add_log.assert_any_call(
-            "Summarizing e2e test results",
-            "Gathering e2e results for ['test_prefix']...",
-            info_map,
-        )
-        mock_summarize.assert_called_once_with(Path("out/e2e"), ["test_prefix"])
-
+    mock_check_python_version.assert_called_once_with()
+    mock_check_dependencies.assert_called_once_with()
     mock_print_credits.assert_called_once_with("1.0.0")
-    mock_check_dependencies.assert_called_once()
-    mock_check_python_version.assert_called_once()
+
+    mock_start_data.assert_called_once_with(
+        metadata_path=metadata_path,
+        input_root=Path(""),
+        task_id="TASK MANAGER",
+        cross_validation_file_paths=None,
+    )
+    mock_get_data.assert_called_once_with("tasks")
+    mock_parse_input_tasks.assert_called_once_with()
+    mock_expand_multi_runs_to_single_runs.assert_called_once_with(parsed_multi_run_args)
+
+    if workers > 1:
+        mock_pool.assert_called_once_with(workers, maxtasksperchild=1)
+        assert tm.pool is mock_pool.return_value
+    else:
+        mock_pool.assert_not_called()
+        assert tm.pool is None
+
+    if should_prepare_e2e_directory:
+        mock_prepare_e2e_output_directory.assert_called_once_with(
+            output_directory=output_directory,
+            e2e_output_subdirectory=e2e_output_subdirectory,
+        )
+        expected_json_output_directory = e2e_output_directory
+    else:
+        mock_prepare_e2e_output_directory.assert_not_called()
+        expected_json_output_directory = json_output_directory
+
+    for task_args in parsed_multi_run_args:
+        assert task_args["json_output_directory"] == expected_json_output_directory
+
+    runnable_args = mock_run_tasks.call_args.args[0]
+
+    mock_run_tasks.assert_called_once_with(
+        runnable_args,
+        produce_graphics,
+        metadata_depth_limit,
+        workers,
+        metadata_path,
+        output_directory,
+        verbosity,
+    )
+
+    assert len(runnable_args) == (1 if is_e2e_execution else 2)
+
+    for index, task_args in enumerate(runnable_args, start=1):
+        assert task_args["task_id"] == f"{index}/{len(runnable_args)}"
+        assert task_args["json_output_directory"] == expected_json_output_directory
+
+    if is_e2e_execution:
+        e2e_group = "test_group" if is_end_to_end_test_task else "update_prefix"
+
+        mock_process_e2e_results.assert_called_once_with(
+            comparison_args=[
+                {
+                    "e2e_group": e2e_group,
+                    "e2e_runs": runnable_args,
+                    "task_id": "E2E comparison 1/1",
+                }
+            ],
+            produce_graphics=produce_graphics,
+            metadata_depth_limit=metadata_depth_limit,
+            workers=workers,
+            output_directory=output_directory,
+            verbosity=verbosity,
+        )
+    else:
+        mock_process_e2e_results.assert_not_called()
+
+    if is_end_to_end_test_task:
+        mock_summarize.assert_called_once_with(
+            json_output_directory=expected_json_output_directory,
+            output_prefixes=["test_group"],
+            e2e_random_seeds={"test_group": [42]},
+            failed_e2e_groups=[],
+            expected_results_random_seeds=expected_results_random_seeds,
+        )
+    else:
+        mock_summarize.assert_not_called()
+
+    captured = capsys.readouterr()
+
+    if is_update_end_to_end_test_task:
+        assert "Reminder: remove the autogenerated // WARNING line" in captured.out
+    else:
+        assert "Reminder: remove the autogenerated // WARNING line" not in captured.out
+
+    mock_handle_post_processing.assert_called_once_with(
+        args={
+            "exclude_info_maps": exclude_info_maps,
+            "variable_name_style": "verbose",
+            "logs_directory": logs_directory,
+            "suppress_log_files": suppress_log_files,
+            "input_data_csv_export_path": Path(""),
+            "input_data_csv_import_path": Path(""),
+            "output_prefix": "task_manager",
+        },
+        input_manager=mock_im,
+        output_manager=mock_output_manager,
+        task_id="TASK_MANAGER",
+        should_flush_im_pool=False,
+        export_input_data_to_csv=False,
+    )
+
+    mock_add_log.assert_any_call(
+        "Task Manager Start",
+        "Task Manager Started.",
+        {
+            "class": TaskManager.__name__,
+            "function": TaskManager.start.__name__,
+        },
+    )
 
 
-def test_task_manager_start_invalid_data(mocker: MockerFixture, mock_output_manager: OutputManager) -> None:
+def test_task_manager_start_invalid_data(
+    mocker: MockerFixture,
+    mock_output_manager: OutputManager,
+) -> None:
     """Test TaskManager.start() with invalid input data."""
     mock_task_manager = TaskManager()
-    mocker.patch.object(mock_task_manager, "check_python_version")
-    mocker.patch.object(mock_task_manager, "check_dependencies")
+
+    mock_check_python_version = mocker.patch.object(
+        mock_task_manager,
+        "check_python_version",
+    )
+    mock_check_dependencies = mocker.patch.object(
+        mock_task_manager,
+        "check_dependencies",
+    )
+
     mock_input_manager = mocker.MagicMock(auto_spec=InputManager)
-    mocker.patch.object(mock_input_manager, "start_data_processing", return_value=False)
-    mocker.patch("RUFAS.task_manager.InputManager", return_value=mock_input_manager)
+    mock_start_data_processing = mocker.patch.object(
+        mock_input_manager,
+        "start_data_processing",
+        return_value=False,
+    )
+    mocker.patch(
+        "RUFAS.task_manager.InputManager",
+        return_value=mock_input_manager,
+    )
+
     mock_add_log = mocker.patch.object(mock_output_manager, "add_log")
     mock_task_manager.output_manager = mock_output_manager
 
-    with pytest.raises(Exception, match="Task Manager's input data is invalid."):
+    mock_handle_post_processing = mocker.patch.object(
+        TaskManager,
+        "handle_post_processing",
+    )
+
+    with pytest.raises(
+        Exception,
+        match="Task Manager's input data is invalid.",
+    ):
         mock_task_manager.start(
             Path("metadata/path"),
             LogVerbosity.NONE,
@@ -234,11 +489,38 @@ def test_task_manager_start_invalid_data(mocker: MockerFixture, mock_output_mana
             8,
         )
 
-    mock_add_log.assert_called_with(
-        "Validation counts",
-        mocker.ANY,
-        {"class": "TaskManager", "function": "handle_post_processing", "units": MeasurementUnits.UNITLESS},
+    mock_add_log.assert_called_once_with(
+        "Task Manager Start",
+        "Task Manager Started.",
+        {
+            "class": "TaskManager",
+            "function": "start",
+        },
     )
+
+    mock_start_data_processing.assert_called_once_with(
+        metadata_path=Path("metadata/path"),
+        input_root=Path(""),
+        task_id="TASK MANAGER",
+        cross_validation_file_paths=None,
+    )
+
+    mock_handle_post_processing.assert_called_once_with(
+        args={
+            "exclude_info_maps": False,
+            "variable_name_style": "verbose",
+            "logs_directory": Path("logs/directory"),
+            "suppress_log_files": False,
+            "output_prefix": "task_manager",
+        },
+        input_manager=mock_input_manager,
+        output_manager=mock_output_manager,
+        task_id="TASK_MANAGER",
+        should_flush_im_pool=True,
+    )
+
+    mock_check_dependencies.assert_called_once()
+    mock_check_python_version.assert_called_once()
 
 
 def test_set_random_seed(mock_output_manager: OutputManager, mocker: MockerFixture) -> None:
@@ -288,60 +570,349 @@ def test_set_random_seed_with_parameters(
     )
 
 
-def test_parse_input_tasks(task_manager: TaskManager, mocker: MockerFixture) -> None:
-    """Unit test for TaskManager._parse_input_tasks()"""
-    task_data = {
+@pytest.fixture
+def sample_task() -> dict[str, Any]:
+    """Create a valid task configuration for testing."""
+    return {
+        "task_type": "SIMULATION_SINGLE_RUN",
+        "metadata_file_path": "/path/to/sim",
+        "output_directory": "/output",
+        "filters_directory": "/output/filters",
+        "csv_output_directory": "/output/CSV",
+        "json_output_directory": "/output/JSON",
+        "report_directory": "/output/reports",
+        "graphics_directory": "/output/graphics",
+        "output_pool_path": "/output",
+        "save_animals_directory": "/output/herd",
+        "logs_directory": "/output/logs",
+        "suppress_log_files": False,
+        "properties_file_path": "path/to/properties",
+        "comparison_properties_file_path": "path/to/comparison/properties",
+        "convert_variable_table_path": "dummy.csv",
+    }
+
+
+@pytest.fixture
+def sample_task_config(sample_task: dict[str, Any]) -> dict[str, Any]:
+    """Create a valid TaskManager task input configuration."""
+    return {
         "export_input_data_to_csv": False,
         "input_data_csv_export_path": "",
         "input_data_csv_import_path": "",
-        "tasks": [
-            {
-                "task_type": "Herd Initialization",
-                "metadata_file_path": "/path/to/herd",
-                "output_directory": "/output",
-                "filters_directory": "/output/filters",
-                "csv_output_directory": "/output/CSV",
-                "json_output_directory": "/output/JSON",
-                "report_directory": "/output/reports",
-                "graphics_directory": "/output/graphics",
-                "output_pool_path": "/output",
-                "save_animals_directory": "/output/herd",
-                "logs_directory": "/output/logs",
-                "suppress_log_files": True,
-                "properties_file_path": "path/to/properties",
-                "comparison_properties_file_path": "path/to/comparison/properties",
-                "convert_variable_table_path": "dummy.csv",
-            },
-            {
-                "task_type": "SIMULATION_MULTI_RUN",
-                "metadata_file_path": "/path/to/sim",
-                "output_directory": "/output",
-                "filters_directory": "/output/filters",
-                "csv_output_directory": "/output/CSV",
-                "json_output_directory": "/output/JSON",
-                "report_directory": "/output/reports",
-                "graphics_directory": "/output/graphics",
-                "output_pool_path": "/output",
-                "save_animals_directory": "/output/herd",
-                "logs_directory": "/output/logs",
-                "suppress_log_files": False,
-                "properties_file_path": "path/to/properties",
-                "comparison_properties_file_path": "path/to/comparison/properties",
-                "convert_variable_table_path": "dummy.csv",
-            },
-        ],
+        "tasks": [sample_task],
     }
-    mock_input_manager = mocker.MagicMock(auto_spec=InputManager)
-    mock_get_data = mocker.patch.object(mock_input_manager, "get_data", return_value=task_data)
-    mocker.patch("RUFAS.task_manager.InputManager", return_value=mock_input_manager)
+
+
+@pytest.fixture
+def mock_task_input_manager(
+    task_manager: TaskManager,
+    sample_task_config: dict[str, Any],
+    mocker: MockerFixture,
+) -> MagicMock:
+    """Configure a mocked InputManager for task parsing tests."""
+    mock_input_manager: MagicMock = mocker.MagicMock(spec=InputManager)
+    mock_input_manager.get_data.return_value = sample_task_config
+    mock_input_manager.get_metadata.return_value = {"test_property": "test_value"}
+
     task_manager.input_manager = mock_input_manager
+    return mock_input_manager
+
+
+def test_parse_input_tasks(
+    task_manager: TaskManager,
+    sample_task_config: dict[str, Any],
+    mock_task_input_manager: MagicMock,
+) -> None:
+    """Test successful parsing and normalization of single-run and multi-run tasks."""
+    single_task = sample_task_config["tasks"][0]
+    single_task["task_type"] = "Herd Initialization"
+
+    multi_task = {
+        **single_task,
+        "task_type": "SIMULATION_MULTI_RUN",
+        "random_seeds": [1, 2, 3],
+        "saved_output_pools": [{"name": "previous_pool", "path": "/output/previous_pool.json"}],
+    }
+    sample_task_config["tasks"].append(multi_task)
 
     single, multi = task_manager._parse_input_tasks()
+
     assert len(single) == 1
     assert len(multi) == 1
+
     assert single[0]["task_type"] == TaskType.HERD_INITIALIZATION
     assert multi[0]["task_type"] == TaskType.SIMULATION_MULTI_RUN
-    mock_get_data.assert_called_once_with("tasks")
+
+    # Single-run tasks use one random seed.
+    assert single[0]["random_seed"] == 0
+    assert "random_seeds" not in single[0]
+
+    # Multi-run tasks retain the random seed list.
+    assert multi[0]["random_seeds"] == [1, 2, 3]
+    assert "random_seed" not in multi[0]
+
+    # Verify shared configuration.
+    for task in single + multi:
+        assert task["input_patch"] is None
+        assert task["export_input_data_to_csv"] is False
+        assert task["input_data_csv_export_path"] == Path("")
+        assert task["input_data_csv_import_path"] == Path("")
+        assert task["task_manager_metadata_properties"] == {"test_property": "test_value"}
+
+        assert task["metadata_file_path"] == Path("/path/to/sim")
+        assert task["properties_file_path"] == Path("path/to/properties")
+        assert task["comparison_properties_file_path"] == Path("path/to/comparison/properties")
+        assert task["convert_variable_table_path"] == Path("dummy.csv")
+        assert task["logs_directory"] == Path("/output/logs")
+        assert task["save_animals_directory"] == Path("/output/herd")
+        assert task["filters_directory"] == Path("/output/filters")
+        assert task["csv_output_directory"] == Path("/output/CSV")
+        assert task["json_output_directory"] == Path("/output/JSON")
+        assert task["report_directory"] == Path("/output/reports")
+        assert task["graphics_directory"] == Path("/output/graphics")
+        assert task["output_pool_path"] == Path("/output")
+        assert task["suppress_log_files"] is False
+
+    assert single[0]["saved_output_pools"] == []
+    assert multi[0]["saved_output_pools"] == [{"name": "previous_pool", "path": Path("/output/previous_pool.json")}]
+
+    mock_task_input_manager.get_data.assert_called_once_with("tasks")
+    mock_task_input_manager.get_metadata.assert_called_once_with("properties")
+
+
+@pytest.mark.parametrize(
+    "tasks",
+    [None, []],
+)
+def test_parse_input_tasks_no_tasks(
+    task_manager: TaskManager,
+    sample_task_config: dict[str, Any],
+    mock_task_input_manager: MagicMock,
+    mocker: MockerFixture,
+    tasks: list[dict[str, Any]] | None,
+) -> None:
+    """Test that missing or empty task lists raise and log a ValueError."""
+    if tasks is None:
+        sample_task_config.pop("tasks")
+    else:
+        sample_task_config["tasks"] = tasks
+
+    mock_add_error = mocker.patch.object(task_manager.output_manager, "add_error")
+
+    with pytest.raises(ValueError, match="No tasks found in task input config."):
+        task_manager._parse_input_tasks()
+
+    mock_add_error.assert_called_once_with(
+        "TaskManager Task Config Error",
+        "No tasks found in task input config.",
+        info_map={
+            "class": TaskManager.__name__,
+            "function": "_parse_input_tasks",
+        },
+    )
+
+    mock_task_input_manager.get_metadata.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "task_types",
+    [
+        ["END_TO_END_TESTING", "SIMULATION_SINGLE_RUN"],
+        ["UPDATE_E2E_TEST_RESULTS", "SIMULATION_MULTI_RUN"],
+        ["END_TO_END_TESTING", "UPDATE_E2E_TEST_RESULTS"],
+        [
+            "END_TO_END_TESTING",
+            "SIMULATION_SINGLE_RUN",
+            "SIMULATION_MULTI_RUN",
+        ],
+    ],
+)
+def test_parse_input_tasks_exclusive_task_conflict(
+    task_manager: TaskManager,
+    sample_task_config: dict[str, Any],
+    mock_task_input_manager: MagicMock,
+    mocker: MockerFixture,
+    task_types: list[str],
+) -> None:
+    """Test that exclusive task types cannot be mixed with other task types."""
+    base_task = sample_task_config["tasks"][0]
+
+    sample_task_config["tasks"] = [{**base_task, "task_type": task_type} for task_type in task_types]
+
+    mock_add_error = mocker.patch.object(task_manager.output_manager, "add_error")
+
+    with pytest.raises(ValueError) as exc_info:
+        task_manager._parse_input_tasks()
+
+    error_message = str(exc_info.value)
+
+    assert "tasks cannot be run with other task types" in error_message
+    assert "Conflicting task types:" in error_message
+
+    # At least one exclusive type must be identified as the rejected task.
+    exclusive_names = {task_type.name for task_type in EXCLUSIVE_TASK_TYPES}
+    reported_exclusive = next(
+        name for name in exclusive_names if error_message.startswith(f"{name} tasks cannot be run")
+    )
+
+    expected_conflicts = sorted(
+        TaskType.from_string(task_type).name
+        for task_type in task_types
+        if TaskType.from_string(task_type).name != reported_exclusive
+    )
+
+    assert f"Conflicting task types: {', '.join(expected_conflicts)}." in error_message
+
+    mock_add_error.assert_called_once_with(
+        "Task Type Conflict",
+        error_message,
+        info_map={
+            "class": TaskManager.__name__,
+            "function": "_parse_input_tasks",
+        },
+    )
+
+    mock_task_input_manager.get_metadata.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "task_type",
+    [
+        "END_TO_END_TESTING",
+        "UPDATE_E2E_TEST_RESULTS",
+    ],
+)
+def test_parse_input_tasks_exclusive_task_alone(
+    task_manager: TaskManager,
+    sample_task_config: dict[str, Any],
+    mock_task_input_manager: MagicMock,
+    mocker: MockerFixture,
+    task_type: str,
+) -> None:
+    """Test that an exclusive task type is accepted when used alone."""
+    sample_task_config["tasks"][0]["task_type"] = task_type
+
+    mock_add_error = mocker.patch.object(task_manager.output_manager, "add_error")
+
+    single, multi = task_manager._parse_input_tasks()
+
+    parsed_tasks = single + multi
+
+    assert len(parsed_tasks) == 1
+    assert parsed_tasks[0]["task_type"] == TaskType.from_string(task_type)
+    mock_add_error.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "random_seeds",
+    [
+        [],
+        None,
+        42,
+        "42",
+        (1, 2),
+    ],
+)
+def test_parse_input_tasks_invalid_random_seeds(
+    task_manager: TaskManager,
+    sample_task_config: dict[str, Any],
+    mock_task_input_manager: MagicMock,
+    mocker: MockerFixture,
+    random_seeds: Any,
+) -> None:
+    """Test that random seeds must be provided as a non-empty list."""
+    sample_task_config["tasks"][0]["random_seeds"] = random_seeds
+
+    mock_add_error = mocker.patch.object(task_manager.output_manager, "add_error")
+
+    with pytest.raises(ValueError, match="Random seeds must be a non-empty list."):
+        task_manager._parse_input_tasks()
+
+    mock_add_error.assert_called_once_with(
+        "Invalid Random Seeds",
+        "Random seeds must be provided as a non-empty list, or omitted to use the default seed [0].",
+        info_map={
+            "class": TaskManager.__name__,
+            "function": "_parse_input_tasks",
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    "random_seeds",
+    [
+        [1, 2],
+        [1, 2, 3],
+    ],
+)
+def test_parse_input_tasks_single_run_multiple_seeds(
+    task_manager: TaskManager,
+    sample_task_config: dict[str, Any],
+    mock_task_input_manager: MagicMock,
+    mocker: MockerFixture,
+    random_seeds: list[int],
+) -> None:
+    """Test that single-run simulations reject multiple random seeds."""
+    sample_task_config["tasks"][0]["task_type"] = "SIMULATION_SINGLE_RUN"
+    sample_task_config["tasks"][0]["random_seeds"] = random_seeds
+
+    mock_add_error = mocker.patch.object(task_manager.output_manager, "add_error")
+
+    with pytest.raises(
+        ValueError,
+        match="SIMULATION_SINGLE_RUN task type selected but multiple random seeds specified",
+    ):
+        task_manager._parse_input_tasks()
+
+    mock_add_error.assert_called_once_with(
+        "Single Run Random Seed Error",
+        "SIMULATION_SINGLE_RUN task type requires exactly one random seed, but the specified "
+        f"random seeds list contains {len(random_seeds)} seeds. Check task input specifications "
+        "and confirm the task type and random seeds selected.",
+        info_map={
+            "class": TaskManager.__name__,
+            "function": "_parse_input_tasks",
+        },
+    )
+
+
+def test_parse_input_tasks_optional_fields(
+    task_manager: TaskManager,
+    sample_task_config: dict[str, Any],
+    mock_task_input_manager: MagicMock,
+) -> None:
+    """Test optional paths, saved pools, and shared configuration propagation."""
+    task = sample_task_config["tasks"][0]
+
+    task.pop("convert_variable_table_path")
+    task["saved_output_pools"] = [
+        {"name": "pool_1", "path": "/output/pool_1.json"},
+        {"name": "pool_2", "path": "/output/pool_2.json"},
+    ]
+    task["random_seeds"] = [42]
+
+    sample_task_config["export_input_data_to_csv"] = True
+    sample_task_config["input_data_csv_export_path"] = "/export"
+    sample_task_config["input_data_csv_import_path"] = "/import"
+
+    single, multi = task_manager._parse_input_tasks()
+
+    assert len(single) == 1
+    assert multi == []
+
+    parsed_task = single[0]
+
+    assert parsed_task["convert_variable_table_path"] is None
+    assert parsed_task["random_seed"] == 42
+
+    assert parsed_task["saved_output_pools"] == [
+        {"name": "pool_1", "path": Path("/output/pool_1.json")},
+        {"name": "pool_2", "path": Path("/output/pool_2.json")},
+    ]
+
+    assert parsed_task["export_input_data_to_csv"] is True
+    assert parsed_task["input_data_csv_export_path"] == Path("/export")
+    assert parsed_task["input_data_csv_import_path"] == Path("/import")
 
 
 def test_expand_multi_runs_to_single_runs(task_manager: TaskManager) -> None:
@@ -350,6 +921,204 @@ def test_expand_multi_runs_to_single_runs(task_manager: TaskManager) -> None:
     results = task_manager._expand_multi_runs_to_single_runs(multi_run_args)
     assert len(results) == 3
     assert all(arg["task_type"] == TaskType.SIMULATION_SINGLE_RUN for arg in results)
+
+
+@pytest.mark.parametrize("directory_exists", [True, False])
+@pytest.mark.parametrize(
+    "e2e_output_subdirectory",
+    ["end_to_end_testing", "custom_e2e_results"],
+)
+def test_prepare_e2e_output_directory(
+    directory_exists: bool,
+    e2e_output_subdirectory: str,
+    tmp_path: Path,
+    mocker: MockerFixture,
+    mock_output_manager: OutputManager,
+) -> None:
+    """Tests E2E directory preparation without removing unrelated outputs."""
+    tm = TaskManager()
+    tm.output_manager = mock_output_manager
+
+    output_directory = tmp_path / "output"
+    output_directory.mkdir()
+
+    json_output_directory = output_directory / "JSONs"
+    json_output_directory.mkdir()
+
+    regular_output_file = json_output_directory / "simulation_results.json"
+    regular_output_file.write_text('{"result": 42}')
+
+    logs_directory = output_directory / "logs"
+    logs_directory.mkdir()
+
+    regular_log_file = logs_directory / "simulation.log"
+    regular_log_file.write_text("Simulation completed.")
+
+    e2e_output_directory = output_directory / e2e_output_subdirectory
+
+    if directory_exists:
+        e2e_output_directory.mkdir()
+
+        old_results_file = e2e_output_directory / "old_results.json"
+        old_results_file.write_text('{"result": 10}')
+
+        old_averaged_results_file = e2e_output_directory / "old_averaged_results.json"
+        old_averaged_results_file.write_text('{"result": 20}')
+
+        old_comparison_file = e2e_output_directory / "old_comparison.json"
+        old_comparison_file.write_text('{"passing": true}')
+
+        nested_directory = e2e_output_directory / "nested"
+        nested_directory.mkdir()
+        (nested_directory / "old_results.json").write_text("{}")
+
+    mock_empty_dir = mocker.spy(Utility, "empty_dir")
+    mock_add_log = mocker.patch.object(mock_output_manager, "add_log")
+
+    result = tm._prepare_e2e_output_directory(
+        output_directory=output_directory,
+        e2e_output_subdirectory=e2e_output_subdirectory,
+    )
+
+    assert result == e2e_output_directory
+    assert result.is_dir()
+    assert list(result.iterdir()) == []
+
+    assert regular_output_file.read_text() == '{"result": 42}'
+    assert regular_log_file.read_text() == "Simulation completed."
+
+    mock_empty_dir.assert_called_once_with(e2e_output_directory)
+
+    mock_add_log.assert_called_once_with(
+        "End-to-end testing output directory",
+        f"Prepared clean directory for end-to-end testing results: {e2e_output_directory}.",
+        {
+            "class": TaskManager.__name__,
+            "function": TaskManager._prepare_e2e_output_directory.__name__,
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    "e2e_output_subdirectory",
+    [
+        "",
+        ".",
+        "..",
+        "../end_to_end_testing",
+        "nested/end_to_end_testing",
+        "end_to_end_testing/",
+        "/end_to_end_testing",
+    ],
+)
+def test_prepare_e2e_output_directory_invalid_subdirectory(
+    e2e_output_subdirectory: str,
+    tmp_path: Path,
+    mocker: MockerFixture,
+    mock_output_manager: OutputManager,
+) -> None:
+    """Tests that invalid E2E subdirectory names are rejected before cleanup."""
+    tm = TaskManager()
+    tm.output_manager = mock_output_manager
+
+    output_directory = tmp_path / "output"
+    output_directory.mkdir()
+
+    mock_empty_dir = mocker.patch.object(Utility, "empty_dir")
+    mock_add_log = mocker.patch.object(mock_output_manager, "add_log")
+
+    with pytest.raises(
+        ValueError,
+        match="Invalid end-to-end testing output subdirectory",
+    ):
+        tm._prepare_e2e_output_directory(
+            output_directory=output_directory,
+            e2e_output_subdirectory=e2e_output_subdirectory,
+        )
+
+    mock_empty_dir.assert_not_called()
+    mock_add_log.assert_not_called()
+
+    assert list(output_directory.iterdir()) == []
+
+
+def test_prepare_e2e_output_directory_symbolic_link(
+    tmp_path: Path,
+    mocker: MockerFixture,
+    mock_output_manager: OutputManager,
+) -> None:
+    """Tests that symbolic links are rejected without removing their target contents."""
+    tm = TaskManager()
+    tm.output_manager = mock_output_manager
+
+    output_directory = tmp_path / "output"
+    output_directory.mkdir()
+
+    external_directory = tmp_path / "external"
+    external_directory.mkdir()
+
+    external_file = external_directory / "important_results.json"
+    external_file.write_text('{"result": 42}')
+
+    e2e_output_directory = output_directory / "end_to_end_testing"
+    e2e_output_directory.symlink_to(external_directory, target_is_directory=True)
+
+    mock_empty_dir = mocker.patch.object(Utility, "empty_dir")
+    mock_add_log = mocker.patch.object(mock_output_manager, "add_log")
+
+    with pytest.raises(
+        ValueError,
+        match="Invalid end-to-end testing output directory",
+    ):
+        tm._prepare_e2e_output_directory(
+            output_directory=output_directory,
+            e2e_output_subdirectory="end_to_end_testing",
+        )
+
+    mock_empty_dir.assert_not_called()
+    mock_add_log.assert_not_called()
+
+    assert e2e_output_directory.is_symlink()
+    assert external_file.read_text() == '{"result": 42}'
+
+
+def test_prepare_e2e_output_directory_cleanup_failure(
+    tmp_path: Path,
+    mocker: MockerFixture,
+    mock_output_manager: OutputManager,
+) -> None:
+    """Tests that directory cleanup failures propagate to the caller."""
+    tm = TaskManager()
+    tm.output_manager = mock_output_manager
+
+    output_directory = tmp_path / "output"
+    e2e_output_directory = output_directory / "end_to_end_testing"
+
+    e2e_output_directory.mkdir(parents=True)
+
+    old_results_file = e2e_output_directory / "old_results.json"
+    old_results_file.write_text("{}")
+
+    mock_empty_dir = mocker.patch.object(
+        Utility,
+        "empty_dir",
+        side_effect=PermissionError("Unable to remove existing results."),
+    )
+    mock_add_log = mocker.patch.object(mock_output_manager, "add_log")
+
+    with pytest.raises(
+        PermissionError,
+        match="Unable to remove existing results",
+    ):
+        tm._prepare_e2e_output_directory(
+            output_directory=output_directory,
+            e2e_output_subdirectory="end_to_end_testing",
+        )
+
+    mock_empty_dir.assert_called_once_with(e2e_output_directory)
+    mock_add_log.assert_not_called()
+
+    assert old_results_file.exists()
 
 
 @pytest.mark.parametrize("suppress_logs", [True, False])
@@ -371,6 +1140,7 @@ def test_handle_post_processing(
         "output_pool_path": Path("/fake/pool"),
         "logs_directory": Path("/fake/logs"),
         "suppress_log_files": suppress_logs,
+        "output_prefix": "output_prefix",
     }
     mock_input_manager = mocker.MagicMock(auto_spec=InputManager)
     mock_flush_pool = mocker.patch.object(mock_input_manager, "flush_pool", return_value=None)
@@ -421,6 +1191,7 @@ def test_handle_post_processing_export_input_tocsv(
         "suppress_log_files": True,
         "input_data_csv_export_path": Path("/fake/saved_input"),
         "input_data_csv_import_path": Path("/fake/saved_input"),
+        "output_prefix": "output_prefix",
     }
     task_manager.handle_post_processing(
         args=args,
@@ -438,25 +1209,26 @@ def test_handle_post_processing_export_input_tocsv(
     )
 
 
-def test_handle_end_to_end_testing(
+def test_run_e2e_simulation(
     mock_output_manager: OutputManager, task_manager: TaskManager, mocker: MockerFixture
 ) -> None:
     """Test that end-to-end testing is executed correctly."""
     sim_engine_run_tasks = mocker.patch.object(TaskManager, "_handle_simulation_engine_run_tasks")
-    post_processing = mocker.patch.object(TaskManager, "handle_post_processing")
     args = {
         "json_output_directory": "json_path",
         "convert_variable_table_path": "compare_path",
         "output_prefix": "dummy_prefix",
+        "filters_directory": Path("filters"),
+        "use_accepted_ranges": True,
     }
-    compare_outputs = mocker.patch(
-        "RUFAS.e2e_test_results_handler.E2ETestResultsHandler.compare_actual_and_expected_test_results"
-    )
     mock_input_manager = mocker.MagicMock()
     add_log = mocker.patch.object(mock_output_manager, "add_log")
+    call_order = mocker.MagicMock()
+    call_order.attach_mock(sim_engine_run_tasks, "sim_engine_run_tasks")
 
-    task_manager._handle_end_to_end_testing(args, mock_input_manager, mock_output_manager, "test_task", True, True)
+    task_manager._run_e2e_simulation(args, mock_input_manager, mock_output_manager, "test_task", True, True)
 
+    assert [name for name, _, _ in call_order.mock_calls] == ["sim_engine_run_tasks"]
     sim_engine_run_tasks.assert_called_once_with(
         args=args,
         input_manager=mock_input_manager,
@@ -465,11 +1237,8 @@ def test_handle_end_to_end_testing(
         produce_graphics=True,
         should_flush_im_pool=True,
     )
-    compare_outputs.assert_called_once_with(
-        args["json_output_directory"], args["convert_variable_table_path"], args["output_prefix"]
-    )
+
     assert add_log.call_count == 2
-    assert post_processing.call_count == 1
 
 
 def test_handle_update_e2e_test_results(
@@ -479,16 +1248,18 @@ def test_handle_update_e2e_test_results(
 
     # Arrange
     sim_engine_run_tasks = mocker.patch.object(TaskManager, "_handle_simulation_engine_run_tasks")
-    update_test_results = mocker.patch.object(E2ETestResultsHandler, "update_expected_test_results")
     add_log = mocker.patch.object(mock_output_manager, "add_log")
+    call_order = mocker.MagicMock()
+    call_order.attach_mock(sim_engine_run_tasks, "sim_engine_run_tasks")
 
     mock_input_manager = MagicMock()
-    args = {"json_output_directory": "json_path", "output_prefix": "dummy_prefix"}
+    args = {"json_output_directory": "json_path", "output_prefix": "dummy_prefix", "filters_directory": Path("filters")}
 
     # Act
-    task_manager._handle_update_e2e_test_results(args, mock_input_manager, mock_output_manager, "test_task", True, True)
+    task_manager._run_e2e_simulation(args, mock_input_manager, mock_output_manager, "test_task", True, True)
 
     # Assert
+    assert [name for name, _, _ in call_order.mock_calls] == ["sim_engine_run_tasks"]
     sim_engine_run_tasks.assert_called_once_with(
         args=args,
         input_manager=mock_input_manager,
@@ -498,19 +1269,309 @@ def test_handle_update_e2e_test_results(
         should_flush_im_pool=True,
     )
 
-    update_test_results.assert_called_once_with(args["json_output_directory"], args["output_prefix"])
-
     assert add_log.call_count == 2
-    add_log.assert_any_call(
-        "End-to-end testing",
-        "Generating new set of end-to-end expected test results.",
-        {"class": "TaskManager", "function": "_handle_update_e2e_test_results"},
+
+
+@pytest.mark.parametrize(
+    "task_type",
+    [
+        TaskType.END_TO_END_TESTING,
+        TaskType.UPDATE_E2E_TEST_RESULTS,
+    ],
+)
+def test_process_e2e_group_results(
+    task_manager: TaskManager,
+    mock_output_manager: OutputManager,
+    mocker: MockerFixture,
+    task_type: TaskType,
+) -> None:
+    """Test successful E2E result comparison and expected-results update processing."""
+    e2e_group = "freestall_e2e"
+    averaged_results_path = Path("/fake/averaged/results.json")
+    output_directory = Path("/fake/output")
+
+    e2e_runs = [
+        {
+            "output_prefix": "freestall_e2e_run_1",
+            "random_seed": 42,
+            "log_verbosity": LogVerbosity.ERRORS.value,
+            "exclude_info_maps": False,
+            "chunkification": False,
+            "maximum_memory_usage_percent": 80,
+            "maximum_memory_usage": 1000,
+            "save_chunk_threshold_call_count": 100,
+            "convert_variable_table_path": Path("/fake/conversion.json"),
+            "filters_directory": Path("/fake/filters"),
+            "use_accepted_ranges": False,
+            "logs_directory": Path("/fake/logs"),
+            "task_type": task_type,
+        }
+    ]
+    comparison_args = {
+        "e2e_group": e2e_group,
+        "e2e_runs": e2e_runs,
+        "task_id": "E2E comparison 1/1",
+    }
+
+    mock_input_manager = mocker.Mock(spec=InputManager)
+    mocker.patch("RUFAS.task_manager.InputManager", return_value=mock_input_manager)
+    mocker.patch("RUFAS.task_manager.OutputManager", return_value=mock_output_manager)
+
+    mock_input_audit = mocker.patch.object(TaskManager, "handle_input_data_audit", return_value=True)
+    mock_averaging = mocker.patch.object(
+        E2ETestResultsHandler,
+        "process_test_result_averaging",
+        return_value=averaged_results_path,
     )
-    add_log.assert_any_call(
-        "End-to-end testing",
-        "Completed generation of new set of end-to-end expected test results",
-        {"class": "TaskManager", "function": "_handle_update_e2e_test_results"},
+    expected_results_random_seeds = {
+        "Animal": [42, 51],
+        "CropAndSoil": [42, 51],
+        "Manure": [42, 51],
+        "Feed": [42, 51],
+    }
+
+    mock_validate_comparison = mocker.patch.object(
+        E2ETestResultsHandler,
+        "validate_comparison_configuration",
+        return_value=(
+            False,
+            {},
+            expected_results_random_seeds,
+        ),
     )
+    mock_compare = mocker.patch.object(
+        E2ETestResultsHandler,
+        "compare_actual_and_expected_test_results",
+    )
+    mock_update = mocker.patch.object(
+        E2ETestResultsHandler,
+        "update_expected_test_results",
+    )
+    mock_post_processing = mocker.patch.object(TaskManager, "handle_post_processing")
+    mock_add_log = mocker.patch.object(mock_output_manager, "add_log")
+
+    result = task_manager._process_e2e_group_results(
+        comparison_args=comparison_args,
+        produce_graphics=False,
+        metadata_depth_limit=10,
+        workers=2,
+        output_directory=output_directory,
+        verbosity=LogVerbosity.ERRORS,
+    )
+
+    if task_type == TaskType.END_TO_END_TESTING:
+        assert result == (None, expected_results_random_seeds)
+    else:
+        assert result == (None, None)
+
+    mock_input_audit.assert_called_once_with(
+        e2e_runs[0],
+        mock_input_manager,
+        mock_output_manager,
+        True,
+    )
+    mock_averaging.assert_called_once_with(
+        e2e_group=e2e_group,
+        e2e_runs=e2e_runs,
+    )
+    assert mock_output_manager.is_first_post_processing is False
+
+    if task_type == TaskType.END_TO_END_TESTING:
+        mock_validate_comparison.assert_called_once_with(
+            e2e_group,
+            e2e_runs[0]["convert_variable_table_path"],
+            e2e_runs[0]["filters_directory"],
+            e2e_runs[0]["use_accepted_ranges"],
+        )
+        mock_compare.assert_called_once_with(
+            json_output_path=averaged_results_path,
+            convert_variable_table_path=e2e_runs[0]["convert_variable_table_path"],
+            output_prefix=e2e_group,
+            must_change_variables=False,
+            accepted_ranges={},
+        )
+        mock_post_processing.assert_called_once_with(
+            args={**e2e_runs[0], "output_prefix": e2e_group},
+            input_manager=mock_input_manager,
+            output_manager=mock_output_manager,
+            task_id="E2E comparison 1/1",
+            should_flush_im_pool=True,
+            produce_graphics=False,
+            save_results=True,
+        )
+        mock_update.assert_not_called()
+
+    else:
+        mock_update.assert_called_once_with(averaged_results_path, e2e_group, [42])
+        mock_validate_comparison.assert_not_called()
+        mock_compare.assert_not_called()
+        mock_post_processing.assert_not_called()
+        mock_add_log.assert_called_once_with(
+            "End-to-end testing",
+            "Completed generation of new set of end-to-end expected test results",
+            info_map={
+                "class": TaskManager.__name__,
+                "function": TaskManager._process_e2e_group_results.__name__,
+                "units": MeasurementUnits.UNITLESS,
+            },
+        )
+
+
+def test_process_e2e_group_results_invalid_input(
+    task_manager: TaskManager,
+    mock_output_manager: OutputManager,
+    mocker: MockerFixture,
+    e2e_comparison_args: dict[str, Any],
+) -> None:
+    """Test that invalid input prevents E2E result averaging."""
+    mock_input_manager = mocker.Mock(spec=InputManager)
+    mocker.patch("RUFAS.task_manager.InputManager", return_value=mock_input_manager)
+    mocker.patch("RUFAS.task_manager.OutputManager", return_value=mock_output_manager)
+    for run in e2e_comparison_args["e2e_runs"]:
+        run["task_type"] = TaskType.END_TO_END_TESTING
+
+    mocker.patch.object(TaskManager, "handle_input_data_audit", return_value=False)
+    mock_averaging = mocker.patch.object(E2ETestResultsHandler, "process_test_result_averaging")
+    mock_post_processing = mocker.patch.object(TaskManager, "handle_post_processing")
+
+    result = task_manager._process_e2e_group_results(
+        comparison_args=e2e_comparison_args,
+        produce_graphics=False,
+        metadata_depth_limit=10,
+        workers=2,
+        output_directory=Path("/fake/output"),
+        verbosity=LogVerbosity.ERRORS,
+    )
+
+    assert result == (e2e_comparison_args["e2e_group"], None)
+    mock_averaging.assert_not_called()
+    mock_post_processing.assert_called_once_with(
+        e2e_comparison_args,
+        mock_input_manager,
+        mock_output_manager,
+        e2e_comparison_args["task_id"],
+        False,
+    )
+
+
+@pytest.mark.parametrize(
+    "failing_method, task_type",
+    [
+        ("process_test_result_averaging", TaskType.END_TO_END_TESTING),
+        ("validate_comparison_configuration", TaskType.END_TO_END_TESTING),
+        ("compare_actual_and_expected_test_results", TaskType.END_TO_END_TESTING),
+        ("update_expected_test_results", TaskType.UPDATE_E2E_TEST_RESULTS),
+    ],
+)
+def test_process_e2e_group_results_exception(
+    task_manager: TaskManager,
+    mock_output_manager: OutputManager,
+    mocker: MockerFixture,
+    e2e_comparison_args: dict[str, Any],
+    failing_method: str,
+    task_type: TaskType,
+) -> None:
+    """Test that E2E processing failures are logged and reported."""
+    mock_input_manager = mocker.Mock(spec=InputManager)
+    mocker.patch("RUFAS.task_manager.InputManager", return_value=mock_input_manager)
+    mocker.patch("RUFAS.task_manager.OutputManager", return_value=mock_output_manager)
+
+    for run in e2e_comparison_args["e2e_runs"]:
+        run["task_type"] = task_type
+        run["random_seed"] = 42
+
+    mocker.patch.object(TaskManager, "handle_input_data_audit", return_value=True)
+    mocker.patch.object(
+        E2ETestResultsHandler,
+        "process_test_result_averaging",
+        return_value=Path("/fake/averaged/results.json"),
+    )
+    mocker.patch.object(
+        E2ETestResultsHandler,
+        "validate_comparison_configuration",
+        return_value=(
+            False,
+            {},
+            {
+                "Animal": [42, 51],
+                "CropAndSoil": [42, 51],
+                "Manure": [42, 51],
+                "Feed": [42, 51],
+            },
+        ),
+    )
+    mocker.patch.object(E2ETestResultsHandler, "compare_actual_and_expected_test_results")
+    mocker.patch.object(E2ETestResultsHandler, "update_expected_test_results")
+    mocker.patch.object(TaskManager, "handle_post_processing")
+
+    mock_failing_method = mocker.patch.object(
+        E2ETestResultsHandler,
+        failing_method,
+        side_effect=ValueError("Test processing failure"),
+    )
+    mock_dump_pools = mocker.patch.object(mock_output_manager, "dump_all_nondata_pools")
+    mock_add_error = mocker.patch.object(mock_output_manager, "add_error")
+
+    result = task_manager._process_e2e_group_results(
+        comparison_args=e2e_comparison_args,
+        produce_graphics=False,
+        metadata_depth_limit=10,
+        workers=2,
+        output_directory=Path("/fake/output"),
+        verbosity=LogVerbosity.ERRORS,
+    )
+
+    assert result == (e2e_comparison_args["e2e_group"], None)
+    mock_failing_method.assert_called_once()
+    mock_add_error.assert_called_once()
+    assert "Test processing failure" in mock_add_error.call_args.args[1]
+    mock_dump_pools.assert_called_once_with(
+        e2e_comparison_args["e2e_runs"][0]["logs_directory"],
+        e2e_comparison_args["e2e_runs"][0]["exclude_info_maps"],
+        "block",
+    )
+
+
+@pytest.mark.parametrize(
+    "random_seeds",
+    [
+        [42],
+        [42, 51],
+        [42, 51, 60, 70],
+        [],
+    ],
+)
+def test_expand_end_to_end_testing_args(
+    task_manager: TaskManager,
+    random_seeds: list[int],
+) -> None:
+    """Test that E2E arguments are expanded into one run per random seed."""
+    e2e_args = {
+        "output_prefix": "freestall_e2e",
+        "random_seeds": random_seeds,
+        "task_type": TaskType.END_TO_END_TESTING,
+        "log_verbosity": LogVerbosity.ERRORS.value,
+    }
+
+    expanded_args = task_manager._expand_end_to_end_testing_args(e2e_args)
+
+    assert len(expanded_args) == len(random_seeds)
+
+    for run_number, (random_seed, run_args) in enumerate(zip(random_seeds, expanded_args), start=1):
+        assert run_args == {
+            "output_prefix": f"freestall_e2e_run_{run_number}",
+            "random_seed": random_seed,
+            "e2e_group": "freestall_e2e",
+            "e2e_run_number": run_number,
+            "task_type": TaskType.END_TO_END_TESTING,
+            "log_verbosity": LogVerbosity.ERRORS.value,
+        }
+
+    assert e2e_args["output_prefix"] == "freestall_e2e"
+    assert e2e_args["random_seeds"] == random_seeds
+    assert "random_seed" not in e2e_args
+    assert "e2e_group" not in e2e_args
+    assert "e2e_run_number" not in e2e_args
 
 
 def test_handle_post_processing_load_pool(
@@ -541,6 +1602,7 @@ def test_handle_post_processing_load_pool(
         "output_pool_path": Path("/fake/pool"),
         "logs_directory": Path("/fake/logs"),
         "suppress_log_files": True,
+        "output_prefix": "output_prefix",
     }
     task_manager.handle_post_processing(
         args=args,
@@ -580,6 +1642,7 @@ def test_handle_post_processing_save_result(
         "output_pool_path": Path("/fake/pool"),
         "logs_directory": Path("/fake/logs"),
         "suppress_log_files": True,
+        "output_prefix": "output_prefix",
     }
     task_manager.handle_post_processing(
         args=args,
@@ -620,6 +1683,7 @@ def test_input_data_audit(
         "export_input_data_to_csv": export_input_data_to_csv,
         "input_data_csv_export_path": Path("/fake/output/saved_input"),
         "input_root": "",
+        "task_id": "1",
     }
     mock_input_manager = mocker.MagicMock(auto_spec=InputManager)
     mocker.patch.object(mock_input_manager, "start_data_processing", return_value=True)
@@ -695,7 +1759,15 @@ def test_task(
     mock_handle_input_data_audit = mocker.patch.object(TaskManager, "handle_input_data_audit", return_value=True)
     mock_set_random_seed = mocker.patch.object(TaskManager, "set_random_seed", return_value=None)
     mocker.patch.object(OutputManager, "validate_filter_constant_content")
-    task_manager.task(args, produce_graphics, 2, 10, metadata_path=Path("metadata/path"))
+    task_manager.task(
+        args,
+        produce_graphics,
+        2,
+        10,
+        metadata_path=Path("metadata/path"),
+        output_directory=Path("output/"),
+        verbosity=LogVerbosity.LOGS,
+    )
     mock_im_init.assert_called_once_with(10)
 
     if pre_validate:
@@ -738,7 +1810,15 @@ def test_task_invalid_data(mocker: MockerFixture, mock_output_manager: OutputMan
         "save_chunk_threshold_call_count": 0,
     }
     produce_graphics = False
-    result = task_manager.task(args, produce_graphics, 1, 10, metadata_path=Path("metadata/path"))
+    result = task_manager.task(
+        args,
+        produce_graphics,
+        1,
+        10,
+        metadata_path=Path("metadata/path"),
+        output_directory=Path("output/"),
+        verbosity=LogVerbosity.LOGS,
+    )
 
     assert result is None
 
@@ -782,7 +1862,7 @@ def test_task_failed(task_manager: TaskManager) -> None:
         "output_prefix": "test",
         "logs_directory": Path("/fake/logs"),
         "task_id": 1,
-        "random_seed": 924,
+        "random_seeds": [924],
         "suppress_log_files": True,
         "metadata_file_path": Path("/fake/logs"),
         "properties_file_path": Path("more/fake/paths"),
@@ -793,7 +1873,15 @@ def test_task_failed(task_manager: TaskManager) -> None:
         "save_chunk_threshold_call_count": 0,
     }
     produce_graphics = False
-    result = task_manager.task(args, produce_graphics, 2, 10, metadata_path=Path("metadata/path"))
+    result = task_manager.task(
+        args,
+        produce_graphics,
+        2,
+        10,
+        metadata_path=Path("metadata/path"),
+        output_directory=Path("output/"),
+        verbosity=LogVerbosity.LOGS,
+    )
     assert result == "test (1)"
 
 
@@ -814,18 +1902,18 @@ def test_handle_herd_initialization(
     mock_output_manager: OutputManager,
     mocker: MockerFixture,
 ) -> None:
-    """Unit test for TaskManager.handle_herd_initializaition()"""
+    """Unit test for TaskManager.handle_herd_initialization()"""
     args = {"init_herd": init_herd, "save_animals": save_animals, "save_animals_directory": save_animals_directory}
     mock_herd_factory = mocker.patch("RUFAS.biophysical.animal.herd_factory.HerdFactory")
     mock_herd_factory_init = mocker.patch("RUFAS.task_manager.HerdFactory", return_value=mock_herd_factory)
     mock_initialize_herd = mocker.patch.object(mock_herd_factory, "initialize_herd")
     mock_add_log = mocker.patch.object(mock_output_manager, "add_log", return_value=None)
 
-    task_manager.handle_herd_initializaition(args, mock_output_manager)
+    task_manager.handle_herd_initialization(args, mock_output_manager)
 
     info_map = {
         "class": TaskManager.__name__,
-        "function": TaskManager.handle_herd_initializaition.__name__,
+        "function": TaskManager.handle_herd_initialization.__name__,
         "units": MeasurementUnits.UNITLESS,
     }
     om_add_log_call_list = [
@@ -842,9 +1930,9 @@ def test_single_simulation_run(
     task_manager: TaskManager, mock_output_manager: OutputManager, mocker: MockerFixture
 ) -> None:
     """Unit test for TaskManager.handle_single_simulation_run()"""
-    mock_handle_herd_initializaition = mocker.patch.object(TaskManager, "handle_herd_initializaition")
+    mock_handle_herd_initialization = mocker.patch.object(TaskManager, "handle_herd_initialization")
 
-    args: dict[str, Any] = {"task_type": TaskType.SIMULATION_SINGLE_RUN}
+    args: dict[str, Any] = {"task_type": TaskType.SIMULATION_SINGLE_RUN, "simulation_type": "full_farm"}
 
     mock_simulation_engine = mocker.patch("RUFAS.simulation_engine.SimulationEngine")
     mock_simulation_engine_init = mocker.patch(
@@ -855,7 +1943,7 @@ def test_single_simulation_run(
 
     task_manager.handle_single_simulation_run(args, mock_output_manager)
 
-    mock_handle_herd_initializaition.assert_called_once_with(args, mock_output_manager)
+    mock_handle_herd_initialization.assert_called_once_with(args, mock_output_manager)
 
     info_map = {
         "class": TaskManager.__name__,
@@ -906,7 +1994,7 @@ def test_herd_init_tasks(mocker: MockerFixture) -> None:
         "output_prefix": "test",
         "logs_directory": "/fake/logs",
         "task_id": 1,
-        "random_seed": 924,
+        "random_seeds": [924],
         "suppress_log_files": True,
         "metadata_file_path": "/fake/logs",
         "properties_file_path": "more/fake/paths",
@@ -918,15 +2006,13 @@ def test_herd_init_tasks(mocker: MockerFixture) -> None:
     mock_output_manager = MagicMock(name="OutputManager")
     produce_graphic = False
     should_flush_im_pool = True
-    mock_handle_herd_initializaition = mocker.patch.object(
-        TaskManager, "handle_herd_initializaition", return_value=None
-    )
+    mock_handle_herd_initialization = mocker.patch.object(TaskManager, "handle_herd_initialization", return_value=None)
     mock_handle_post_processing = mocker.patch.object(TaskManager, "handle_post_processing", return_value=None)
 
     TaskManager._handle_herd_init_tasks(
         args, mock_input_manager, mock_output_manager, task_id, produce_graphic, should_flush_im_pool
     )
-    mock_handle_herd_initializaition.assert_called_once_with(args=args, output_manager=mock_output_manager)
+    mock_handle_herd_initialization.assert_called_once_with(args=args, output_manager=mock_output_manager)
     mock_handle_post_processing.assert_called_once_with(
         args=args,
         input_manager=mock_input_manager,
@@ -945,7 +2031,7 @@ def test_simulation_engine_run_tasks(input_patch: bool, produce_graphics: bool, 
         "output_prefix": "test",
         "logs_directory": "/fake/logs",
         "task_id": 1,
-        "random_seed": 924,
+        "random_seeds": [924],
         "suppress_log_files": True,
         "metadata_file_path": "/fake/logs",
         "properties_file_path": "more/fake/paths",
@@ -990,7 +2076,7 @@ def test_postprocessing_tasks(produce_graphics: bool, mocker: MockerFixture) -> 
         "output_prefix": "test",
         "logs_directory": "/fake/logs",
         "task_id": 1,
-        "random_seed": 924,
+        "random_seeds": [924],
         "suppress_log_files": True,
         "metadata_file_path": "/fake/logs",
         "properties_file_path": "more/fake/paths",
@@ -1025,7 +2111,7 @@ def test_postprocessing_tasks(produce_graphics: bool, mocker: MockerFixture) -> 
                 "output_prefix": "Task 2",
                 "log_verbosity": "errors",
                 "sampler": "fractional_factorial",
-                "random_seed": 42,
+                "random_seeds": [42],
                 "SA_load_balancing_start": 0,
                 "SA_load_balancing_stop": 1,
                 "skip_values": 0,
@@ -1118,7 +2204,7 @@ def test_postprocessing_tasks(produce_graphics: bool, mocker: MockerFixture) -> 
                 "output_prefix": "Task 3",
                 "log_verbosity": "errors",
                 "sampler": "sobol",
-                "random_seed": 42,
+                "random_seeds": [42],
                 "SA_load_balancing_start": 0,
                 "SA_load_balancing_stop": 1,
                 "skip_values": 0,
@@ -1267,7 +2353,7 @@ def test_postprocessing_tasks(produce_graphics: bool, mocker: MockerFixture) -> 
                 "output_prefix": "Task 4",
                 "log_verbosity": "errors",
                 "sampler": "morris",
-                "random_seed": 42,
+                "random_seeds": [42],
                 "SA_load_balancing_start": 0,
                 "SA_load_balancing_stop": 1,
                 "skip_values": 0,
@@ -1371,7 +2457,7 @@ def test_expand_sensitivity_analysis_args(
             "output_prefix": expected_output_prefixes[i],
             "log_verbosity": "errors",
             "sampler": multi_run_args["sampler"],
-            "random_seed": 42,
+            "random_seed": multi_run_args["random_seeds"][0],
             "SA_load_balancing_start": 0,
             "SA_load_balancing_stop": 1,
             "skip_values": 0,
@@ -1412,6 +2498,7 @@ def test_expand_sensitivity_analysis_args(
             "output_prefix": "Task 4",
             "log_verbosity": "errors",
             "sampler": "invalid_sampler",
+            "random_seeds": [42],
             "SA_load_balancing_start": 0,
             "SA_load_balancing_stop": 1,
             "SA_input_variables": [
@@ -1440,6 +2527,7 @@ def test_expand_sensitivity_analysis_args(
             "output_prefix": "Task 5",
             "log_verbosity": "warning",
             "sampler": "random_sampler",
+            "random_seeds": [42],
             "SA_load_balancing_start": 0,
             "SA_load_balancing_stop": 1,
             "SA_input_variables": [
@@ -1612,22 +2700,24 @@ def test_run_tasks(
     task_manager: TaskManager,
     mocker: MockerFixture,
 ) -> None:
-    """Unit tests for TaskManager._run_tasks() with all tasks run successfully"""
+    """Unit tests for TaskManager._run_tasks() with all tasks run successfully."""
     task_manager = TaskManager()
-    mock_task = mocker.patch.object(task_manager, "task")
-    mock_task.return_value = None
+    mock_task = mocker.patch.object(task_manager, "task", return_value=None)
 
-    mock_pool = mocker.patch("multiprocessing.Pool")
-    mock_pool.return_value.imap = lambda func, args: map(func, args)
-    task_manager.pool = multiprocessing.Pool(len(single_run_tasks), maxtasksperchild=1)
+    task_manager.pool = None
+    verbosity = None
 
-    task_manager._run_tasks(
+    failed_tasks = task_manager._run_tasks(
         single_run_tasks,
         produce_graphics=produce_graphics,
         metadata_depth_limit=metadata_depth_limit,
         workers=1,
         metadata_path=Path("metadata/path"),
+        output_directory=Path("output"),
+        verbosity=verbosity,
     )
+
+    assert failed_tasks == []
 
     mock_task_call_list = [
         call(
@@ -1636,6 +2726,8 @@ def test_run_tasks(
             produce_graphics=produce_graphics,
             metadata_depth_limit=metadata_depth_limit,
             workers=1,
+            output_directory=Path("output"),
+            verbosity=verbosity,
         )
         for single_run_task in single_run_tasks
     ]
@@ -1755,24 +2847,27 @@ def test_run_tasks_fail(
     mock_om_init = mocker.patch("RUFAS.task_manager.OutputManager", return_value=mock_output_manager)
     mock_add_error = mocker.patch.object(mock_output_manager, "add_error", return_value=None)
 
-    mock_pool = mocker.patch("multiprocessing.Pool")
+    task_manager.pool = None
+    verbosity = LogVerbosity.LOGS
 
-    mock_pool.return_value.imap = lambda func, args: map(func, args)
-    task_manager.pool = multiprocessing.Pool(len(single_run_tasks), maxtasksperchild=1)
-
-    task_manager._run_tasks(
+    failed_tasks = task_manager._run_tasks(
         single_run_tasks,
         produce_graphics=produce_graphics,
         metadata_depth_limit=metadata_depth_limit,
         workers=1,
         metadata_path=Path("metadata/path"),
+        output_directory=Path("output"),
+        verbosity=verbosity,
     )
 
     mock_om_init.assert_called_once()
     info_map = {"class": TaskManager.__name__, "function": TaskManager._run_tasks.__name__}
     failed = [fail for fail in task_return_values if fail is not None]
+    assert failed_tasks == failed
     mock_add_error.assert_called_once_with(
-        "Task(s) failed", f"Failed task(s) and output prefix are: {failed}", info_map
+        "Task(s) failed",
+        f"Failed task(s) and output prefix are: {failed}",
+        info_map,
     )
 
 
@@ -1898,7 +2993,7 @@ def test_handle_data_collection_app_update(mocker: MockerFixture, task_manager: 
             {"numpy": "1.24.0"},
             None,
             RuntimeError,
-            "does not satisfy required version",
+            "Required package 'numpy' version does not match. Installed: 1.24.0, Required: >=2.0.0",
         ),
     ],
 )

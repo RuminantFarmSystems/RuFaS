@@ -43,6 +43,13 @@ from RUFAS.units import MeasurementUnits
 from tests.test_biophysical.test_crop_soil_field.sample_crop_configuration import SAMPLE_CROP_CONFIGURATION
 
 
+def _create_field(field_data: FieldData | None = None, soil: Soil | None = None, **kwargs: Any) -> Field:
+    """Creates a Field, using a default FieldData and a default Soil of the same field size when they are not given."""
+    field_data = field_data or FieldData(name="test")
+    soil = soil or Soil(SoilData(field_size=field_data.field_size))
+    return Field(field_data=field_data, soil=soil, **kwargs)
+
+
 @pytest.fixture
 def mock_crop_data() -> CropData:
     return CropData(**SAMPLE_CROP_CONFIGURATION)
@@ -62,9 +69,9 @@ def mock_field_data() -> FieldData:
 
 
 def test_field_init_defaults() -> None:
-    """Tests that Field initializes correctly with default values when no parameters are provided."""
+    """Tests that Field initializes correctly with default values when only the required parameters are provided."""
     # Act
-    field = Field()
+    field = _create_field()
 
     # Assert
     assert isinstance(field.om, OutputManager)
@@ -74,7 +81,7 @@ def test_field_init_defaults() -> None:
     assert field.planting_events == []
     assert field.harvest_events == []
     assert field.fertilizer_events == []
-    assert field.tillage_events is None
+    assert field.tillage_events == []
     assert field.manure_events == []
     assert field.available_fertilizer_mixes == {
         "100_0_0": {"N": 1.0, "P": 0.0, "K": 0.0, "ammonium_fraction": 0.0},
@@ -88,7 +95,7 @@ def test_field_init_defaults() -> None:
 
 def test_manage_field(mocker: MockerFixture) -> None:
     """Tests that all subroutines are correctly called by the main routine in field."""
-    field = Field()
+    field = _create_field()
     mock_check_fert_app_sched = mocker.patch.object(field, "_check_fertilizer_application_schedule")
     mock_check_tillage_sched = mocker.patch.object(field, "_check_tillage_schedule")
     mock_execute_daily_processes = mocker.patch.object(field, "_execute_daily_processes")
@@ -115,10 +122,10 @@ def test_manage_field(mocker: MockerFixture) -> None:
     setattr(manure_event_mock, "day", 120)
     setattr(manure_event_mock, "manure_supplement_method", ManureSupplementMethod.NONE)
 
-    manure_application_mock = MagicMock(spec=ManureEventNutrientRequestResults)
+    manure_application_mock = mocker.MagicMock(spec=ManureEventNutrientRequestResults)
     manure_application_mock.event = manure_event_mock
     manure_application_mock.nutrient_request_results = "MockResults"
-    manure_application_mock.manure_supplement_method = ManureSupplementMethod.NONE
+    manure_application_mock.supplement_method = ManureSupplementMethod.NONE
 
     mock_manure_applications = [manure_application_mock]
 
@@ -153,43 +160,43 @@ def test_manage_field(mocker: MockerFixture) -> None:
     [
         (
             [
-                PlantingEvent("test_1", 1996, 120, False),
-                PlantingEvent("test_2", 1996, 120, False),
-                PlantingEvent("test_3", 1996, 240, False),
-                PlantingEvent("test_4", 1997, 125, False),
+                PlantingEvent("test_1", False, 120, False),
+                PlantingEvent("test_2", False, 120, False),
+                PlantingEvent("test_3", False, 240, False),
+                PlantingEvent("test_4", False, 125, False),
             ],
             [
-                PlantingEvent("test_3", 1996, 240, False),
-                PlantingEvent("test_4", 1997, 125, False),
+                PlantingEvent("test_3", False, 240, False),
+                PlantingEvent("test_4", False, 125, False),
             ],
             [
-                PlantingEvent("test_1", 1996, 120, False),
-                PlantingEvent("test_2", 1996, 120, False),
+                PlantingEvent("test_1", False, 120, False),
+                PlantingEvent("test_2", False, 120, False),
             ],
         ),
         (
             [
-                PlantingEvent("crop_1", 1995, 100, True),
-                PlantingEvent("crop_2", 1995, 100, False),
-                PlantingEvent("crop_3", 1995, 100, False),
+                PlantingEvent("crop_1", False, 100, True),
+                PlantingEvent("crop_2", False, 100, False),
+                PlantingEvent("crop_3", False, 100, False),
             ],
             [],
             [
-                PlantingEvent("crop_1", 1995, 100, True),
-                PlantingEvent("crop_2", 1995, 100, False),
-                PlantingEvent("crop_3", 1995, 100, False),
+                PlantingEvent("crop_1", False, 100, True),
+                PlantingEvent("crop_2", False, 100, False),
+                PlantingEvent("crop_3", False, 100, False),
             ],
         ),
         (
             [
-                PlantingEvent("not_today_1", 2000, 100, False),
-                PlantingEvent("not_today_2", 2000, 250, True),
-                PlantingEvent("not_today_3", 2001, 200, True),
+                PlantingEvent("not_today_1", False, 100, False),
+                PlantingEvent("not_today_2", False, 250, True),
+                PlantingEvent("not_today_3", False, 200, True),
             ],
             [
-                PlantingEvent("not_today_1", 2000, 100, False),
-                PlantingEvent("not_today_2", 2000, 250, True),
-                PlantingEvent("not_today_3", 2001, 200, True),
+                PlantingEvent("not_today_1", False, 100, False),
+                PlantingEvent("not_today_2", False, 250, True),
+                PlantingEvent("not_today_3", False, 200, True),
             ],
             [],
         ),
@@ -200,23 +207,23 @@ def test_check_crop_planting_schedule(
     all_events: List[PlantingEvent],
     events_remaining: List[PlantingEvent],
     events_occurring_today: List[PlantingEvent],
+    mocker: MockerFixture,
 ) -> None:
     """
     Tests that the planting schedule is updated correctly and that planting events are executed correctly. This test
     contains four cases: some planting events occur on the current day, all planting events occur on the current day,
     no planting events occur on the current day, and no planting events left.
     """
-    field = Field(plantings=all_events)
-    field._filter_events = MagicMock(return_value=(events_remaining, events_occurring_today))
-
-    field._plant_crop = MagicMock()
+    field = _create_field(plantings=all_events)
+    mock_filter = mocker.patch.object(field, "_filter_events", return_value=(events_remaining, events_occurring_today))
+    mock_plant = mocker.patch.object(field, "_plant_crop")
     time = MagicMock(RufasTime)
     expected_create_and_update_events_calls = [call(all_events, time)]
 
     field._check_crop_planting_schedule(time)
 
-    field._filter_events.assert_has_calls(expected_create_and_update_events_calls)
-    assert field._plant_crop.call_count == len(events_occurring_today)
+    mock_filter.assert_has_calls(expected_create_and_update_events_calls)
+    assert mock_plant.call_count == len(events_occurring_today)
     assert field.planting_events == events_remaining
 
 
@@ -225,39 +232,39 @@ def test_check_crop_planting_schedule(
     [
         (
             [
-                FertilizerEvent(100, 20, "mix_1", 1993, 75, 15, 0, 1.0),
-                FertilizerEvent(20, 20, "mix_2", 1993, 75, 15, 0, 1.0),
-                FertilizerEvent(15, 15, "mix_3", 1993, 75, 15, 0, 1.0),
+                FertilizerEvent("mix_1", 20, 100, 1993, 75, 15, 0, 1),
+                FertilizerEvent("mix_2", 20, 20, 1993, 75, 15, 0, 1),
+                FertilizerEvent("mix_3", 15, 15, 1993, 75, 15, 0, 1),
             ],
             [],
             [
-                FertilizerEvent(100, 20, "mix_1", 1993, 75, 15, 0, 1.0),
-                FertilizerEvent(20, 20, "mix_2", 1993, 75, 15, 0, 1.0),
-                FertilizerEvent(15, 15, "mix_3", 1993, 75, 15, 0, 1.0),
+                FertilizerEvent("mix_1", 20, 100, 1993, 75, 15, 0, 1),
+                FertilizerEvent("mix_2", 20, 20, 1993, 75, 15, 0, 1),
+                FertilizerEvent("mix_3", 15, 15, 1993, 75, 15, 0, 1),
             ],
         ),
         (
             [
-                FertilizerEvent(150, 20, "mix_1", 1992, 80, 15, 0, 1.0),
-                FertilizerEvent(25, 5, "mix_1", 1992, 250, 15, 0, 1.0),
-                FertilizerEvent(100, 50, "mix_1", 1993, 80, 15, 0, 1.0),
+                FertilizerEvent("mix_1", 20, 150, 1992, 80, 15, 0, 1),
+                FertilizerEvent("mix_1", 5, 25, 1992, 250, 15, 0, 1),
+                FertilizerEvent("mix 1", 100, 50, 1993, 80, 15, 0, 1),
             ],
             [
-                FertilizerEvent(25, 5, "mix_1", 1992, 250, 15, 0, 1.0),
-                FertilizerEvent(100, 50, "mix_1", 1993, 80, 15, 0, 1.0),
+                FertilizerEvent("mix_1", 5, 25, 1992, 250, 15, 0, 1),
+                FertilizerEvent("mix_1", 50, 100, 1993, 80, 15, 0, 1),
             ],
-            [FertilizerEvent(150, 20, "mix_1", 1992, 80, 15, 0, 1.0)],
+            [FertilizerEvent("mix_1", 20, 150, 1992, 80, 15, 0, 1)],
         ),
         (
             [
-                FertilizerEvent(50, 10, "mix_1", 1998, 90, 15, 0, 1.0),
-                FertilizerEvent(50, 10, "mix_1", 1999, 90, 15, 0, 1.0),
-                FertilizerEvent(50, 10, "mix_1", 2000, 90, 15, 0, 1.0),
+                FertilizerEvent("mix 1", 10, 50, 1998, 90, 15, 0, 1),
+                FertilizerEvent("mix 1", 10, 50, 1999, 90, 15, 0, 1),
+                FertilizerEvent("mix 1", 10, 50, 2000, 90, 15, 0, 1),
             ],
             [
-                FertilizerEvent(50, 10, "mix_1", 1998, 90, 15, 0, 1.0),
-                FertilizerEvent(50, 10, "mix_1", 1999, 90, 15, 0, 1.0),
-                FertilizerEvent(50, 10, "mix_1", 2000, 90, 15, 0, 1.0),
+                FertilizerEvent("mix 1", 10, 50, 1998, 90, 15, 0, 1),
+                FertilizerEvent("mix 1", 10, 50, 1999, 90, 15, 0, 1),
+                FertilizerEvent("mix 1", 10, 50, 2000, 90, 15, 0, 1),
             ],
             [],
         ),
@@ -267,11 +274,12 @@ def test_check_fertilizer_application_schedule(
     events: List[FertilizerEvent],
     remaining_events: List[FertilizerEvent],
     current_events: List[FertilizerEvent],
+    mocker: MockerFixture,
 ) -> None:
     """Tests that fertilizer events that occur on the current day are properly selected and executed."""
-    field = Field(fertilizer_events=events)
-    field._filter_events = MagicMock(return_value=(remaining_events, current_events))
-    field._execute_fertilizer_application = MagicMock()
+    field = _create_field(fertilizer_events=events)
+    mock_filter = mocker.patch.object(field, "_filter_events", return_value=(remaining_events, current_events))
+    mock_execute = mocker.patch.object(field, "_execute_fertilizer_application")
     mocked_time = MagicMock(RufasTime)
     setattr(mocked_time, "calendar_year", 2000)
     setattr(mocked_time, "day", 100)
@@ -292,13 +300,12 @@ def test_check_fertilizer_application_schedule(
                 event.day,
             )
         )
-    field._filter_events.assert_called_once_with(events, mocked_time)
-    field._execute_fertilizer_application.assert_has_calls(expected_execution_calls)
+    mock_filter.assert_called_once_with(events, mocked_time)
+    mock_execute.assert_has_calls(expected_execution_calls)
 
 
-def test_check_manure_application_schedule() -> None:
+def test_check_manure_application_schedule(mocker: MockerFixture) -> None:
     """Tests that ManureEvents are correctly checked and converted to ManureEventNutrientRequests when scheduled."""
-
     # Arrange
     manure_events = [
         ManureEvent(
@@ -317,13 +324,14 @@ def test_check_manure_application_schedule() -> None:
             80, 30, ManureType.LIQUID, ManureSupplementMethod.SYNTHETIC_FERTILIZER, 0.85, 0.05, 0.95, 1991, 121
         ),
     ]
-    field = Field(manure_events=manure_events)
+    field = _create_field(manure_events=manure_events)
     field.field_data = MagicMock()
     field.field_data.name = "field1"
 
     filtered_manure_events = [manure_events[0], manure_events[1]]
-    field._filter_events = MagicMock(return_value=(manure_events[2:], filtered_manure_events))
-    field._create_manure_request = MagicMock(side_effect=lambda event: f"Request for {event.year}-{event.day}")
+    mock_request = mocker.MagicMock(spec=NutrientRequest)
+    mock_filter = mocker.patch.object(field, "_filter_events", return_value=(manure_events[2:], filtered_manure_events))
+    mock_create = mocker.patch.object(field, "_create_manure_request", return_value=mock_request)
     mocked_time = MagicMock(RufasTime)
     mocked_time.calendar_year = 1991
     mocked_time.day = 120
@@ -332,22 +340,22 @@ def test_check_manure_application_schedule() -> None:
     manure_requests = field.check_manure_application_schedule(mocked_time)
 
     # Assert
-    field._filter_events.assert_called_once_with(manure_events, mocked_time)
+    mock_filter.assert_called_once_with(manure_events, mocked_time)
     assert field.manure_events == [manure_events[2]], "Expected remaining events after filtering."
     expected_requests = [
-        ManureEventNutrientRequest("field1", filtered_manure_events[0], "Request for 1991-120"),
-        ManureEventNutrientRequest("field1", filtered_manure_events[1], "Request for 1992-120"),
+        ManureEventNutrientRequest("field1", filtered_manure_events[0], mock_request),
+        ManureEventNutrientRequest("field1", filtered_manure_events[1], mock_request),
     ]
     assert manure_requests == expected_requests, "Expected manure requests do not match."
-    field._create_manure_request.assert_any_call(filtered_manure_events[0])
-    field._create_manure_request.assert_any_call(filtered_manure_events[1])
-    assert field._create_manure_request.call_count == len(filtered_manure_events)
+    mock_create.assert_any_call(filtered_manure_events[0])
+    mock_create.assert_any_call(filtered_manure_events[1])
+    assert mock_create.call_count == len(filtered_manure_events)
 
 
 def test_check_manure_application_schedule_integration() -> None:
     """Integration test for check_manure_application_schedule()."""
     # Arrange
-    field = Field()
+    field = _create_field()
     mocked_time = MagicMock(RufasTime)
     setattr(mocked_time, "year", 2024)
     setattr(mocked_time, "day", 120)
@@ -358,6 +366,9 @@ def test_check_manure_application_schedule_integration() -> None:
     setattr(manure_event_today, "nitrogen_mass", 10)
     setattr(manure_event_today, "phosphorus_mass", 5)
     setattr(manure_event_today, "manure_type", ManureType.LIQUID)
+    setattr(manure_event_today, "manure_supplement_method", ManureSupplementMethod.NONE)
+    setattr(manure_event_today, "is_daily_spread", False)
+    setattr(manure_event_today, "spread_all_available_manure", False)
     setattr(manure_event_today, "date_occurs", RufasTime.convert_year_jday_to_date(2024, 120).date())
     manure_event_today.occurs_today.return_value = True
 
@@ -376,9 +387,134 @@ def test_check_manure_application_schedule_integration() -> None:
     # Assert
     assert len(manure_requests) == 1
     assert manure_requests[0].event == manure_event_today
+    assert manure_requests[0].nutrient_request is not None
     assert manure_requests[0].nutrient_request.nitrogen == 10
     assert manure_requests[0].nutrient_request.phosphorus == 5
     assert manure_requests[0].nutrient_request.manure_type == ManureType.LIQUID
+
+
+def test_create_daily_spread_event_uses_spread_amounts() -> None:
+    """Daily spread event should request the configured spread amounts."""
+    field = _create_field(
+        daily_spread_settings={
+            "is_daily_spreading": True,
+            "spread_all_available_manure": False,
+            "manure_type": "solid",
+            "supplement_manure_nutrient_deficiencies": "none",
+            "nitrogen_spread_amount": 12.0,
+            "phosphorus_spread_amount": 4.0,
+            "potassium_spread_amount": 2.0,
+            "coverage_fraction": 1.0,
+            "application_depth": 0.0,
+            "surface_remainder_fraction": 1.0,
+        }
+    )
+    mocked_time = MagicMock(RufasTime)
+    mocked_time.current_calendar_year = 2025
+    mocked_time.current_julian_day = 200
+
+    event = field._create_daily_spread_event(mocked_time)
+
+    assert event is not None
+    assert event.nitrogen_mass == 12.0
+    assert event.phosphorus_mass == 4.0
+    assert event.manure_type == ManureType.SOLID
+    assert event.is_daily_spread is True
+    assert event.year == 2025
+    assert event.day == 200
+
+
+def test_create_daily_spread_event_propagates_spread_all_flag() -> None:
+    """Daily spread event should carry the spread_all_available_manure flag from settings."""
+    field = _create_field(
+        daily_spread_settings={
+            "is_daily_spreading": True,
+            "spread_all_available_manure": True,
+            "manure_type": "solid",
+            "supplement_manure_nutrient_deficiencies": "none",
+            "nitrogen_spread_amount": 0.0,
+            "phosphorus_spread_amount": 0.0,
+            "coverage_fraction": 0.75,
+            "application_depth": 5.0,
+            "surface_remainder_fraction": 0.5,
+        }
+    )
+    mocked_time = MagicMock(RufasTime)
+    mocked_time.current_calendar_year = 2027
+    mocked_time.current_julian_day = 45
+
+    event = field._create_daily_spread_event(mocked_time)
+
+    assert event is not None
+    assert event.is_daily_spread is True
+    assert event.spread_all_available_manure is True
+    assert event.nitrogen_mass == 0.0
+    assert event.phosphorus_mass == 0.0
+    assert event.field_coverage == 0.75
+
+
+def test_create_manure_request_spread_all_skips_zero_nutrient_short_circuit() -> None:
+    """spread_all_available_manure events bypass the 'no N or P requested' early return."""
+    field = _create_field()
+    field.om = MagicMock()
+    event = ManureEvent(
+        year=2027,
+        day=45,
+        nitrogen_mass=0.0,
+        phosphorus_mass=0.0,
+        manure_type=ManureType.SOLID,
+        field_coverage=1.0,
+        application_depth=0.0,
+        surface_remainder_fraction=1.0,
+        manure_supplement_method=ManureSupplementMethod.MANURE,
+        is_daily_spread=True,
+        spread_all_available_manure=True,
+    )
+
+    request = field._create_manure_request(event)
+
+    assert request is not None
+    assert request.spread_all_available_manure is True
+    assert request.use_daily_spread_source is True
+    assert request.use_supplemental_manure is False
+    field.om.add_warning.assert_not_called()
+
+
+def test_check_manure_application_schedule_daily_spread_request_uses_amounts() -> None:
+    """Daily spread request should use spread amounts and mark request source as daily spread."""
+    field = _create_field(
+        manure_events=[],
+        daily_spread_settings={
+            "is_daily_spreading": True,
+            "spread_all_available_manure": False,
+            "manure_type": "liquid",
+            "supplement_manure_nutrient_deficiencies": "none",
+            "nitrogen_spread_amount": 6.0,
+            "phosphorus_spread_amount": 3.0,
+            "potassium_spread_amount": 1.0,
+            "coverage_fraction": 1.0,
+            "application_depth": 0.0,
+            "surface_remainder_fraction": 1.0,
+        },
+    )
+    field.field_data.name = "field_daily"
+
+    mocked_time = MagicMock(RufasTime)
+    mocked_time.current_calendar_year = 2026
+    mocked_time.current_julian_day = 10
+
+    manure_requests = field.check_manure_application_schedule(mocked_time)
+
+    assert len(manure_requests) == 1
+    request = manure_requests[0]
+    assert request.field_name == "field_daily"
+    assert request.event.is_daily_spread is True
+    assert request.event.nitrogen_mass == 6.0
+    assert request.event.phosphorus_mass == 3.0
+    assert request.nutrient_request is not None
+    assert request.nutrient_request.nitrogen == 6.0
+    assert request.nutrient_request.phosphorus == 3.0
+    assert request.nutrient_request.use_daily_spread_source is True
 
 
 @pytest.mark.parametrize(
@@ -407,7 +543,7 @@ def test_create_manure_request(
 ) -> None:
     """Tests _create_manure_request for both nutrient-requested and no-nutrient cases."""
     # Arrange
-    field = Field()
+    field = _create_field()
     field.om = MagicMock()
 
     manure_event = ManureEvent(
@@ -432,6 +568,7 @@ def test_create_manure_request(
         assert nutrient_request.nitrogen == expected_request.nitrogen
         assert nutrient_request.phosphorus == expected_request.phosphorus
         assert nutrient_request.manure_type == expected_request.manure_type
+        assert nutrient_request.use_daily_spread_source is False
         field.om.add_warning.assert_not_called()
 
     else:
@@ -456,18 +593,18 @@ def test_create_manure_request(
             1990,
             240,
             [
-                HarvestEvent("corn", 1990, 240, "no_kill"),
-                HarvestEvent("corn", 1990, 255, "default"),
+                HarvestEvent("corn", HarvestOperation.HARVEST_ONLY, 1990, 240),
+                HarvestEvent("corn", HarvestOperation.HARVEST_KILL, 1990, 255),
             ],
-            [HarvestEvent("cover", 1990, 240, "default")],
+            [HarvestEvent("cover", HarvestOperation.HARVEST_KILL, 1990, 240)],
             1,
         ),
         (
             1991,
             126,
             [
-                HarvestEvent("corn", 1991, 240, "default"),
-                HarvestEvent("cover", 1991, 260, "default"),
+                HarvestEvent("corn", HarvestOperation.HARVEST_KILL, 1991, 240),
+                HarvestEvent("cover", HarvestOperation.HARVEST_KILL, 1991, 260),
             ],
             [],
             0,
@@ -476,14 +613,14 @@ def test_create_manure_request(
             1992,
             230,
             [
-                HarvestEvent("corn", 1992, 230, "default"),
-                HarvestEvent("cover_1", 1992, 230, "default"),
-                HarvestEvent("cover_2", 1992, 230, "default"),
+                HarvestEvent("corn", HarvestOperation.HARVEST_KILL, 1992, 230),
+                HarvestEvent("cover_1", HarvestOperation.HARVEST_KILL, 1992, 230),
+                HarvestEvent("cover_2", HarvestOperation.HARVEST_KILL, 1992, 230),
             ],
             [
-                HarvestEvent("corn", 1992, 230, "default"),
-                HarvestEvent("cover_1", 1992, 230, "default"),
-                HarvestEvent("cover_2", 1992, 230, "default"),
+                HarvestEvent("corn", HarvestOperation.HARVEST_KILL, 1992, 230),
+                HarvestEvent("cover_1", HarvestOperation.HARVEST_KILL, 1992, 230),
+                HarvestEvent("cover_2", HarvestOperation.HARVEST_KILL, 1992, 230),
             ],
             3,
         ),
@@ -499,7 +636,7 @@ def test_check_crop_harvest_schedule(
     expected_harvest_count: int,
 ) -> None:
     """Tests that the schedule of crop harvests is determined correctly for any given day."""
-    field = Field(harvestings=all_harvest_events)
+    field = _create_field(harvestings=all_harvest_events)
 
     mocked_time = MagicMock(RufasTime)
     mocked_time.calendar_year = year
@@ -561,17 +698,18 @@ def test_harvest_heat_scheduled_crops(
     crop_num: int,
     should_harvest_results: List[bool],
     expected_harvest_count: int,
+    mocker: MockerFixture,
 ) -> None:
     """Tests that all crops which are set to be harvested based on heat level are."""
     crops = []
     for index in range(crop_num):
-        mock_crop = MagicMock(Crop)
+        mock_crop = mocker.MagicMock(Crop)
         mock_crop.should_harvest_based_on_heat.return_value = should_harvest_results[index]
         mock_crop_management = MagicMock()
         mock_crop.crop_management = mock_crop_management
         crops.append(mock_crop)
 
-    field = Field(
+    field = _create_field(
         field_data=mock_field_data,
     )
     field.crops = crops
@@ -696,7 +834,7 @@ def test_plant_crop(
 ) -> None:
     """Tests that a new Crop instance is properly created and added to a field."""
     field_data = FieldData(name="test", field_size=1.3)
-    field = Field(field_data=field_data)
+    field = _create_field(field_data=field_data)
     mocked_time = MagicMock(RufasTime)
     setattr(mocked_time, "current_calendar_year", year)
     setattr(mocked_time, "current_julian_day", day)
@@ -812,7 +950,7 @@ def test_record_planting(
     expected_value: dict[str, Any],
 ) -> None:
     """Tests that crop plantings are correctly recorded to the OutputManager."""
-    field = Field(field_data=FieldData(name=field_name, field_size=field_size))
+    field = _create_field(field_data=FieldData(name=field_name, field_size=field_size))
     with patch(
         "RUFAS.biophysical.field.soil.soil_data.SoilData.average_clay_percent",
         new_callable=PropertyMock,
@@ -841,41 +979,44 @@ def test_harvest_crop(
     crop_reference: str,
     harvest_op: HarvestOperation,
     rainfall: float,
+    mocker: MockerFixture,
 ) -> None:
     """Tests that crops are harvested correctly."""
     harvest_crop = Crop(crop_data=mock_crop_data)
     harvest_crop.data.id = crop_reference
+
     other_crop_1 = Crop(crop_data=replace(mock_crop_data))
     other_crop_2 = Crop(crop_data=replace(mock_crop_data))
     other_crop_1.data.id, other_crop_2.data.id = "not this crop", "not this crop"
-    field = Field(
-        field_data=mock_field_data,
-    )
+
+    field = _create_field(field_data=mock_field_data)
     field.crops = [harvest_crop, other_crop_1, other_crop_2]
-    for crop in field.crops:
-        crop.manage_crop_harvest = MagicMock()
-    mock_conditions = MagicMock(CurrentDayConditions)
+
+    manage_crop_harvest_mocks = [mocker.patch.object(crop, "manage_crop_harvest") for crop in field.crops]
+
+    mock_conditions = mocker.MagicMock(spec=CurrentDayConditions)
     mock_conditions.rainfall = rainfall
 
-    with patch.object(
+    add_residue = mocker.patch.object(
         field.soil.carbon_cycling.residue_partition,
         "add_residue_to_pools",
-        new_callable=MagicMock,
-    ) as add_residue:
-        field._harvest_crop(crop_reference, harvest_op, mock_time, mock_conditions)
+    )
 
-    for crop in field.crops:
+    field._harvest_crop(crop_reference, harvest_op, mock_time, mock_conditions)
+
+    for crop, manage_mock in zip(field.crops, manage_crop_harvest_mocks):
         if crop.data.id == "not this crop":
-            crop.manage_crop_harvest.assert_not_called()
+            manage_mock.assert_not_called()
         else:
-            crop.manage_crop_harvest.assert_called_once_with(
+            manage_mock.assert_called_once_with(
                 harvest_op,
                 mock_field_data.name,
                 mock_field_data.field_size,
                 mock_time,
                 field.soil.data,
             )
-    assert add_residue.call_count == 1
+
+    add_residue.assert_called_once()
 
 
 @pytest.mark.parametrize(
@@ -891,6 +1032,7 @@ def test_harvest_crop_warnings(
     mock_field_data: FieldData,
     crop_count: int,
     expected_message: str,
+    mocker: MockerFixture,
 ) -> None:
     """Tests that warnings are raised correctly to the OutputManager."""
     crops = [Crop(crop_data=mock_crop_data) for _ in range(crop_count)]
@@ -905,8 +1047,8 @@ def test_harvest_crop_warnings(
 
         for crop in crops:
             crop._data.id = "test"
-            crop.manage_crop_harvest = MagicMock()
-        field = Field(
+            mock_manage = mocker.patch.object(crop, "manage_crop_harvest")
+        field = _create_field(
             field_data=mock_field_data,
         )
         field.crops = crops
@@ -922,7 +1064,7 @@ def test_harvest_crop_warnings(
             field._harvest_crop("test", HarvestOperation.HARVEST_KILL, mock_time, mock_conditions)
 
         for crop in crops:
-            crop.manage_crop_harvest.assert_called_once_with(
+            mock_manage.assert_called_once_with(
                 HarvestOperation.HARVEST_KILL,
                 mock_field_data.name,
                 mock_field_data.field_size,
@@ -941,11 +1083,11 @@ def test_remove_dead_crops(mock_crop_data: CropData) -> None:
     This test contains four cases: there are no crops in the field, some crops in the field are dead, no crops in the
     field are dead, and all crops in the field are dead.
     """
-    field_1 = Field()
+    field_1 = _create_field()
     field_1._remove_dead_crops()
     assert field_1.crops == []
 
-    field_2 = Field()
+    field_2 = _create_field()
     crop_1 = Crop(crop_data=mock_crop_data)
     crop_1._data.is_alive = False
     crop_2 = Crop(crop_data=replace(mock_crop_data))
@@ -955,7 +1097,7 @@ def test_remove_dead_crops(mock_crop_data: CropData) -> None:
     field_2._remove_dead_crops()
     assert field_2.crops == [crop_2, crop_3]
 
-    field_3 = Field()
+    field_3 = _create_field()
     mock_crop_data.is_alive = True
     crop_4 = Crop(crop_data=mock_crop_data)
     crop_5 = Crop(crop_data=mock_crop_data)
@@ -964,7 +1106,7 @@ def test_remove_dead_crops(mock_crop_data: CropData) -> None:
     field_3._remove_dead_crops()
     assert field_3.crops == [crop_4, crop_5, crop_6]
 
-    field_4 = Field()
+    field_4 = _create_field()
     crop_7 = Crop(crop_data=mock_crop_data)
     crop_8 = Crop(crop_data=mock_crop_data)
     field_4.crops = [crop_7, crop_8]
@@ -985,7 +1127,7 @@ def test_reset_crop_field_coverage_fractions(
     mock_crop_data: CropData, crop_count: int, expected_field_proportion: float
 ) -> None:
     """Tests that crops in a field correctly have their proportion reset when there are other crops present."""
-    field = Field()
+    field = _create_field()
     crop_list = [Crop(crop_data=mock_crop_data) for _ in range(crop_count)]
     field.crops = crop_list
     field._reset_crop_field_coverage_fractions()
@@ -1004,7 +1146,7 @@ def test_reset_crop_field_coverage_fractions(
 def test_start_dormancy(mock_crop_data: CropData, daylength: float, threshold_daylength: float) -> None:
     """Tests that each crop's dormancy method is called."""
     crop = Crop(mock_crop_data)
-    field = Field()
+    field = _create_field()
     field.field_data.dormancy_threshold_daylength = threshold_daylength
     field.crops = [crop]
     rainfall = 10.3
@@ -1061,7 +1203,7 @@ def test_execute_fertilizer_application(
 ) -> None:
     """Tests that fertilizer applications are being correctly executed and recorded."""
     field_data = FieldData(name="test", field_size=field_size)
-    field = Field(
+    field = _create_field(
         field_data=field_data,
         fertilizer_mixes={mix_name: {"N": 0.3, "P": 0.2, "K": 0.5, "ammonium_fraction": ammonium_fraction}},
     )
@@ -1108,17 +1250,22 @@ def test_execute_fertilizer_application(
     ],
 )
 def test_execute_fertilizer_application_error(
-    field_name: str, mix_name: str, available_mixes: dict[str, dict[str, float]]
+    field_name: str,
+    mix_name: str,
+    available_mixes: dict[str, dict[str, float]],
+    mocker: MockerFixture,
 ) -> None:
     """
     Tests that errors are correctly raised when a mix is specified to be used but is not listed in the available mixes.
     """
-    field = Field(
+    field = _create_field(
         field_data=FieldData(name=field_name),
         fertilizer_mixes=available_mixes,
     )
+    mock_add_error = mocker.patch.object(field.om, "add_error")
     with pytest.raises(KeyError):
         field._execute_fertilizer_application(mix_name, 10.0, 10.0, 10.0, 0.0, 1.0, 1994, 120)
+    mock_add_error.assert_called_once()
 
 
 @pytest.mark.parametrize(
@@ -1138,9 +1285,10 @@ def test_execute_fertilizer_application_with_invalid_args(
 ) -> None:
     """Tests that fertilizer applications with invalid arguments are caught, recorded in the OutputManager and execution
     with corrected values takes place."""
-    field = Field(
+    field = _create_field(
         field_data=FieldData(name="test", field_size=1.2),
     )
+    assert field.soil.data.soil_layers is not None
     field.soil.data.soil_layers[-1].bottom_depth = 950.0
     with (
         patch(
@@ -1226,7 +1374,7 @@ def test_determine_optimal_fertilizer_mix(
     nitrogen: float,
     phosphorus: float,
     mixes: Dict[str, Dict[str, float]],
-    expected: float,
+    expected: str,
 ) -> None:
     """Tests that the optimal mix for meeting the requested nutrients is found correctly."""
     actual = Field._determine_optimal_fertilizer_mix(nitrogen, phosphorus, mixes)
@@ -1366,7 +1514,7 @@ def test_record_fertilizer_application(
     field_size: float,
 ) -> None:
     """Tests that fertilizer applications are correctly recorded in the OutputManager."""
-    field = Field(
+    field = _create_field(
         field_data=FieldData(name=field_name, field_size=field_size),
     )
 
@@ -1635,16 +1783,18 @@ def test_execute_manure_application(
     expected_unmet_phosphorus: float,
 ) -> None:
     """Tests that manure is applied to the soil correctly."""
-    field = Field(field_data=FieldData(name="test", field_size=1.4))
+    field = _create_field(field_data=FieldData(name="test", field_size=1.4))
     mock_add_manure_water = mocker.patch.object(
         field,
         "_add_manure_water",
         return_value=None,
     )
-    field.manure_applicator.apply_machine_manure = MagicMock()
-    field._record_manure_application = MagicMock()
-    field._determine_optimal_fertilizer_mix = MagicMock(return_value="expected_optimal_mix")
-    field._execute_fertilizer_application = MagicMock()
+    mock_apply = mocker.patch.object(field.manure_applicator, "apply_machine_manure")
+    mock_record = mocker.patch.object(field, "_record_manure_application")
+    mock_determine_optimal_fertilizer_mix = mocker.patch.object(
+        field, "_determine_optimal_fertilizer_mix", return_value="expected_optimal_mix"
+    )
+    mock_execute = mocker.patch.object(field, "_execute_fertilizer_application")
 
     warn = mocker.patch.object(field.om, "add_warning")
 
@@ -1666,7 +1816,7 @@ def test_execute_manure_application(
 
     if supplied_manure is not None:
         mock_add_manure_water.assert_called_once_with(supplied_manure, manure_type)
-        field.manure_applicator.apply_machine_manure.assert_called_once_with(
+        mock_apply.assert_called_once_with(
             dry_matter_mass=supplied_manure.dry_matter,
             dry_matter_fraction=supplied_manure.dry_matter_fraction,
             total_phosphorus_mass=supplied_manure.phosphorus,
@@ -1678,6 +1828,9 @@ def test_execute_manure_application(
             ammonium_fraction=supplied_manure.ammonium_nitrogen_fraction,
             organic_nitrogen_fraction=pytest.approx(expected_total_organic_fraction),
             water_extractable_inorganic_phosphorus_fraction=supplied_manure.inorganic_phosphorus_fraction,
+            carbon_mass=supplied_manure.carbon,
+            lignin_mass=supplied_manure.lignin,
+            total_nitrogen_mass=supplied_manure.nitrogen,
         )
         expected_record_manure_application_calls = [
             mocker.call(
@@ -1686,12 +1839,15 @@ def test_execute_manure_application(
                 field_coverage=coverage,
                 nitrogen=supplied_manure.nitrogen,
                 phosphorus=supplied_manure.phosphorus,
+                manure_type=manure_type,
                 potassium=None,
                 application_depth=depth,
                 surface_remainder_fraction=remainder,
                 year=year,
                 day=day,
                 output_name="manure_application",
+                carbon=supplied_manure.carbon,
+                lignin=supplied_manure.lignin,
             ),
             mocker.call(
                 dry_matter_mass=0.0,
@@ -1699,6 +1855,7 @@ def test_execute_manure_application(
                 field_coverage=coverage,
                 nitrogen=expected_request.nitrogen,
                 phosphorus=expected_request.phosphorus,
+                manure_type=manure_type,
                 potassium=None,
                 application_depth=depth,
                 surface_remainder_fraction=remainder,
@@ -1707,20 +1864,20 @@ def test_execute_manure_application(
                 output_name="manure_request",
             ),
         ]
-        field._record_manure_application.assert_has_calls(expected_record_manure_application_calls)
+        mock_record.assert_has_calls(expected_record_manure_application_calls)
 
         if fertilizer_applied and not supplement == ManureSupplementMethod.NONE:
             warn.assert_called_once()
-            field._determine_optimal_fertilizer_mix.assert_not_called()
-            field._execute_fertilizer_application.assert_not_called()
+            mock_determine_optimal_fertilizer_mix.assert_not_called()
+            mock_execute.assert_not_called()
         elif not fertilizer_applied and not supplement == ManureSupplementMethod.NONE:
             warn.assert_not_called()
-            field._determine_optimal_fertilizer_mix.assert_not_called()
-            field._execute_fertilizer_application.assert_not_called()
+            mock_determine_optimal_fertilizer_mix.assert_not_called()
+            mock_execute.assert_not_called()
         elif fertilizer_applied and only_nitrogen_unmet and supplement == ManureSupplementMethod.SYNTHETIC_FERTILIZER:
             warn.assert_not_called()
-            field._determine_optimal_fertilizer_mix.assert_not_called()
-            field._execute_fertilizer_application.assert_called_once_with(
+            mock_determine_optimal_fertilizer_mix.assert_not_called()
+            mock_execute.assert_called_once_with(
                 "100_0_0",
                 expected_unmet_nitrogen,
                 expected_unmet_phosphorus,
@@ -1732,12 +1889,12 @@ def test_execute_manure_application(
             )
         elif fertilizer_applied and not only_nitrogen_unmet and ManureSupplementMethod.SYNTHETIC_FERTILIZER:
             warn.assert_not_called()
-            field._determine_optimal_fertilizer_mix.assert_called_once_with(
+            mock_determine_optimal_fertilizer_mix.assert_called_once_with(
                 expected_unmet_nitrogen,
                 expected_unmet_phosphorus,
                 field.available_fertilizer_mixes,
             )
-            field._execute_fertilizer_application.assert_called_once_with(
+            mock_execute.assert_called_once_with(
                 "expected_optimal_mix",
                 expected_unmet_nitrogen,
                 expected_unmet_phosphorus,
@@ -1751,7 +1908,7 @@ def test_execute_manure_application(
 
 def test_apply_and_record_manure_application(mocker: MockerFixture) -> None:
     """Tests that the manure application is applied and recorded correctly."""
-    field = Field(field_data=MagicMock(name="test", field_size=1.2))
+    field = _create_field(field_data=MagicMock(name="test", field_size=1.2))
 
     manure_supplied = NutrientRequestResults(
         nitrogen=60.0,
@@ -1763,6 +1920,8 @@ def test_apply_and_record_manure_application(mocker: MockerFixture) -> None:
         ammonium_nitrogen_fraction=0.25,
         organic_phosphorus_fraction=0.4,
         inorganic_phosphorus_fraction=0.6,
+        carbon=250.0,
+        lignin=18.0,
     )
 
     manure_type = ManureType.LIQUID
@@ -1819,6 +1978,9 @@ def test_apply_and_record_manure_application(mocker: MockerFixture) -> None:
         ammonium_fraction=manure_supplied.ammonium_nitrogen_fraction,
         organic_nitrogen_fraction=pytest.approx((60.0 / 200.0) * 0.3),
         water_extractable_inorganic_phosphorus_fraction=manure_supplied.inorganic_phosphorus_fraction,
+        carbon_mass=250.0,
+        lignin_mass=18.0,
+        total_nitrogen_mass=60.0,
     )
 
     mock_record_manure_application.assert_called_once_with(
@@ -1827,12 +1989,15 @@ def test_apply_and_record_manure_application(mocker: MockerFixture) -> None:
         field_coverage=coverage,
         nitrogen=60.0,
         phosphorus=30.0,
+        manure_type=manure_type,
         potassium=None,
         application_depth=validated_depth,
         surface_remainder_fraction=validated_remainder,
         year=year,
         day=day,
         output_name="manure_application",
+        carbon=250.0,
+        lignin=18.0,
     )
 
 
@@ -1855,7 +2020,7 @@ def test_validate_application_depth_and_fraction(
     expect_log: bool,
 ) -> None:
     """Tests that the application depth and fraction are validated correctly."""
-    field = Field(field_data=MagicMock(name="test", field_size=1.2))
+    field = _create_field(field_data=MagicMock(name="test", field_size=1.2))
     field.soil = MagicMock()
     field.soil.data.soil_layers = [MagicMock(bottom_depth=soil_max_depth)]
     # field._record_nutrient_application_error = mocker.MagicMock()
@@ -1875,24 +2040,27 @@ def test_validate_application_depth_and_fraction(
         mock_record_nutrient_application_error.assert_not_called()
 
 
-def test_validate_application_depth_and_fraction_raises_for_missing_soil_layers() -> None:
-    field = Field(field_data=MagicMock(name="test", field_size=1.2))
+def test_validate_application_depth_and_fraction_raises_for_missing_soil_layers(mocker: MockerFixture) -> None:
+    field = _create_field(field_data=MagicMock(name="test", field_size=1.2))
     field.soil = MagicMock()
     field.soil.data.soil_layers = None
-
+    mock_add_error = mocker.patch.object(field.om, "add_error")
     with pytest.raises(ValueError, match="soil_layers is not initialized"):
         field._validate_application_depth_and_fraction(50.0, 0.5, 2025, 101)
+    mock_add_error.assert_called_once()
 
 
-def test_validate_application_depth_and_fraction_raises_for_missing_bottom_depth() -> None:
-    field = Field(field_data=MagicMock(name="test", field_size=1.2))
+def test_validate_application_depth_and_fraction_raises_for_missing_bottom_depth(mocker: MockerFixture) -> None:
+    field = _create_field(field_data=MagicMock(name="test", field_size=1.2))
     field.soil = MagicMock()
     mock_layer = MagicMock()
     mock_layer.bottom_depth = None
     field.soil.data.soil_layers = [mock_layer]
+    mock_add_error = mocker.patch.object(field.om, "add_error")
 
     with pytest.raises(ValueError, match="bottom_depth is not set for the last soil layer"):
         field._validate_application_depth_and_fraction(50.0, 0.5, 2025, 101)
+    mock_add_error.assert_called_once()
 
 
 @pytest.mark.parametrize(
@@ -1933,7 +2101,7 @@ def test_handle_unmet_nutrients(
     only_nitrogen_unmet: bool,
 ) -> None:
     """Tests that the handling of unmet nutrients is performed correctly."""
-    field = Field(field_data=MagicMock(name="test", field_size=1.2))
+    field = _create_field(field_data=MagicMock(name="test", field_size=1.2))
     field.om = MagicMock()
     field.ONLY_NITROGEN_MIX = "100_0_0"
     field.available_fertilizer_mixes = {
@@ -2031,7 +2199,8 @@ def test_execute_manure_application_with_invalid_args(
         dry_matter=100.0,
         dry_matter_fraction=0.66,
     )
-    field = Field(field_data=FieldData(name="test", field_size=1.89))
+    field = _create_field(field_data=FieldData(name="test", field_size=1.89))
+    assert field.soil.data.soil_layers is not None
     field.soil.data.soil_layers[-1].bottom_depth = 950.0
     expected_total_inorganic_fraction = 0.15
     expected_total_organic_fraction = 0.35
@@ -2095,6 +2264,9 @@ def test_execute_manure_application_with_invalid_args(
             ammonium_fraction=supplied_nutrients.ammonium_nitrogen_fraction,
             organic_nitrogen_fraction=expected_total_organic_fraction,
             water_extractable_inorganic_phosphorus_fraction=0.5,
+            carbon_mass=0.0,
+            lignin_mass=0.0,
+            total_nitrogen_mass=50.0,
         )
         expected_record_manure_application_calls = [
             mocker.call(
@@ -2104,11 +2276,14 @@ def test_execute_manure_application_with_invalid_args(
                 nitrogen=50.0,
                 output_name="manure_application",
                 phosphorus=50.0,
+                manure_type=ManureType.LIQUID,
                 potassium=None,
                 application_depth=expected_depth,
                 surface_remainder_fraction=expected_remainder,
                 year=2000,
                 day=133,
+                carbon=0.0,
+                lignin=0.0,
             ),
             mocker.call(
                 dry_matter_mass=0.0,
@@ -2116,6 +2291,7 @@ def test_execute_manure_application_with_invalid_args(
                 field_coverage=0.8,
                 nitrogen=50.0,
                 phosphorus=50.0,
+                manure_type=ManureType.LIQUID,
                 potassium=None,
                 application_depth=expected_depth,
                 surface_remainder_fraction=expected_remainder,
@@ -2131,7 +2307,7 @@ def test_execute_manure_application_with_invalid_args(
 
 @pytest.mark.parametrize(
     "field_name,field_size,dry_mass,dry_fraction,coverage,nitrogen,phosphorus,depth,remainder,"
-    "year,day,expected_info,expected_values,potassium",
+    "year,day,expected_info,expected_values,potassium,manure_type",
     [
         (
             "test_1",
@@ -2156,6 +2332,9 @@ def test_execute_manure_application_with_invalid_args(
                     "nitrogen": MeasurementUnits.KILOGRAMS.value,
                     "phosphorus": MeasurementUnits.KILOGRAMS.value,
                     "potassium": MeasurementUnits.KILOGRAMS.value,
+                    "carbon": MeasurementUnits.KILOGRAMS.value,
+                    "lignin": MeasurementUnits.KILOGRAMS.value,
+                    "manure_type": MeasurementUnits.UNITLESS.value,
                     "day": MeasurementUnits.ORDINAL_DAY.value,
                     "year": MeasurementUnits.CALENDAR_YEAR.value,
                     "field_size": MeasurementUnits.HECTARE.value,
@@ -2172,6 +2351,9 @@ def test_execute_manure_application_with_invalid_args(
                 "nitrogen": 10,
                 "phosphorus": 15,
                 "potassium": 12.5,
+                "carbon": 0.0,
+                "lignin": 0.0,
+                "manure_type": "solid",
                 "year": 1991,
                 "day": 75,
                 "field_size": 1.3,
@@ -2179,6 +2361,7 @@ def test_execute_manure_application_with_invalid_args(
                 "average_clay_percent": 10.0,
             },
             12.5,
+            ManureType.SOLID,
         ),
         (
             "test_2",
@@ -2203,6 +2386,9 @@ def test_execute_manure_application_with_invalid_args(
                     "nitrogen": MeasurementUnits.KILOGRAMS.value,
                     "phosphorus": MeasurementUnits.KILOGRAMS.value,
                     "potassium": MeasurementUnits.KILOGRAMS.value,
+                    "carbon": MeasurementUnits.KILOGRAMS.value,
+                    "lignin": MeasurementUnits.KILOGRAMS.value,
+                    "manure_type": MeasurementUnits.UNITLESS.value,
                     "day": MeasurementUnits.ORDINAL_DAY.value,
                     "year": MeasurementUnits.CALENDAR_YEAR.value,
                     "field_size": MeasurementUnits.HECTARE.value,
@@ -2219,6 +2405,9 @@ def test_execute_manure_application_with_invalid_args(
                 "nitrogen": 40,
                 "phosphorus": 43.1,
                 "potassium": 14.55,
+                "carbon": 0.0,
+                "lignin": 0.0,
+                "manure_type": "liquid",
                 "year": 1994,
                 "day": 200,
                 "field_size": 2.4,
@@ -2226,6 +2415,7 @@ def test_execute_manure_application_with_invalid_args(
                 "average_clay_percent": 10.0,
             },
             14.55,
+            ManureType.LIQUID,
         ),
         (
             "test_3",
@@ -2250,6 +2440,9 @@ def test_execute_manure_application_with_invalid_args(
                     "nitrogen": MeasurementUnits.KILOGRAMS.value,
                     "phosphorus": MeasurementUnits.KILOGRAMS.value,
                     "potassium": MeasurementUnits.KILOGRAMS.value,
+                    "carbon": MeasurementUnits.KILOGRAMS.value,
+                    "lignin": MeasurementUnits.KILOGRAMS.value,
+                    "manure_type": MeasurementUnits.UNITLESS.value,
                     "day": MeasurementUnits.ORDINAL_DAY.value,
                     "year": MeasurementUnits.CALENDAR_YEAR.value,
                     "field_size": MeasurementUnits.HECTARE.value,
@@ -2268,11 +2461,15 @@ def test_execute_manure_application_with_invalid_args(
                 "nitrogen": 100.5,
                 "phosphorus": 78.0,
                 "potassium": None,
+                "carbon": 0.0,
+                "lignin": 0.0,
+                "manure_type": "solid",
                 "field_size": 0.66,
                 "field_name": "test_3",
                 "average_clay_percent": 10.0,
             },
             None,
+            ManureType.SOLID,
         ),
     ],
 )
@@ -2291,9 +2488,10 @@ def test_record_manure_application(
     expected_info: dict[str, Any],
     expected_values: dict[str, Any],
     potassium: float,
+    manure_type: ManureType,
 ) -> None:
     """Tests that manure applications are recorded correctly."""
-    field = Field(
+    field = _create_field(
         field_data=FieldData(name=field_name, field_size=field_size),
     )
 
@@ -2308,6 +2506,7 @@ def test_record_manure_application(
             field_coverage=coverage,
             nitrogen=nitrogen,
             phosphorus=phosphorus,
+            manure_type=manure_type,
             application_depth=depth,
             surface_remainder_fraction=remainder,
             year=year,
@@ -2340,8 +2539,8 @@ def test_add_manure_water(
     converted: bool,
 ) -> None:
     """Tests that manure water is correctly calculated and stored."""
-    field_data = FieldData(field_size=2.3)
-    field = Field(field_data=field_data)
+    field_data = FieldData(name="test", field_size=2.3)
+    field = _create_field(field_data=field_data)
     mocked_converter = mocker.patch.object(field.field_data, "convert_liters_to_millimeters", return_value=10.0)
 
     field._add_manure_water(manure_application, manure_type)
@@ -2400,7 +2599,7 @@ def test_record_nutrient_application_error(
 ) -> None:
     """Tests that manure and fertilizer application errors are correctly recorded to the OutputManager."""
     with patch("RUFAS.output_manager.Utility.get_timestamp") as mocked_timestamp:
-        field = Field(field_data=FieldData(name="test"))
+        field = _create_field(field_data=FieldData(name="test"))
         mocked_timestamp.return_value = "00-Jan-1970_Thu_00-00-00"
 
         field._record_nutrient_application_error(depth, remainder, name, year, day)
@@ -2431,6 +2630,7 @@ def test_execute_daily_processes(
     annual_mean_temp: float,
     transpiration: float,
     stressors: bool,
+    mocker: MockerFixture,
 ) -> None:
     """Tests that all component processes and subroutines are correctly called in Field."""
     with patch.multiple(
@@ -2439,6 +2639,7 @@ def test_execute_daily_processes(
         is_dormant=PropertyMock(return_value=not crops_growing),
     ):
         field_data = FieldData(
+            name="test",
             field_size=field_size,
             current_residue=residue,
             simulate_water_stress=stressors,
@@ -2447,7 +2648,7 @@ def test_execute_daily_processes(
             simulate_phosphorus_stress=stressors,
         )
 
-        incorp = Field(field_data=field_data)
+        incorp = _create_field(field_data=field_data)
         crop_1 = Crop(crop_data=mock_crop_data)
         crop_1._data.max_transpiration = transpiration
         crop_2 = Crop(crop_data=mock_crop_data)
@@ -2461,53 +2662,55 @@ def test_execute_daily_processes(
             annual_mean_air_temperature=annual_mean_temp,
         )
 
-        incorp.soil.snow.update_snow = MagicMock()
-        incorp._determine_total_above_ground_biomass = MagicMock(return_value=89)
-        incorp.soil.soil_temp.daily_soil_temperature_update = MagicMock()
-        incorp._cycle_water = MagicMock()
+        mock_update_snow = mocker.patch.object(incorp.soil.snow, "update_snow")
+        mock_determine_total_above_ground_biomass = mocker.patch.object(
+            incorp, "_determine_total_above_ground_biomass", return_value=89
+        )
+        mock_daily_soil_temp_update = mocker.patch.object(incorp.soil.soil_temp, "daily_soil_temperature_update")
+        mock_cycle_water = mocker.patch.object(incorp, "_cycle_water")
         for crop in incorp.crops:
-            crop._heat_units.absorb_heat_units = MagicMock()
-            crop._root_development = MagicMock()
-            crop._nitrogen_uptake.uptake = MagicMock()
-            crop._phosphorus_uptake.uptake = MagicMock()
-            crop._growth_constraints.constrain_growth = MagicMock()
-            crop._leaf_area_index.grow_canopy = MagicMock()
-            crop._biomass_allocation.allocate_biomass = MagicMock()
-        mocked_time = MagicMock(RufasTime)
+            mock_absorb_heat_units = mocker.patch.object(crop._heat_units, "absorb_heat_units")
+            mock_root_development = mocker.patch.object(crop._root_development, "develop_roots")
+
+            mock_nitrogen_update = mocker.patch.object(crop._nitrogen_uptake, "uptake")
+            mock_phosphorus_uptake = mocker.patch.object(crop._phosphorus_uptake, "uptake")
+            mock_constrain_growth = mocker.patch.object(crop._growth_constraints, "constrain_growth")
+            mock_grown_canopy = mocker.patch.object(crop._leaf_area_index, "grow_canopy")
+            mock_allocate_biomass = mocker.patch.object(crop._biomass_allocation, "allocate_biomass")
+        mocked_time = mocker.MagicMock(RufasTime)
         setattr(mocked_time, "current_calendar_year", 2023)
         setattr(mocked_time, "current_julian_day", 178)
 
         incorp._execute_daily_processes(current_conditions, mocked_time)
 
-        incorp.soil.snow.update_snow.assert_called_once_with(
+        mock_update_snow.assert_called_once_with(
             current_day_conditions=current_conditions, day=mocked_time.current_julian_day
         )
-        incorp._determine_total_above_ground_biomass.assert_called_once()
-        incorp.soil.soil_temp.daily_soil_temperature_update.assert_called_once_with(
+        mock_determine_total_above_ground_biomass.assert_called_once()
+        mock_daily_soil_temp_update.assert_called_once_with(
             light, mean_temp, min_temp, max_temp, 89 + residue, 0, annual_mean_temp
         )
-        incorp._cycle_water.assert_called_once_with(current_conditions, mocked_time)
-        for crop in incorp.crops:
-            if crops_growing:
-                crop._heat_units.absorb_heat_units.assert_called_once_with(mean_temp, min_temp, max_temp)
-                crop._root_development.develop_roots.assert_called_once()
-                crop._nitrogen_uptake.uptake.assert_called_once_with(incorp.soil.data)
-                crop._phosphorus_uptake.uptake.assert_called_once_with(incorp.soil.data)
-                crop._growth_constraints.constrain_growth.assert_called_once_with(
-                    transpiration,
-                    mean_temp,
-                    *[stressors] * 4,
-                )
-                crop._leaf_area_index.grow_canopy.assert_called_once()
-                crop._biomass_allocation.allocate_biomass.assert_called_once_with(light)
-            else:
-                crop._heat_units.absorb_heat_units.assert_not_called()
-                crop._root_development.develop_roots.assert_not_called()
-                crop._nitrogen_uptake.uptake.assert_not_called()
-                crop._phosphorus_uptake.uptake.assert_not_called()
-                crop._growth_constraints.constrain_growth.assert_not_called()
-                crop._leaf_area_index.grow_canopy.assert_not_called()
-                crop._biomass_allocation.allocate_biomass.assert_not_called()
+        mock_cycle_water.assert_called_once_with(current_conditions, mocked_time)
+        if crops_growing:
+            mock_absorb_heat_units.assert_called_once_with(mean_temp, min_temp, max_temp)
+            mock_root_development.assert_called_once()
+            mock_nitrogen_update.assert_called_once_with(incorp.soil.data)
+            mock_phosphorus_uptake.assert_called_once_with(incorp.soil.data)
+            mock_constrain_growth.assert_called_once_with(
+                transpiration,
+                mean_temp,
+                *[stressors] * 4,
+            )
+            mock_grown_canopy.assert_called_once()
+            mock_allocate_biomass.assert_called_once_with(light)
+        else:
+            mock_absorb_heat_units.assert_not_called()
+            mock_root_development.assert_not_called()
+            mock_nitrogen_update.assert_not_called()
+            mock_phosphorus_uptake.assert_not_called()
+            mock_constrain_growth.assert_not_called()
+            mock_grown_canopy.assert_not_called()
+            mock_allocate_biomass.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -2535,6 +2738,7 @@ def test_cycle_water(
     crop_1_proportion: float,
     crop_2_proportion: float,
     crops_growing: bool,
+    mocker: MockerFixture,
 ) -> None:
     """Tests that cycle_water() correctly executes all water processes on its soil profile and the crops it contains."""
     with patch(
@@ -2549,6 +2753,7 @@ def test_cycle_water(
             water_sublimated=1.0,
             snow_content=snow_content,
         )
+        assert soil_data.soil_layers is not None
         soil_data.soil_layers[0].plant_residue = surface_residue
         soil = Soil(soil_data)
         crop_data_1 = CropData(
@@ -2579,6 +2784,7 @@ def test_cycle_water(
             mean_air_temperature=mean_temp,
         )
         field_data = FieldData(
+            name="test",
             field_size=field_size,
             current_residue=residue,
             seasonal_high_water_table=high_water_table,
@@ -2586,75 +2792,85 @@ def test_cycle_water(
         incorp = Field(field_data=field_data, soil=soil)
         incorp.crops = [crop_1, crop_2]
 
-        incorp.soil.infiltration.infiltrate = MagicMock()
-        incorp.soil.percolation.percolate = MagicMock()
-        incorp.soil.percolation.percolate_infiltrated_water = MagicMock()
-        incorp.soil.soil_erosion.erode = MagicMock()
-        incorp.soil.phosphorus_cycling.cycle_phosphorus = MagicMock()
-        incorp.soil.nitrogen_cycling.cycle_nitrogen = MagicMock()
-        incorp.soil.carbon_cycling.cycle_carbon = MagicMock()
-        incorp.soil.snow.sublimate = MagicMock()
-        incorp.soil.evaporation.evaporate = MagicMock()
+        mock_infiltrate = mocker.patch.object(incorp.soil.infiltration, "infiltrate")
+        mock_percolate = mocker.patch.object(incorp.soil.percolation, "percolate")
+        mock_percolate_infiltrated_water = mocker.patch.object(incorp.soil.percolation, "percolate_infiltrated_water")
+        mock_erode = mocker.patch.object(incorp.soil.soil_erosion, "erode")
+        mock_cycle_phosphorus = mocker.patch.object(incorp.soil.phosphorus_cycling, "cycle_phosphorus")
+        mock_cycle_nitrogen = mocker.patch.object(incorp.soil.nitrogen_cycling, "cycle_nitrogen")
+        mock_cycle_carbon = mocker.patch.object(incorp.soil.carbon_cycling, "cycle_carbon")
+        mock_sublimate = mocker.patch.object(incorp.soil.snow, "sublimate")
+        mock_evaporate = mocker.patch.object(incorp.soil.evaporation, "evaporate")
 
-        incorp._determine_watering_amount = MagicMock(return_value=0)
-        incorp._handle_water_in_crop_canopies = MagicMock(return_value=2.0)
-        incorp._determine_potential_evapotranspiration = MagicMock(return_value=33.5)
-        incorp._evaporate_from_crop_canopies = MagicMock(return_value=30.5)
-        incorp._determine_total_above_ground_biomass = MagicMock(return_value=40.0)
-        incorp._determine_soil_evaporation_and_sublimation_adjusted = MagicMock(return_value=10.5)
-        incorp._determine_maximum_soil_evaporation = MagicMock(return_value=5.0)
-        incorp._get_manure_water = MagicMock(return_value=manure_water)
+        mock_determine_watering_amount = mocker.patch.object(incorp, "_determine_watering_amount", return_value=0)
+        mock_handle_water_in_crop_canopies = mocker.patch.object(
+            incorp, "_handle_water_in_crop_canopies", return_value=2.0
+        )
+        mock_determine_potential_evapotranspiration = mocker.patch.object(
+            incorp, "_determine_potential_evapotranspiration", return_value=33.5
+        )
+        mock_evaporate_from_crop_canopies = mocker.patch.object(
+            incorp, "_evaporate_from_crop_canopies", return_value=30.5
+        )
+        mocker.patch.object(incorp, "_determine_total_above_ground_biomass", return_value=40.0)
+        mock_determine_soil_evaporation_and_sublimation_adjusted = mocker.patch.object(
+            incorp, "_determine_soil_evaporation_and_sublimation_adjusted", return_value=10.5
+        )
+        mock_determine_maximum_soil_evaporation = mocker.patch.object(
+            incorp, "_determine_maximum_soil_evaporation", return_value=5.0
+        )
+        mocker.patch.object(incorp, "_get_manure_water", return_value=manure_water)
 
-        crop_1._water_dynamics.set_maximum_transpiration = MagicMock()
-        crop_1._water_dynamics.cycle_water = MagicMock()
-        crop_1._water_uptake.uptake = MagicMock()
-        crop_2._water_dynamics.set_maximum_transpiration = MagicMock()
-        crop_2._water_dynamics.cycle_water = MagicMock()
-        crop_2._water_uptake.uptake = MagicMock()
-        mocked_time = MagicMock(RufasTime)
+        mock_crop1_set_max_transpiration = mocker.patch.object(crop_1._water_dynamics, "set_maximum_transpiration")
+        mock_crop1_cycle_water = mocker.patch.object(crop_1._water_dynamics, "cycle_water")
+        mock_crop1_uptake = mocker.patch.object(crop_1._water_uptake, "uptake")
+        mock_crop2_set_max_transpiration = mocker.patch.object(crop_2._water_dynamics, "set_maximum_transpiration")
+        mock_crop2_cycle_water = mocker.patch.object(crop_2._water_dynamics, "cycle_water")
+        mock_crop2_uptake = mocker.patch.object(crop_2._water_uptake, "uptake")
+        mocked_time = mocker.MagicMock(RufasTime)
         setattr(mocked_time, "current_simulation_year", 2023)
         setattr(mocked_time, "current_julian_day", 178)
 
         incorp._cycle_water(current_conditions, mocked_time)
 
         expected_total_water = rainfall + manure_water
-        incorp._determine_watering_amount.assert_called_once_with(
+        mock_determine_watering_amount.assert_called_once_with(
             rainfall=rainfall,
             manure_water=manure_water,
             year=mocked_time.current_simulation_year,
             day=mocked_time.current_julian_day,
             irrigation=0.0,
         )
-        incorp._handle_water_in_crop_canopies.assert_called_once_with(expected_total_water)
-        incorp._determine_potential_evapotranspiration.assert_called_once_with(light, max_temp, min_temp, mean_temp)
-        incorp._evaporate_from_crop_canopies.assert_called_once_with(33.5)
-        incorp.soil.infiltration.infiltrate.assert_called_once_with(2.0)
-        incorp.soil.percolation.percolate.assert_called_once_with(high_water_table)
-        incorp.soil.percolation.percolate_infiltrated_water.assert_called_once()
-        incorp.soil.soil_erosion.erode.assert_called_once_with(field_size, 0.02, residue, expected_total_water)
-        incorp.soil.phosphorus_cycling.cycle_phosphorus.assert_called_once_with(2.0, runoff, field_size, mean_temp)
-        incorp.soil.nitrogen_cycling.cycle_nitrogen.assert_called_once_with(field_size)
-        incorp.soil.carbon_cycling.cycle_carbon.assert_called_once_with(2.0, mean_temp, field_size)
+        mock_handle_water_in_crop_canopies.assert_called_once_with(expected_total_water)
+        mock_determine_potential_evapotranspiration.assert_called_once_with(light, max_temp, min_temp, mean_temp)
+        mock_evaporate_from_crop_canopies.assert_called_once_with(33.5)
+        mock_infiltrate.assert_called_once_with(2.0)
+        mock_percolate.assert_called_once_with(high_water_table)
+        mock_percolate_infiltrated_water.assert_called_once()
+        mock_erode.assert_called_once_with(field_size, 0.02, residue, expected_total_water)
+        mock_cycle_phosphorus.assert_called_once_with(2.0, runoff, field_size, mean_temp)
+        mock_cycle_nitrogen.assert_called_once_with(field_size)
+        mock_cycle_carbon.assert_called_once_with(2.0, mean_temp, field_size)
         expected_remaining_demand = 30.5
-        crop_1._water_dynamics.set_maximum_transpiration.assert_called_once_with(expected_remaining_demand)
-        crop_2._water_dynamics.set_maximum_transpiration.assert_called_once_with(expected_remaining_demand)
+        mock_crop1_set_max_transpiration.assert_called_once_with(expected_remaining_demand)
+        mock_crop2_set_max_transpiration.assert_called_once_with(expected_remaining_demand)
         expected_average_transpiration = 44.1 * crop_1_proportion + 39.5 * crop_2_proportion
-        incorp._determine_soil_evaporation_and_sublimation_adjusted.assert_called_once_with(
+        mock_determine_soil_evaporation_and_sublimation_adjusted.assert_called_once_with(
             40.0,
             surface_residue,
             snow_content,
             expected_remaining_demand,
             expected_average_transpiration,
         )
-        incorp.soil.snow.sublimate.assert_called_once_with(10.5)
-        incorp._determine_maximum_soil_evaporation.assert_called_once_with(10.5, snow_content)
-        incorp.soil.evaporation.evaporate.assert_called_once_with(5.0)
+        mock_sublimate.assert_called_once_with(10.5)
+        mock_determine_maximum_soil_evaporation.assert_called_once_with(10.5, snow_content)
+        mock_evaporate.assert_called_once_with(5.0)
         expected_actual_evaporation = 33.5 - (expected_remaining_demand - 4.5)
         if crops_growing:
-            crop_1._water_uptake.uptake.assert_called_once_with(incorp.soil.data)
-            crop_1._water_dynamics.cycle_water.assert_called_once_with(expected_actual_evaporation, 3.5, 33.5)
-            crop_2._water_uptake.uptake.assert_called_once_with(incorp.soil.data)
-            crop_2._water_dynamics.cycle_water.assert_called_once_with(expected_actual_evaporation, 3.25, 33.5)
+            mock_crop1_uptake.assert_called_once_with(incorp.soil.data)
+            mock_crop1_cycle_water.assert_called_once_with(expected_actual_evaporation, 3.5, 33.5)
+            mock_crop2_uptake.assert_called_once_with(incorp.soil.data)
+            mock_crop2_cycle_water.assert_called_once_with(expected_actual_evaporation, 3.25, 33.5)
         else:
             assert crop_1._data.cumulative_evaporation == 0
             assert crop_1._data.cumulative_transpiration == 0
@@ -2683,7 +2899,7 @@ def test_determine_watering_amount(
     manure_water: float,
     days_into_interval: int,
     water_deficit: float,
-    watering_occurs: float,
+    watering_occurs: bool,
     irrigation: float,
     old_method: bool,
 ) -> None:
@@ -2693,6 +2909,7 @@ def test_determine_watering_amount(
     setattr(mocked_time, "year", 2023)
     setattr(mocked_time, "day", 178)
     data = FieldData(
+        name="test",
         watering_amount_in_liters=50_000,
         watering_interval=5,
         days_into_watering_interval=days_into_interval,
@@ -2700,7 +2917,7 @@ def test_determine_watering_amount(
     data.watering_amount_in_mm = 5.0
     data.watering_occurs = watering_occurs
     data.current_water_deficit = water_deficit
-    incorp = Field(field_data=data)
+    incorp = _create_field(field_data=data)
 
     actual = incorp._determine_watering_amount(rainfall, manure_water, mocked_time.year, mocked_time.day, irrigation)
     if old_method:
@@ -2733,7 +2950,7 @@ def test_determine_watering_amount(
 def test_get_manure_water(mocker: MockerFixture, water_amount: float, field_name: str) -> None:
     """Tests that manure water is correctly retrieved and logged."""
     field_data = FieldData(name=field_name, manure_water=water_amount)
-    field = Field(field_data=field_data)
+    field = _create_field(field_data=field_data)
 
     with patch("RUFAS.output_manager.OutputManager.add_variable") as add_var:
         actual = field._get_manure_water()
@@ -2792,7 +3009,7 @@ def test_handle_water_in_crop_canopies(
         crop1 = Crop(crop_data1)
         crop_data2 = CropData(canopy_water=second_canopy_amount, **SAMPLE_CROP_CONFIGURATION)
         crop2 = Crop(crop_data2)
-        field = Field()
+        field = _create_field()
         field.crops = [crop1, crop2]
 
         actual = field._handle_water_in_crop_canopies(precipitation)
@@ -2822,7 +3039,7 @@ def test_evaporate_from_crop_canopies(
     crop1 = Crop(data1)
     data2 = CropData(canopy_water=canopy_water_2, **SAMPLE_CROP_CONFIGURATION)
     crop2 = Crop(data2)
-    field = Field()
+    field = _create_field()
     field.crops = [crop1, crop2]
 
     actual_demand = field._evaporate_from_crop_canopies(demand)
@@ -2836,7 +3053,7 @@ def test_determine_total_above_ground_biomass(
     mock_crop_data: CropData, biomasses: List[float], expected: float
 ) -> None:
     """Tests that total above ground biomass on the field is correctly calculated."""
-    field = Field()
+    field = _create_field()
     for biomass in biomasses:
         crop = Crop(crop_data=replace(mock_crop_data))
         crop._data.above_ground_biomass = biomass
@@ -2971,16 +3188,16 @@ def test_determine_soil_cover_index(above_ground_biomass: float, residue: float,
     assert expect == observe
 
 
-def test_annual_reset() -> None:
+def test_annual_reset(mocker: MockerFixture) -> None:
     """Tests that all annual reset subroutines are called properly"""
-    field = Field()
-    field.soil.data.do_annual_reset = MagicMock()
-    field.field_data.perform_annual_field_reset = MagicMock()
+    field = _create_field()
+    mock_do_annual_reset = mocker.patch.object(field.soil.data, "do_annual_reset")
+    mock_perform_annual_field_reset = mocker.patch.object(field.field_data, "perform_annual_field_reset")
 
     field.perform_annual_reset()
 
-    field.soil.data.do_annual_reset.assert_called_once()
-    field.field_data.perform_annual_field_reset.assert_called_once()
+    mock_do_annual_reset.assert_called_once()
+    mock_perform_annual_field_reset.assert_called_once()
 
 
 @pytest.mark.parametrize(
@@ -3123,19 +3340,20 @@ def test_check_tillage_schedule(
     year: int,
     not_today: List[TillageEvent],
     is_today: List[TillageEvent],
+    mocker: MockerFixture,
 ) -> None:
-    mocked_time = MagicMock(RufasTime)
+    mocked_time = mocker.MagicMock(RufasTime)
     setattr(mocked_time, "current_calendar_year", year)
     setattr(mocked_time, "current_julian_day", day)
     setattr(mocked_time, "current_date", RufasTime.convert_year_jday_to_date(year, day))
 
-    field = Field(tillage_events=events)
+    field = _create_field(tillage_events=events)
     todays_count = len(is_today)
-    field.tiller.till_soil = MagicMock()
+    mock_till_soil = mocker.patch.object(field.tiller, "till_soil")
     field._check_tillage_schedule(mocked_time)
     assert field.tillage_events == not_today
 
-    assert field.tiller.till_soil.call_count == todays_count
+    assert mock_till_soil.call_count == todays_count
 
 
 # --- Test FieldData methods ---
@@ -3159,17 +3377,17 @@ def test_liters_to_millimeters(liters: float, area: float, expected: float) -> N
     ],
 )
 def test_field_data_initialization(
-    latitude: float,
-    min_daylength: float,
-    watering_amount: float,
-    watering_interval: int,
+    latitude: float, min_daylength: float, watering_amount: float, watering_interval: int, mocker: MockerFixture
 ) -> None:
     """Tests that FieldData objects are initialized correctly."""
-    Dormancy.find_dormancy_threshold = MagicMock(return_value=14.5)
-    Dormancy.find_threshold_daylength = MagicMock(return_value=10.22)
-    FieldData.convert_liters_to_millimeters = MagicMock(return_value=0.8)
+    mock_find_dormancy_threshold = mocker.patch.object(Dormancy, "find_dormancy_threshold", return_value=14.5)
+    mock_find_threshold_daylength = mocker.patch.object(Dormancy, "find_threshold_daylength", return_value=10.22)
+    mock_convert_liters_to_millimeters = mocker.patch.object(
+        FieldData, "convert_liters_to_millimeters", return_value=0.8
+    )
 
     data = FieldData(
+        name="test",
         field_size=3,
         absolute_latitude=latitude,
         minimum_daylength=min_daylength,
@@ -3177,8 +3395,8 @@ def test_field_data_initialization(
         watering_interval=watering_interval,
     )
 
-    Dormancy.find_dormancy_threshold.assert_called_once_with(latitude)
-    Dormancy.find_threshold_daylength.assert_called_once_with(min_daylength, 14.5)
+    mock_find_dormancy_threshold.assert_called_once_with(latitude)
+    mock_find_threshold_daylength.assert_called_once_with(min_daylength, 14.5)
     assert data.dormancy_threshold == 14.5
     assert data.dormancy_threshold_daylength == 10.22
     if (
@@ -3187,22 +3405,24 @@ def test_field_data_initialization(
         and watering_interval is not None
         and watering_interval != 0
     ):
-        FieldData.convert_liters_to_millimeters.assert_called_once_with(watering_amount, 3)
+        mock_convert_liters_to_millimeters.assert_called_once_with(watering_amount, 3)
         assert data.watering_amount_in_mm == 0.8
         assert data.current_water_deficit == 0.8
         assert data.watering_occurs
     else:
-        FieldData.convert_liters_to_millimeters.assert_not_called()
+        mock_convert_liters_to_millimeters.assert_not_called()
         assert data.watering_amount_in_mm == 0
         assert data.current_water_deficit == 0
         assert not data.watering_occurs
 
 
 @pytest.mark.parametrize("watering_amount,interval", [(-1300, 13), (2000, -3)])
-def test_error_field_data_initialization(watering_amount: float, interval: int) -> None:
+def test_error_field_data_initialization(watering_amount: float, interval: int, mocker: MockerFixture) -> None:
     """Tests that errors are correctly raised when FieldData is initialized with invalid values."""
+    mock_add_error = mocker.patch.object(OutputManager, "add_error")
     with pytest.raises(Exception) as e:
-        FieldData(watering_amount_in_liters=watering_amount, watering_interval=interval)
+        FieldData(name="test", watering_amount_in_liters=watering_amount, watering_interval=interval)
+    mock_add_error.assert_called_once()
     if watering_amount < 0:
         assert f"Expected watering amount to be >= 0, received '{watering_amount}'." == str(e.value)
     elif interval < 0:
@@ -3268,7 +3488,7 @@ def test_record_field_watering(
     expected_info_map: dict[str, Any],
     expected_value: dict[str, Any],
 ) -> None:
-    field = Field(
+    field = _create_field(
         field_data=FieldData(name=field_name, field_size=field_size),
     )
     field._record_field_watering(year=year, day=day, watering_amount=watering_amount)
@@ -3281,6 +3501,6 @@ def test_record_field_watering(
 @pytest.mark.parametrize("annual_irrigation_water_use_total,expected", [(1500, 0), (063.25, 0), (0, 0)])
 def test_field_data_perform_annual_field_reset(annual_irrigation_water_use_total: float, expected: float) -> None:
     """Tests that annual variable was reset correctly."""
-    data = FieldData(annual_irrigation_water_use_total=annual_irrigation_water_use_total)
+    data = FieldData(name="test", annual_irrigation_water_use_total=annual_irrigation_water_use_total)
     data.perform_annual_field_reset()
     assert expected == data.annual_irrigation_water_use_total

@@ -10,6 +10,7 @@ from RUFAS.current_day_conditions import CurrentDayConditions
 from RUFAS.general_constants import GeneralConstants
 from RUFAS.data_structures.crop_soil_to_feed_storage_connection import HarvestedCrop
 from RUFAS.biophysical.feed_storage.storage import HIGH_MOISTURE_LOSS_COEFFICIENT, Storage
+from RUFAS.output_manager import OutputManager
 from RUFAS.rufas_time import RufasTime
 from RUFAS.units import MeasurementUnits
 from RUFAS.weather import Weather
@@ -71,6 +72,36 @@ def weather(mocker: MockerFixture, time: RufasTime) -> Weather:
     return Weather({}, time)
 
 
+@pytest.mark.parametrize(
+    "config_key, invalid_value, expected_type",
+    [
+        ("capacity", "1000000.0", "a number"),
+        ("field_names", "Test Field", "a list"),
+        ("rufas_id", 1.5, "an integer"),
+        ("initial_storage_dry_matter", "50.0", "a number"),
+    ],
+)
+def test_init_invalid_config_value(
+    config_key: str, invalid_value: str | float, expected_type: str, mocker: MockerFixture
+) -> None:
+    """Tests that a storage configuration value of the wrong type raises an error."""
+    storage_config: dict[str, str | float | list[str]] = {
+        "name": "Test Storage",
+        "field_names": ["Test Field"],
+        "crop_name": "corn_silage",
+        "rufas_id": 1,
+        "initial_storage_dry_matter": 50.0,
+        "capacity": 1_000_000.0,
+    }
+    storage_config[config_key] = invalid_value
+    mock_add_error = mocker.patch.object(OutputManager, "add_error")
+
+    with pytest.raises(TypeError, match=f"needs '{config_key}' to be {expected_type}"):
+        Storage(storage_config=storage_config)
+
+    mock_add_error.assert_called_once()
+
+
 def test_stored_mass(storage: Storage, harvested_crop: HarvestedCrop) -> None:
     """Tests the stored_mass property of Storage."""
     assert storage.stored_mass == 0.0  # Initially empty
@@ -88,11 +119,13 @@ def test_successful_receive_crop(storage: Storage, harvested_crop: HarvestedCrop
     assert storage.stored[0].storage_time.year == harvested_crop.storage_time.year
 
 
-def test_receive_crop_exceeds_capacity(storage: Storage, harvested_crop: HarvestedCrop) -> None:
+def test_receive_crop_exceeds_capacity(storage: Storage, harvested_crop: HarvestedCrop, mocker: MockerFixture) -> None:
     """Tests that receiving a crop exceeding capacity raises an exception."""
     storage.capacity = 50.0  # Set a smaller capacity
+    mock_add_error = mocker.patch.object(storage.om, "add_error")
     with pytest.raises(Exception) as excinfo:
         storage.receive_crop(harvested_crop, 15)
+    mock_add_error.assert_called_once()
     assert "exceeds the storage capacity" in str(excinfo.value)
 
 
@@ -648,3 +681,58 @@ def test_calculate_degradation_values(storage: Storage, mocker: MockerFixture) -
         mocker.call(mock_crop.ash, storage.ash_loss_coefficient, 50.0, 300.0),
     ]
     mock_recalc.assert_has_calls(expected_calls)
+
+
+@pytest.fixture
+def sample_initial_inventory() -> dict[str, float]:
+    """Initial inventory block as it appears in the initial feed storage inventory input."""
+    return {
+        "dry_matter_mass": 200000.0,
+        "dry_matter_percentage": 35.0,
+        "dry_matter_digestibility": 40.0,
+        "crude_protein_percent": 7.7,
+        "non_protein_nitrogen": 4.6,
+        "starch": 31.0,
+        "adf": 24.0,
+        "ndf": 40.9,
+        "lignin": 3.1,
+        "sugar": 1.5,
+        "ash": 3.8,
+    }
+
+
+def test_stock_initial_inventory(storage: Storage, sample_initial_inventory: dict[str, float]) -> None:
+    """Tests that stocked initial inventory becomes a stored crop with the stated mass and composition."""
+    start_date = date(2013, 1, 1)
+
+    storage.stock_initial_inventory(sample_initial_inventory, start_date, simulation_day=0)
+
+    assert len(storage.stored) == 1
+    crop = storage.stored[0]
+    assert crop.config_name == "corn_silage"
+    assert crop.field_name == "Test Field"
+    assert crop.harvest_time == start_date
+    assert crop.storage_time == start_date
+    assert crop.dry_matter_mass == sample_initial_inventory["dry_matter_mass"]
+    assert crop.dry_matter_percentage == sample_initial_inventory["dry_matter_percentage"]
+    assert crop.dry_matter_digestibility == sample_initial_inventory["dry_matter_digestibility"]
+    assert crop.ash == sample_initial_inventory["ash"]
+
+
+def test_stock_initial_inventory_applies_arrival_losses(sample_initial_inventory: dict[str, float]) -> None:
+    """Tests that initial inventory of a grain crop receives the same arrival loss as a harvested grain crop."""
+    storage = Storage(
+        storage_config={
+            "name": "Test Grain Storage",
+            "field_names": ["Test Field"],
+            "crop_name": "corn_grain",
+            "rufas_id": 1,
+            "initial_storage_dry_matter": 0.86,
+            "capacity": 1_000_000.0,
+        }
+    )
+
+    storage.stock_initial_inventory(sample_initial_inventory, date(2013, 1, 1), simulation_day=0)
+
+    expected_dry_matter_mass = sample_initial_inventory["dry_matter_mass"] * (1 - 0.01)
+    assert storage.stored[0].dry_matter_mass == pytest.approx(expected_dry_matter_mass)

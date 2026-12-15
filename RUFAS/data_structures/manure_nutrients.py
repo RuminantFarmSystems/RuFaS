@@ -41,9 +41,19 @@ class ManureNutrients:
     total_manure_mass_unit: MeasurementUnits = MeasurementUnits.KILOGRAMS
     """Unit for total_manure_mass"""
 
+    volatile_solids: float = 0.0
+    """Amount of accumulated manure volatile solids derived from the manure module, kg."""
+    volatile_solids_unit: MeasurementUnits = MeasurementUnits.KILOGRAMS
+    """Unit for volatile_solids"""
+
+    lignin: float = 0.0
+    """Amount of accumulated manure lignin derived from the manure module, kg."""
+    lignin_unit: MeasurementUnits = MeasurementUnits.KILOGRAMS
+    """Unit for lignin"""
+
     def __post_init__(self) -> None:
         """
-        Validate the dataclass fields.
+        Validates the ManureNutrients object fields.
 
         Raises
         ------
@@ -58,10 +68,10 @@ class ManureNutrients:
                 pass
             elif field.name == "manure_type":
                 if not isinstance(value, ManureType):
-                    raise ValueError(f"Field {field.name} must be an instance of ManureType.")
+                    raise ValueError(f"ManureNutrients Error: field {field.name} must be an instance of ManureType.")
             else:
                 if value < 0:
-                    raise ValueError(f"Field {field.name} must be non-negative.")
+                    raise ValueError(f"ManureNutrients Error: field {field.name} must be non-negative.")
 
     @property
     def units_dict(self) -> dict[str, MeasurementUnits]:
@@ -126,6 +136,36 @@ class ManureNutrients:
             return 0.0
         return self.phosphorus / self.total_manure_mass
 
+    @property
+    def volatile_solids_composition(self) -> float:
+        """
+        Calculate the volatile solids composition of the manure.
+
+        Returns
+        -------
+        float
+            The volatile solids composition of the manure, unitless, between 0 and 1.
+
+        """
+        if self.total_manure_mass == 0.0:
+            return 0.0
+        return self.volatile_solids / self.total_manure_mass
+
+    @property
+    def lignin_composition(self) -> float:
+        """
+        Calculate the lignin composition of the manure.
+
+        Returns
+        -------
+        float
+            The lignin composition of the manure, unitless, between 0 and 1.
+
+        """
+        if self.total_manure_mass == 0.0:
+            return 0.0
+        return self.lignin / self.total_manure_mass
+
     def reset_values(self) -> "ManureNutrients":
         """
         Return a new ManureNutrients with all numeric nutrient/mass
@@ -138,6 +178,8 @@ class ManureNutrients:
             potassium=0.0,
             dry_matter=0.0,
             total_manure_mass=0.0,
+            volatile_solids=0.0,
+            lignin=0.0,
         )
 
     def __add__(self, other: ManureNutrients) -> ManureNutrients:
@@ -162,10 +204,12 @@ class ManureNutrients:
 
         """
         if not isinstance(other, ManureNutrients):
-            raise TypeError(f"Cannot add {type(self)} to {type(other)}.")
+            raise TypeError(f"ManureNutrients Error: Cannot add {type(self)} to {type(other)}.")
 
         if self.manure_type != other.manure_type:
-            raise TypeError(f"Cannot add {self.manure_type} nutrients to {other.manure_type} nutrients.")
+            raise TypeError(
+                f"ManureNutrients Error: Cannot add {self.manure_type} nutrients to {other.manure_type} " "nutrients."
+            )
 
         summed_attributes = {
             field.name: getattr(self, field.name) + getattr(other, field.name)
@@ -200,10 +244,10 @@ class ManureNutrients:
 
         """
         if not isinstance(scalar, (int, float)):
-            raise TypeError(f"Cannot multiply {type(self)} by {type(scalar)}.")
+            raise TypeError(f"ManureNutrients Error: Cannot multiply {type(self)} by {type(scalar)}.")
 
         if scalar < 0.0:
-            raise ValueError(f"Cannot multiply {type(self)} by a negative scalar.")
+            raise ValueError(f"ManureNutrients Error: Cannot multiply {type(self)} by a negative scalar.")
 
         multiplied_attributes = {
             field.name: getattr(self, field.name) * scalar
@@ -239,10 +283,13 @@ class ManureNutrients:
 
         """
         if not isinstance(other, ManureNutrients):
-            raise TypeError(f"Cannot subtract {type(other)} from {type(self)}.")
+            raise TypeError(f"ManureNutrients Error: Cannot subtract {type(other)} from {type(self)}.")
 
         if self.manure_type != other.manure_type:
-            raise TypeError(f"Cannot subtract {other.manure_type} nutrients from {self.manure_type} nutrients.")
+            raise TypeError(
+                f"ManureNutrients Error: Cannot subtract {other.manure_type} nutrients from"
+                f" {self.manure_type} nutrients."
+            )
 
         subtracted_attributes = {}
         for field in fields(self):
@@ -250,7 +297,10 @@ class ManureNutrients:
                 self_value = getattr(self, field.name)
                 other_value = getattr(other, field.name)
                 if other_value > self_value:
-                    raise ValueError(f"The amount of {field.name} in other object is greater than what is available.")
+                    raise ValueError(
+                        f"ManureNutrients Error: The amount of {field.name} in other object is greater"
+                        " than what is available."
+                    )
                 subtracted_attributes[field.name] = self_value - other_value
         subtracted_attributes["manure_type"] = self.manure_type
         subtracted_attributes.update(self.units_dict)

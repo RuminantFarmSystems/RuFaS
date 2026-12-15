@@ -2,12 +2,14 @@ from typing import TypedDict
 
 from typing_extensions import NotRequired
 
+from RUFAS.biophysical.animal.data_types.animal_enums import Sex
 from RUFAS.biophysical.animal.data_types.body_weight_history import BodyWeightHistory
 from RUFAS.biophysical.animal.data_types.pen_history import PenHistory
+from RUFAS.biophysical.animal.data_types.semen_type import SemenType
 
 
 class CalfValuesTypedDict(TypedDict):
-    """List of expected keys for calf values dictionary"""
+    """List of expected keys for calf values dictionary."""
 
     id: int
     breed: str
@@ -18,7 +20,6 @@ class CalfValuesTypedDict(TypedDict):
     wean_weight: float
     mature_body_weight: float
     events: str
-    net_merit: float
     initial_phosphorus: NotRequired[float]
     body_weight_history: NotRequired[list[BodyWeightHistory]]
     pen_history: NotRequired[list[PenHistory]]
@@ -27,16 +28,19 @@ class CalfValuesTypedDict(TypedDict):
 
 
 class NewBornCalfValuesTypedDict(TypedDict):
-    """List of expected keys for newborn calf values dictionary"""
+    """List of expected keys for newborn calf values dictionary."""
 
     id: NotRequired[int]
     breed: str
+    bred_from_semen: SemenType | None
+    sex: Sex
     animal_type: str
     birth_date: str
     days_born: int
     birth_weight: float
     initial_phosphorus: float
-    net_merit: float
+    dam_tbv_fat: NotRequired[float]
+    dam_tbv_protein: NotRequired[float]
     body_weight_history: NotRequired[list[BodyWeightHistory]]
     pen_history: NotRequired[list[PenHistory]]
     conceptus_weight: NotRequired[float]
@@ -44,7 +48,7 @@ class NewBornCalfValuesTypedDict(TypedDict):
 
 
 class HeiferIValuesTypedDict(TypedDict):
-    """List of expected keys for heiferI values dictionary"""
+    """List of expected keys for heiferI values dictionary."""
 
     id: int
     breed: str
@@ -55,7 +59,6 @@ class HeiferIValuesTypedDict(TypedDict):
     wean_weight: float
     mature_body_weight: float
     events: str
-    net_merit: float
     body_weight_history: NotRequired[list[BodyWeightHistory]]
     pen_history: NotRequired[list[PenHistory]]
     conceptus_weight: NotRequired[float]
@@ -63,7 +66,7 @@ class HeiferIValuesTypedDict(TypedDict):
 
 
 class HeiferIIValuesTypedDict(TypedDict):
-    """List of expected keys for heiferII values dictionary"""
+    """List of expected keys for heiferII values dictionary."""
 
     id: int
     breed: str
@@ -74,14 +77,13 @@ class HeiferIIValuesTypedDict(TypedDict):
     wean_weight: float
     mature_body_weight: float
     events: str
-    net_merit: float
     body_weight_history: NotRequired[list[BodyWeightHistory]]
     pen_history: NotRequired[list[PenHistory]]
     conceptus_weight: NotRequired[float]
     calf_birth_weight: NotRequired[float]
 
-    heifer_reproduction_program: str
-    heifer_reproduction_sub_protocol: str
+    heifer_reproduction_program: str | None
+    heifer_reproduction_sub_protocol: str | None
 
     estrus_count: NotRequired[int]
     estrus_day: NotRequired[int]
@@ -98,7 +100,7 @@ class HeiferIIValuesTypedDict(TypedDict):
 
 
 class HeiferIIIValuesTypedDict(TypedDict):
-    """List of expected keys for heiferIII values dictionary"""
+    """List of expected keys for heiferIII values dictionary."""
 
     id: int
     breed: str
@@ -109,14 +111,13 @@ class HeiferIIIValuesTypedDict(TypedDict):
     wean_weight: float
     mature_body_weight: float
     events: str
-    net_merit: float
     body_weight_history: NotRequired[list[BodyWeightHistory]]
     pen_history: NotRequired[list[PenHistory]]
     conceptus_weight: NotRequired[float]
     calf_birth_weight: NotRequired[float]
 
-    heifer_reproduction_program: str
-    heifer_reproduction_sub_protocol: str
+    heifer_reproduction_program: str | None
+    heifer_reproduction_sub_protocol: str | None
 
     estrus_count: NotRequired[int]
     estrus_day: NotRequired[int]
@@ -133,7 +134,7 @@ class HeiferIIIValuesTypedDict(TypedDict):
 
 
 class CowValuesTypedDict(TypedDict):
-    """List of expected keys for cow values dictionary"""
+    """List of expected keys for cow values dictionary."""
 
     id: int
     breed: str
@@ -144,14 +145,13 @@ class CowValuesTypedDict(TypedDict):
     wean_weight: float
     mature_body_weight: float
     events: str
-    net_merit: float
     body_weight_history: NotRequired[list[BodyWeightHistory]]
     pen_history: NotRequired[list[PenHistory]]
     conceptus_weight: NotRequired[float]
     calf_birth_weight: float
 
-    heifer_reproduction_program: str
-    heifer_reproduction_sub_protocol: str
+    heifer_reproduction_program: str | None
+    heifer_reproduction_sub_protocol: str | None
 
     cow_reproduction_program: str
     cow_presynch_program: str
@@ -177,7 +177,7 @@ class CowValuesTypedDict(TypedDict):
 
 
 class SoldAnimalTypedDict(TypedDict):
-    """List of expected keys for sold and died animals values dictionary"""
+    """List of expected keys for sold and died animals values dictionary."""
 
     id: int
     animal_type: str
@@ -186,10 +186,11 @@ class SoldAnimalTypedDict(TypedDict):
     cull_reason: str | None
     days_in_milk: int | str
     parity: int | str
+    genetic_history: str
 
 
 class StillbornCalfTypedDict(TypedDict):
-    """List of expected keys for stillborn calves values dictionary"""
+    """List of expected keys for stillborn calves values dictionary."""
 
     id: int
     stillborn_day: int

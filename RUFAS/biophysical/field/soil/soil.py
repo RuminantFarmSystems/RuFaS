@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from typing import Optional
 
 from RUFAS.biophysical.field.soil.carbon_cycling.carbon_cycle import CarbonCycling
 from RUFAS.biophysical.field.soil.evaporation import Evaporation
@@ -20,12 +19,9 @@ class Soil:
 
     Parameters
     ----------
-    soil_data : SoilData, optional
+    soil_data : SoilData
         A SoilData object containing initial attribute values as well as attributes tracked and updated throughout the
         simulation.
-    field_size : float, optional
-        The size of the field in hectares (ha), used to initialize a SoilData object if a pre-configured SoilData object
-        is not provided.
 
     Attributes
     ----------
@@ -52,8 +48,8 @@ class Soil:
 
     """
 
-    def __init__(self, soil_data: Optional[SoilData] = None, field_size: Optional[float] = None):
-        self.data = soil_data or SoilData(field_size=field_size)
+    def __init__(self, soil_data: SoilData):
+        self.data = soil_data
 
         self.soil_temp = SoilTemp(self.data)
         self.phosphorus_cycling = PhosphorusCycling(self.data)
@@ -132,13 +128,13 @@ class Soil:
         potential_evapotranspiration : float
             Total potential evaporation and transpiration that can occur on the current day (mm).
         has_seasonal_high_water_table : bool
-            Whether the HRU has a seasonal high water table (True/False).
+            Whether the HRU has a seasonal high water table.
         maximum_soil_evaporation : float
             Maximum amount of water that can be evaporated from the soil profile on the current day (mm).
         avg_air_temp : float
             Average air temperature (degrees C).
         residue : float
-            Biomass separated from plants on the ground (kg per hectare).
+            Biomass separated from plants on the ground (kg / ha).
         minimum_cover_management_factor : float
             Minimum value for the cover and management factor for water erosion applicable to land cover/plant
             (unitless).

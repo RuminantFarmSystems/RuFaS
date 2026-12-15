@@ -1,5 +1,3 @@
-from typing import Optional
-
 from RUFAS.data_structures.tillage_implements import TillageImplement
 from RUFAS.output_manager import OutputManager
 from RUFAS.biophysical.field.field.field_data import FieldData
@@ -15,12 +13,10 @@ class TillageApplication:
 
     Parameters
     ----------
-    field_data : FieldData, default=None
+    field_data : FieldData
         FieldData object that tracks attributes on the soil surface as they are updated by tillage applications.
-    soil_data : SoilData, default=None
+    soil_data : SoilData
         SoilData object that tracks all attributes of the soil profile as they are updated by tillage applications.
-    field_size : float, default=None
-        Size of the field (ha)
 
     Attributes
     ----------
@@ -40,34 +36,26 @@ class TillageApplication:
     -----
     This class was written to be as flexible as possible, because every attribute on the soil surface and in the soil
     profile gets incorporated and/or mixed with the same logic.
-    If no SoilData object is provided, one is created with the default configuration based on the field size.
     """
 
     def __init__(
         self,
-        field_data: Optional[FieldData] = None,
-        soil_data: Optional[SoilData] = None,
-        field_size: Optional[float] = None,
+        field_data: FieldData,
+        soil_data: SoilData,
     ):
         """
         Creates a TillageApplication object based on a SoilData object.
 
         Parameters
         ----------
-        field_data : FieldData, optional
+        field_data : FieldData
             FieldData object that tracks attributes on the soil surface as they are updated by tillage applications.
-        soil_data : SoilData, optional
+        soil_data : SoilData
             SoilData object that tracks all attributes of the soil profile as they are updated by tillage applications.
-        field_size : float, optional
-            Size of the field (ha)
-
-        Notes
-        -----
-        If no SoilData object is provided, one is created with the default configuration based on the field size.
 
         """
-        self.field_data = field_data or FieldData(field_size=field_size or 1)
-        self.soil_data = soil_data or SoilData(field_size=self.field_data.field_size)
+        self.field_data = field_data
+        self.soil_data = soil_data
         self.om = OutputManager()
 
     def till_soil(
@@ -159,6 +147,7 @@ class TillageApplication:
             "fresh_organic_nitrogen_content",
             "metabolic_litter_amount",
             "structural_litter_amount",
+            "manure_carbon_residue",
             "active_carbon_amount",
             "slow_carbon_amount",
             "passive_carbon_amount",
@@ -182,13 +171,13 @@ class TillageApplication:
         Parameters
         ----------
         pool_name : str
-            Name of the soil attribute that should be mixed within the soil profile (unitless)
+            Name of the soil attribute that should be mixed within the soil profile (unitless).
         tillage_depth : float
-            The lowest depth the tilling implement reaches (mm)
+            The lowest depth the tilling implement reaches (mm).
         mixing_fraction : float
-            Fraction taken from each layer that is mixed and redistributed back into the soil profile (unitless)
+            Fraction taken from each layer that is mixed and redistributed back into the soil profile (unitless).
         offset_top_layer : bool, optional, by default=False
-            A flag that determines whether to offset the top layer of soil in redistribution calculations
+            A flag that determines whether to offset the top layer of soil in redistribution calculations.
 
         References
         ----------
@@ -259,12 +248,12 @@ class TillageApplication:
         attribute_name : str
             attribute of the manure pool instance from which to get the data.
         incorporation_fraction : float
-            Fraction of stuff incorporated into the soil profile from the soil surface (unitless)
+            Fraction of stuff incorporated into the soil profile from the soil surface (unitless).
 
         Returns
         -------
         float
-            Amount removed from soil surface and added to the top soil layer (units vary)
+            Amount removed from soil surface and added to the top soil layer (units vary).
 
         Raises
         ------
@@ -288,8 +277,17 @@ class TillageApplication:
             or isinstance(data_container, ManurePool)
         )
         if not data_container_is_correct_type:
+            OutputManager().add_error(
+                "Invalid data container type",
+                "Expected object containing data to be type 'SoilData' or 'FieldData', received type "
+                f"'{type(data_container)}'.",
+                info_map={
+                    "class": TillageApplication.__name__,
+                    "function": TillageApplication._remove_amount_incorporated.__name__,
+                },
+            )
             raise TypeError(
-                f"Expected object containing data to be type 'SoilData' or 'FieldData', received type "
+                "Expected object containing data to be type 'SoilData' or 'FieldData', received type "
                 f"'{type(data_container)}'."
             )
 
@@ -314,11 +312,11 @@ class TillageApplication:
         Parameters
         ----------
         tillage_depth : float
-            The lowest depth the tilling implement reaches (mm)
+            The lowest depth the tilling implement reaches (mm).
         incorporation_fraction : float
-            Fraction of soil surface pool incorporated into the soil profile (unitless)
+            Fraction of soil surface pool incorporated into the soil profile (unitless).
         mixing_fraction : float
-            Fraction of pool in each layer mixed and redistributed back into the soil profile (unitless)
+            Fraction of pool in each layer mixed and redistributed back into the soil profile (unitless).
         implement : TillageImplement
             The tillage implement used to execute this application.
         year : int

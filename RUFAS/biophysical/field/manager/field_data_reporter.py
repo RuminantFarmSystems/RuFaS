@@ -1,5 +1,3 @@
-from typing import List
-
 from RUFAS.output_manager import OutputManager
 from RUFAS.biophysical.field.crop.crop import Crop
 from RUFAS.biophysical.field.field.field import Field
@@ -14,17 +12,17 @@ class FieldDataReporter:
 
     Parameters
     ----------
-    fields : List[Field]
+    fields : list[Field]
         A list of Field instances.
 
     Attributes
     ----------
-    fields : List[Field]
+    fields : list[Field]
         A list of Field instances.
 
     """
 
-    def __init__(self, fields: List[Field]):
+    def __init__(self, fields: list[Field]):
         self.om = OutputManager()
         self.fields = fields
 
@@ -52,7 +50,7 @@ class FieldDataReporter:
             for index, layer in enumerate(field.soil.data.soil_layers):
                 self.send_soil_layer_annual_variables(layer, field.field_data.name, index)
 
-    def send_crop_daily_variables(self, crop: Crop, field_name: str | None, time: RufasTime) -> None:
+    def send_crop_daily_variables(self, crop: Crop, field_name: str, time: RufasTime) -> None:
         """Sends crop related daily variables to the output manager."""
         info_map = {
             "class": self.__class__.__name__,
@@ -60,6 +58,7 @@ class FieldDataReporter:
             "suffix": f"field='{field_name}',crop='{crop.data.name}',"
             f"planted={crop.data.planting_day},{crop.data.planting_year}",
             "simulation_day": time.simulation_day,
+            "is_daily_variable": True,
         }
         self.om.add_variable(
             "root_depth",
@@ -482,15 +481,14 @@ class FieldDataReporter:
             ),
         )
 
-    def send_soil_layer_daily_variables(
-        self, layer: LayerData, index: int, field_name: str | None, time: RufasTime
-    ) -> None:
+    def send_soil_layer_daily_variables(self, layer: LayerData, index: int, field_name: str, time: RufasTime) -> None:
         """Sends soil layer related daily variables to the output manager."""
         info_map = {
             "class": self.__class__.__name__,
             "function": self.send_soil_layer_daily_variables.__name__,
             "suffix": "field='" + field_name + "',layer='" + str(index) + "'",
             "simulation_day": time.simulation_day,
+            "is_daily_variable": True,
         }
         self.om.add_variable(
             "temperature",
@@ -554,8 +552,8 @@ class FieldDataReporter:
             ),
         )
         self.om.add_variable(
-            "plant_metabolic_active_carbon_usage",
-            layer.plant_metabolic_active_carbon_usage,
+            "residue_metabolic_active_carbon_usage",
+            layer.residue_metabolic_active_carbon_usage,
             dict(
                 info_map,
                 **{
@@ -565,8 +563,8 @@ class FieldDataReporter:
             ),
         )
         self.om.add_variable(
-            "plant_metabolic_active_carbon_loss",
-            layer.plant_metabolic_active_carbon_loss,
+            "residue_metabolic_active_carbon_loss",
+            layer.residue_metabolic_active_carbon_loss,
             dict(
                 info_map,
                 **{
@@ -576,8 +574,8 @@ class FieldDataReporter:
             ),
         )
         self.om.add_variable(
-            "plant_metabolic_active_carbon_remaining",
-            layer.plant_metabolic_active_carbon_remaining,
+            "residue_metabolic_active_carbon_remaining",
+            layer.residue_metabolic_active_carbon_remaining,
             dict(
                 info_map,
                 **{
@@ -587,8 +585,8 @@ class FieldDataReporter:
             ),
         )
         self.om.add_variable(
-            "plant_structural_active_carbon_usage",
-            layer.plant_structural_active_carbon_usage,
+            "residue_structural_active_carbon_usage",
+            layer.residue_structural_active_carbon_usage,
             dict(
                 info_map,
                 **{
@@ -630,8 +628,30 @@ class FieldDataReporter:
             ),
         )
         self.om.add_variable(
-            "plant_structural_active_carbon_remaining",
-            layer.plant_structural_active_carbon_remaining,
+            "manure_carbon_to_metabolic_amount",
+            layer.manure_carbon_to_metabolic_amount,
+            dict(
+                info_map,
+                **{
+                    "units": MeasurementUnits.KILOGRAMS_PER_HECTARE,
+                    "data_origin": [("ResiduePartition", "partition_manure_residue")],
+                },
+            ),
+        )
+        self.om.add_variable(
+            "manure_carbon_to_structural_amount",
+            layer.manure_carbon_to_structural_amount,
+            dict(
+                info_map,
+                **{
+                    "units": MeasurementUnits.KILOGRAMS_PER_HECTARE,
+                    "data_origin": [("ResiduePartition", "partition_manure_residue")],
+                },
+            ),
+        )
+        self.om.add_variable(
+            "residue_structural_active_carbon_remaining",
+            layer.residue_structural_active_carbon_remaining,
             dict(
                 info_map,
                 **{
@@ -641,8 +661,8 @@ class FieldDataReporter:
             ),
         )
         self.om.add_variable(
-            "plant_structural_slow_carbon_usage",
-            layer.plant_structural_slow_carbon_usage,
+            "residue_structural_slow_carbon_usage",
+            layer.residue_structural_slow_carbon_usage,
             dict(
                 info_map,
                 **{
@@ -652,8 +672,8 @@ class FieldDataReporter:
             ),
         )
         self.om.add_variable(
-            "plant_structural_slow_carbon_loss",
-            layer.plant_structural_slow_carbon_loss,
+            "residue_structural_slow_carbon_loss",
+            layer.residue_structural_slow_carbon_loss,
             dict(
                 info_map,
                 **{
@@ -663,8 +683,8 @@ class FieldDataReporter:
             ),
         )
         self.om.add_variable(
-            "plant_structural_slow_carbon_remaining",
-            layer.plant_structural_slow_carbon_remaining,
+            "residue_structural_slow_carbon_remaining",
+            layer.residue_structural_slow_carbon_remaining,
             dict(
                 info_map,
                 **{
@@ -928,8 +948,8 @@ class FieldDataReporter:
             ),
         )
         self.om.add_variable(
-            "plant_active_decompose_carbon",
-            layer.plant_active_decompose_carbon,
+            "residue_active_decompose_carbon",
+            layer.residue_active_decompose_carbon,
             dict(
                 info_map,
                 **{
@@ -1257,6 +1277,7 @@ class FieldDataReporter:
             "function": self.send_vadose_zone_layer_daily_variables.__name__,
             "suffix": "field='" + field.field_data.name + "',vadose_zone_layer",
             "simulation_day": time.simulation_day,
+            "is_daily_variable": True,
         }
         self.om.add_variable(
             "active_organic_nitrogen_content",
@@ -1435,6 +1456,7 @@ class FieldDataReporter:
             "function": self.send_soil_daily_variables.__name__,
             "suffix": "field='" + field.field_data.name + "'",
             "simulation_day": time.simulation_day,
+            "is_daily_variable": True,
         }
 
         self.om.add_variable(
@@ -1487,6 +1509,28 @@ class FieldDataReporter:
             "cover_type",
             field.soil.data.cover_type,
             dict(info_map, **{"units": MeasurementUnits.UNITLESS, "data_origin": [("SoilData", "")]}),
+        )
+        self.om.add_variable(
+            "manure_lignin_nitrogen_ratio",
+            field.soil.data.manure_lignin_nitrogen_ratio,
+            dict(
+                info_map,
+                **{
+                    "units": MeasurementUnits.UNITLESS,
+                    "data_origin": [("ResiduePartition", "partition_manure_residue")],
+                },
+            ),
+        )
+        self.om.add_variable(
+            "manure_residue_metabolic_fraction",
+            field.soil.data.manure_residue_metabolic_fraction,
+            dict(
+                info_map,
+                **{
+                    "units": MeasurementUnits.FRACTION,
+                    "data_origin": [("ResiduePartition", "partition_manure_residue")],
+                },
+            ),
         )
         self.om.add_variable(
             "full_available_phosphorus_pool",
@@ -2018,6 +2062,7 @@ class FieldDataReporter:
             "function": self.send_field_daily_variables.__name__,
             "suffix": "field='" + field.field_data.name + "'",
             "simulation_day": time.simulation_day,
+            "is_daily_variable": True,
         }
 
         self.om.add_variable(
@@ -2049,7 +2094,7 @@ class FieldDataReporter:
             ),
         )
 
-    def send_soil_layer_annual_variables(self, layer: LayerData, field_name: str | None, index: int) -> None:
+    def send_soil_layer_annual_variables(self, layer: LayerData, field_name: str, index: int) -> None:
         """Sends layer related annual variables to the output manager."""
         info_map = {
             "class": self.__class__.__name__,
@@ -2153,6 +2198,21 @@ class FieldDataReporter:
                 **{
                     "units": MeasurementUnits.KILOGRAMS_PER_HECTARE,
                     "data_origin": [("FieldDataReporter", "send_soil_annual_variables")],
+                },
+            ),
+        )
+
+        self.om.add_variable(
+            "annual_manure_carbon_applied_total",
+            field.soil.data.annual_manure_carbon_applied_total,
+            dict(
+                info_map,
+                **{
+                    "units": MeasurementUnits.KILOGRAMS_PER_HECTARE,
+                    "data_origin": [
+                        ("ManureApplication", "apply_machine_manure"),
+                        ("SoilData", "do_annual_reset"),
+                    ],
                 },
             ),
         )

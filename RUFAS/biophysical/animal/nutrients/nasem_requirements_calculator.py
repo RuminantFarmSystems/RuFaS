@@ -9,7 +9,6 @@ from RUFAS.user_constants import UserConstants
 
 from .nutrition_requirements_calculator import NutritionRequirementsCalculator
 
-
 """Calculator for the amino acid requirements of an animal."""
 AMINO_ACID_CALCULATOR = AminoAcidCalculator()
 
@@ -26,6 +25,7 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
         body_condition_score_5: float,
         days_in_milk: int | None,
         average_daily_gain_heifer: float | None,
+        tissue_weight_change: float,
         animal_type: AnimalType,
         parity: int,
         calving_interval: int | None,
@@ -58,6 +58,8 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
             Days in milk. None if the animal is not milking.
         average_daily_gain_heifer : float
             Average daily gain (g).
+        tissue_weight_change : float
+            Daily body weight change due to body reserve (tissue) gain or loss (kg).
         animal_type : AnimalType
             A type or subtype of animal specified in AnimalType enum.
         parity : int
@@ -113,6 +115,7 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
             lactating,
             body_weight,
             frame_weight_gain,
+            tissue_weight_change,
             gravid_uterine_weight_gain,
             dry_matter_intake,
             milk_true_protein,
@@ -190,12 +193,12 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
         Returns
         -------
         tuple[float, float, float]
-            Net energy requirement for maintenance (Mcal), gravid uterine weight (kg), and uterine weight (kg).
+            - Net energy requirement for maintenance (Mcal).
+            - Gravid uterine weight (kg).
+            - Uterine weight (kg).
 
         Notes
         -----
-        [AN.NSM.1], [AN.NSM.2], [AN.NSM.3], [AN.NSM.4], [AN.NSM.5]
-
         NASEM (2021)[1] does not adjust energy requirements for environmental temperature as it assumes that confinement
         conditions already provide comfort temperature to the animals. This is something to consider and update for the
         grazing module. Instead of calculating `calf_birth_weight`, NASEM (2021) also contains standards
@@ -208,6 +211,7 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
         ----------
         .. [1] The National Academies of Sciences, Engineering, and Medicine "Nutrient Requirements of Dairy Cattle,
             8th edition." National Academic Press, Chapter 3 "Energy", pp. 29, 2021.
+        [AN.NSM.1], [AN.NSM.2], [AN.NSM.3], [AN.NSM.4], [AN.NSM.5]
 
         """
         if day_of_pregnancy is None:
@@ -256,12 +260,12 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
         Returns
         -------
         tuple[float, float, float]
-            Net energy requirement for frame growth (Mcal), average daily gain (g), and accretion of both fat and
-            protein in carcass (g)
+            - Net energy requirement for frame growth (Mcal).
+            - Average daily gain (g).
+            - Accretion of both fat and protein in carcass (g).
 
         Notes
         -----
-        [AN.NSM.11], [AN.NSM.12], [AN.NSM.13], [AN.NSM.14], [AN.NSM.15], [AN.NSM.16], [AN.NSM.17]
         In NASEM (2021)[1], body frame gain (fat + protein) corresponds to the true growth and it is part of the
         calculation which is further partitioned to body reserves or condition gain (or loss), and pregnancy-associated
         gain (considered a pregnancy requirement).
@@ -270,6 +274,7 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
         ----------
         .. [1] The National Academies of Sciences, Engineering, and Medicine "Nutrient Requirements of Dairy Cattle,
             8th edition." National Academic Press, Chapter 3 "Energy", pp. 32-35, 2021.
+        [AN.NSM.11], [AN.NSM.12], [AN.NSM.13], [AN.NSM.14], [AN.NSM.15], [AN.NSM.16], [AN.NSM.17]
 
         """
         MSBW = 0.96 * mature_body_weight
@@ -294,7 +299,7 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
         FatADG = (0.067 + 0.375 * (body_weight / mature_body_weight)) * EBG / average_daily_gain
         ProtADG = (0.201 - 0.081 * (body_weight / mature_body_weight)) * EBG / average_daily_gain
         frame_weight_gain = FatADG + ProtADG
-        REFADG = (9.4 * FatADG + 5.55 * ProtADG) * average_daily_gain
+        REFADG = 9.4 * FatADG + 5.55 * ProtADG
         net_energy_growth = REFADG / 0.61
         return net_energy_growth, average_daily_gain, frame_weight_gain
 
@@ -326,12 +331,12 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
         Returns
         -------
         tuple[float, float]
-            Net energy requirement for pregnancy (Mcal) and daily energy requirement associated to increased gain of
-            reproductive tissues as pregnancy advances (Mcal)
+            - Net energy requirement for pregnancy (Mcal).
+            - Daily energy requirement associated to increased gain of reproductive tissues as pregnancy advances
+            (Mcal).
 
         Notes
         -----
-        [AN.NSM.18], [AN.NSM.19], [AN.NSM.20]
         Assumptions: tissue contains 0.882 Mcal of energy / kg; an ME to gestation energy efficiency of 0.14;
         and ME to net_energy_lactation efficiency of 0.66.MEpreg = Metabolizable energy requirement for pregnancy,
             Mcal net_energy_lactation/day
@@ -342,6 +347,7 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
         ----------
         .. [1] The National Academies of Sciences, Engineering, and Medicine "Nutrient Requirements of Dairy Cattle,
             8th edition." National Academic Press, Chapter 3 "Energy", pp. 31-32, 2021.
+        [AN.NSM.18], [AN.NSM.19], [AN.NSM.20]
 
         """
 
@@ -364,6 +370,7 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
         lactating: bool,
         body_weight: float,
         frame_weight_gain: float,
+        tissue_weight_change: float,
         gravid_uterine_weight_gain: float,
         dry_matter_intake_estimate: float,
         milk_true_protein: float,
@@ -381,6 +388,8 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
             Body weight (kg)
         frame_weight_gain : float
             Frame weight gain refers to the accretion of both fat and protein in carcass (g)
+        tissue_weight_change : float
+            Daily body weight change due to body reserve (tissue) gain or loss (kg)
         gravid_uterine_weight_gain : float
             Daily energy requirement associated with increased gain of reproductive tissues as pregnancy advances (Mcal)
         dry_matter_intake_estimate : float
@@ -399,8 +408,6 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
 
         Notes
         -----
-        [AN.NSM.23],[AN.NSM.24],[AN.NSM.25],[AN.NSM.26],[AN.NSM.27],
-        [AN.NSM.28],[AN.NSM.29],[AN.NSM.30],[AN.NSM.31], [AN.NSM.36], [AN.NSM.37], [AN.NSM.38], [AN.NSM.39]
         As in the NRC (2021), the protein requirement is also divided into four components: maintenance, growth,
         pregnancy, and lactation (all of them on a metabolizable protein basis (MP, g).
         The MP is defined as the sum of rumen undegraded protein (RUP + microbial protein (MCP).
@@ -411,6 +418,7 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
         - metabolic_fecal_crude_protein_req: Crude protein in metabolic fecal protein, g
         - net_metabolic_fecal_crude_protein_req: Net protein requirement for metabolic fecal protein, g
         - frame_growth_net_req: Net protein requirement for body frame weight gain, g
+        - tissue_growth_net_req: Net protein requirement for body reserve (tissue) weight change, g
         - gestation_net_protein_req: Net protein requirement for pregnancy, g
         - milk_net_protein_req: Net protein in milk, or milk true protein yield, g
         - target_efficiencies_metabolic_protein: Proposed target efficiencies of converting metabolizable protein to
@@ -420,6 +428,8 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
         ----------
         .. [1] The National Academies of Sciences, Engineering, and Medicine "Nutrient Requirements of Dairy Cattle,
             8th edition." National Academic Press, Chapter 6 "Protein", pp. 69-104, 2021.
+        [AN.NSM.23],[AN.NSM.24],[AN.NSM.25],[AN.NSM.26],[AN.NSM.27],
+        [AN.NSM.28],[AN.NSM.29],[AN.NSM.30],[AN.NSM.31], [AN.NSM.36], [AN.NSM.37], [AN.NSM.38], [AN.NSM.39]
 
         """
         scurf_net_protein_req: float = 0.20 * body_weight ** (0.60) * 0.85
@@ -427,6 +437,7 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
         metabolic_fecal_crude_protein_req: float = (11.62 + 0.134 * NDF_conc) * dry_matter_intake_estimate
         net_metabolic_fecal_crude_protein_req: float = metabolic_fecal_crude_protein_req * 0.73
         frame_growth_net_req: float = frame_weight_gain * 0.11 * 0.86
+        tissue_growth_net_req: float = tissue_weight_change * 0.08 * 0.86
         gestation_net_protein_req: float = gravid_uterine_weight_gain * 125
         milk_net_protein_req: float = (
             milk_true_protein * GeneralConstants.PERCENTAGE_TO_FRACTION * milk_production * GeneralConstants.KG_TO_GRAMS
@@ -439,11 +450,12 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
                 + net_metabolic_fecal_crude_protein_req
                 + milk_net_protein_req
                 + frame_growth_net_req
+                + tissue_growth_net_req
             ) / target_efficiencies_metabolic_protein
         else:
             metabolizable_protein_requirement = (
                 scurf_net_protein_req + net_metabolic_fecal_crude_protein_req
-            ) / target_efficiencies_metabolic_protein + (frame_growth_net_req / 0.40)
+            ) / target_efficiencies_metabolic_protein + ((frame_growth_net_req + tissue_growth_net_req) / 0.40)
         gestation_denominator = 0.33 if gestation_net_protein_req > 0.0 else 1.0
         metabolizable_protein_requirement += (
             gestation_net_protein_req / gestation_denominator
@@ -492,13 +504,13 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
 
         Notes
         -----
-        [AN.NSM.40], [AN.NSM.42], [AN.NSM.44], [AN.NSM.46], [AN.NSM.48]
         NASEM (2021) calculation for both Ca and P requirements consider milk production variables.
 
         References
         ----------
         .. [1] The National Academies of Sciences, Engineering, and Medicine "Nutrient Requirements of Dairy Cattle,
             8th edition." National Academic Press, Chapter 7 "Minerals" pp. 106-110, 2021.
+        [AN.NSM.40], [AN.NSM.42], [AN.NSM.44], [AN.NSM.46], [AN.NSM.48]
 
         """
         maintenance_req: float = 0.90 * dry_matter_intake_estimate
@@ -564,13 +576,13 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
 
         Notes
         -----
-        [AN.NSM.41], [AN.NSM.43], [AN.NSM.45], [AN.NSM.47], [AN.NSM.49]
         NASEM (2021) calculation for both Ca and P requirements consider milk production variables.
 
         References
         ----------
         .. [1] The National Academies of Sciences, Engineering, and Medicine "Nutrient Requirements of Dairy Cattle,
             8th edition." National Academic Press, Chapter 7 "Minerals" pp. 112, 2021.
+        [AN.NSM.41], [AN.NSM.43], [AN.NSM.45], [AN.NSM.47], [AN.NSM.49]
 
         """
         if animal_type in [AnimalType.LAC_COW]:
@@ -644,7 +656,6 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
 
         Notes
         -----
-        [AN.NSM.50],[AN.NSM.51]
         The sum of dry matter intake of each feed is assumed to be less than
         dry matter intake estimation (Sum of Feed < DMIest).
         There are additional equation in NASEM (2021) book including neutral detergent concentrations in the diet
@@ -654,6 +665,7 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
         ----------
         .. [1] The National Academies of Sciences, Engineering, and Medicine "Nutrient Requirements of Dairy Cattle,
             8th edition." National Academic Press, Chapter 2 "Dry matter intake" pp. 7-20, 2021.
+        [AN.NSM.50],[AN.NSM.51]
 
         """
         if lactating:
@@ -678,10 +690,12 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
                     )
                 )
             )
-        return max(
-            dry_matter_intake_estimate,
-            AnimalModuleConstants.MINIMUM_DAILY_DMI_RATIO * body_weight,
-            AnimalModuleConstants.MINIMUM_DMI,
+        return float(
+            max(
+                dry_matter_intake_estimate,
+                AnimalModuleConstants.MINIMUM_DAILY_DMI_RATIO * body_weight,
+                AnimalModuleConstants.MINIMUM_DMI,
+            )
         )
 
     @classmethod
@@ -710,8 +724,7 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
 
         Notes
         -----
-        [AN.NSM.6]. [AN.NSM.7], [AN.NSM.8], [AN.NSM.9], [AN.NSM.10]
-         NASEM calculations use distance walked in kilometers, hence the unit conversion. Activity requirement
+        NASEM calculations use distance walked in kilometers, hence the unit conversion. Activity requirement
         (net_energy_activity) is proportional to body weight and daily walking distance. Grazing system and hilly
         topography will cost additional energy. Grazing is not implemented yet in the current version of code.
 
@@ -722,6 +735,7 @@ class NASEMRequirementsCalculator(NutritionRequirementsCalculator):
         ----------
         .. [1] The National Academies of Sciences, Engineering, and Medicine "Nutrient Requirements of Dairy Cattle,
             8th edition." National Academic Press, Chapter 3 "Energy", pp. 30-31, 2021.
+        [AN.NSM.6]. [AN.NSM.7], [AN.NSM.8], [AN.NSM.9], [AN.NSM.10]
 
         """
         distance_km = distance * GeneralConstants.M_TO_KM

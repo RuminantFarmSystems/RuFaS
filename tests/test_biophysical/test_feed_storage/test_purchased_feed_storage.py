@@ -1,7 +1,7 @@
 from dataclasses import replace
 from datetime import date, datetime
 
-from mock import MagicMock, call
+from unittest.mock import MagicMock, call
 import pytest
 from pytest_mock import MockerFixture
 
@@ -82,6 +82,7 @@ def test_report_stored_purchased_feeds(
         "class": "PurchasedFeedStorage",
         "function": "report_stored_purchased_feeds",
         "simulation_day": time.simulation_day,
+        "is_daily_variable": True,
         "units": MeasurementUnits.KILOGRAMS,
         "suffix": "mock_suffix",
     }
