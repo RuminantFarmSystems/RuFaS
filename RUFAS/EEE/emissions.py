@@ -385,7 +385,7 @@ class EmissionsEstimator:
                     simulation_day: (sum(
                         layer_data.get(simulation_day, 0) for layer_data in all_fields_by_layer[field_name].values()
                     )
-                    * field_size
+                    * field_size)
                     for simulation_day in simulation_days
                 }
         return emission_data
