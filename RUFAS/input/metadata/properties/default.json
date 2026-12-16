@@ -5907,6 +5907,13 @@
       "minimum": 0.0,
       "default": 0.05
     },
+    "fresh_fraction_of_organic_nitrogen": {
+      "type": "number",
+      "description": "Fraction used to calculate fresh organic nitrogen added to soil layers when manure is applied. The default value is derived from unpublished empirical data, collected during the development of the SurPhos model by external collaborators.",
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "default": 0.9286
+    },
     "soil_evaporation_compensation_coefficient": {
       "type": "number",
       "description": "Modifies depth distribution used to meet soil evaporative demand.\nUnitless.\nReference: SWAT Input .HRU, .BSN - ESCO",
