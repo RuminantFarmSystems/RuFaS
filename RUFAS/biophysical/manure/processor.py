@@ -233,6 +233,7 @@ class Processor(ABC):
             If surface area of storage < 0.0.0
 
         """
+        # print(f"pH = {pH}")
         if total_ammoniacal_nitrogen < 0.0:
             OutputManager().add_error(
                 "Manure ammonia emissions calculation error",
@@ -338,7 +339,10 @@ class Processor(ABC):
         return 1 + 10 ** (0.09018 + 2729.9 / temperature - pH)
 
     @staticmethod
-    def _determine_barn_temperature(air_temperature: float) -> float:
+    def _determine_barn_temperature(
+        air_temperature: float,
+        barn_temperature_override: float | None = None
+    ) -> float:
         """
         Calculates the barn temperature.
 
@@ -361,7 +365,10 @@ class Processor(ABC):
         The lower bound (5 C) suggested by SMEs was based on general industry standards/conditions.
 
         """
-        return float(clip(air_temperature, 5.0, 30.0))
+        if barn_temperature_override is not None:
+            return barn_temperature_override
+        else:
+            return float(clip(air_temperature, 5.0, 30.0))
 
     def _report_processor_output(
         self,
