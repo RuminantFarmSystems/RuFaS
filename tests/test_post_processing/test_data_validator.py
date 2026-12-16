@@ -1589,11 +1589,11 @@ def test_validate_metadata(
     if expected_exception:
         valid, message = dv.validate_metadata(metadata, {"json", "csv"}, "files", Path(""))
         assert not valid
-        assert mock_logger.mock_calls == [call.error(mocker.ANY, extra={"rufas_log_name": "Metadata Validation"})]
+        assert mock_logger.mock_calls == [call.error(mocker.ANY, extra={"rufas_log_name": "Metadata validation"})]
     else:
         dv.validate_metadata(metadata, {"json", "csv"}, "files", Path(""))
         assert mock_logger.mock_calls == [
-            call.info("Top level metadata is valid.", extra={"rufas_log_name": "Metadata Validation"})
+            call.info("Top level metadata is valid.", extra={"rufas_log_name": "Metadata validation"})
         ]
 
 
@@ -1605,7 +1605,7 @@ def test_generate_fail_message(mock_logger: MagicMock) -> None:
     )
     assert message == "test error"
     assert not status
-    assert mock_logger.mock_calls == [call.error("test error", extra={"rufas_log_name": "Metadata Validation"})]
+    assert mock_logger.mock_calls == [call.error("test error", extra={"rufas_log_name": "Metadata validation"})]
 
 
 @pytest.mark.parametrize(
@@ -2036,7 +2036,7 @@ def test_get_paths_to_check_success_path_and_paths(mocker: MockerFixture) -> Non
             3,
             ["a", "b", "c"],
             True,
-            "Max metadata depth exceeded.",
+            "Max metadata depth exceeded",
             "Metadata depth exceeds maximum allowed depth of 2 at path ['a', 'b', 'c']",
         ),
         ({"properties": {"a": {"b": {"c": {"type": "string"}}}}}, 3, 3, ["a", "b", "c"], False, [], ""),
@@ -2100,42 +2100,42 @@ def test_validate_properties(
         (
             ["some_key"],
             {"default": "not_a_number", "minimum": 3, "maximum": 7},
-            "Invalid metadata default number value.",
+            "Invalid metadata default number value",
             "Invalid 'default' for '['some_key']': Expected a number but got <class 'str'>.",
             True,
         ),
         (
             ["some_key"],
             {"default": 5, "minimum": "not_a_number", "maximum": 7},
-            "Invalid metadata number properties minimum.",
+            "Invalid metadata number properties minimum",
             "Invalid 'minimum' for '['some_key']': Expected a number but got <class 'str'>.",
             True,
         ),
         (
             ["some_key"],
             {"default": 5, "minimum": 3, "maximum": "not_a_number"},
-            "Invalid metadata number properties maximum.",
+            "Invalid metadata number properties maximum",
             "Invalid 'maximum' for '['some_key']': Expected a number but got <class 'str'>.",
             True,
         ),
         (
             ["some_key"],
             {"default": 2, "minimum": 3, "maximum": 7},
-            "Invalid metadata default.",
+            "Invalid metadata default",
             "Invalid 'default' for '['some_key']': 'default' 2 is less than 'minimum' 3",
             True,
         ),
         (
             ["some_key"],
             {"default": 8, "minimum": 3, "maximum": 7},
-            "Invalid metadata default.",
+            "Invalid metadata default",
             "Invalid 'default' for '['some_key']': 'default' 8 is greater than 'maximum' 7",
             True,
         ),
         (
             ["some_key"],
             {"minimum": 5, "maximum": 3},
-            "Invalid range of acceptable numbers.",
+            "Invalid range of acceptable numbers",
             "Invalid 'range' for key '['some_key']': 'minimum' value 5 is greater than 'maximum' value 3",
             True,
         ),
@@ -2143,7 +2143,7 @@ def test_validate_properties(
         (
             ["some_key"],
             {"default": None, "minimum": 3, "maximum": 8},
-            "Invalid metadata default number value.",
+            "Invalid metadata default number value",
             "Invalid 'default' for '['some_key']': value is not nullable and default is 'None'.",
             True,
         ),
@@ -2179,28 +2179,28 @@ def test_metadata_number_validator(
         (
             ["some_key"],
             {"default": 123, "pattern": None},
-            "Invalid metadata default string value.",
+            "Invalid metadata default string value",
             "Invalid 'default' for '['some_key']': Expected a string but got <class 'int'>",
             True,
         ),
         (
             ["some_key"],
             {"default": "abcdef", "pattern": r"^[0-9]+$"},
-            "Invalid metadata default string value.",
+            "Invalid metadata default string value",
             "Invalid 'default' for '['some_key']': 'default' value 'abcdef' does not match pattern ^[0-9]+$",
             True,
         ),
         (
             ["some_key"],
             {"default": None},
-            "Invalid metadata default string value.",
+            "Invalid metadata default string value",
             "Invalid 'default' for '['some_key']': Value is not nullable and default is 'None'",
             True,
         ),
         (
             ["some_key"],
             {"default": "abcdef", "pattern": 6789},
-            "Invalid metadata string properties pattern.",
+            "Invalid metadata string properties pattern",
             "Invalid 'pattern' for '['some_key']': Expected a string but got <class 'int'>",
             True,
         ),
@@ -2209,7 +2209,7 @@ def test_metadata_number_validator(
         (
             ["some_key"],
             {"default": "abcdef", "pattern": r"["},
-            "Invalid metadata string properties pattern.",
+            "Invalid metadata string properties pattern",
             "Invalid 'pattern' for '['some_key']': 'pattern' value '[' is not a valid regex pattern.",
             True,
         ),
@@ -2245,14 +2245,14 @@ def test_metadata_string_validator(
         (
             ["some_key"],
             {"default": "not_a_bool"},
-            "Invalid metadata default bool value.",
+            "Invalid metadata default bool value",
             "Invalid 'default' for key ['some_key']: Expected a bool but got <class 'str'>",
             True,
         ),
         (
             ["some_key"],
             {"default": 1},
-            "Invalid metadata default bool value.",
+            "Invalid metadata default bool value",
             "Invalid 'default' for key ['some_key']: Expected a bool but got <class 'int'>",
             True,
         ),
@@ -2260,7 +2260,7 @@ def test_metadata_string_validator(
         (
             ["some_key"],
             {"default": None},
-            "Invalid metadata default bool value.",
+            "Invalid metadata default bool value",
             "Invalid 'default' for '['some_key']': Value is not nullable and default is 'None'",
             True,
         ),
@@ -2296,7 +2296,7 @@ def test_metadata_bool_validator(
         (
             ["some_key"],
             {"minimum_length": 5, "maximum_length": 3},
-            "Invalid metadata array length range.",
+            "Invalid metadata array length range",
             "Invalid length 'range' for key '['some_key']': 'minimum_length'"
             " value 5 is greater than 'maximum_length' value 3",
             True,
@@ -2304,14 +2304,14 @@ def test_metadata_bool_validator(
         (
             ["some_key"],
             {"minimum_length": "five"},
-            "Invalid metadata default array minimum length.",
+            "Invalid metadata default array minimum length",
             "Invalid 'minimum_length' for '['some_key']':" " Expected a number but got <class 'str'>",
             True,
         ),
         (
             ["some_key"],
             {"maximum_length": "three"},
-            "Invalid metadata default array maximum length.",
+            "Invalid metadata default array maximum length",
             "Invalid 'maximum_length' for '['some_key']':" " Expected a number but got <class 'str'>",
             True,
         ),
@@ -2419,7 +2419,7 @@ def test_validate_metadata_properties_keys(
     if should_raise:
         valid, msg = dv._validate_metadata_properties_keys(required_keys, valid_keys, properties, path)
         assert not valid
-        assert mock_logger.mock_calls == [call.error(expected_message, extra={"rufas_log_name": "Metadata Validation"})]
+        assert mock_logger.mock_calls == [call.error(expected_message, extra={"rufas_log_name": "Metadata validation"})]
     else:
         valid, msg = dv._validate_metadata_properties_keys(required_keys, valid_keys, properties, path)
         assert valid
