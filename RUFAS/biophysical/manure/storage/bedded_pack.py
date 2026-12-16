@@ -111,7 +111,7 @@ class BeddedPack(Storage):
                 self.is_mixed,
                 self._manure_to_process.degradable_volatile_solids
                 + self._manure_to_process.non_degradable_volatile_solids,
-                self._determine_barn_temperature(manure_annual_temperature),
+                self._determine_barn_temperature(manure_annual_temperature, ManureConstants.BARN_TEMPERATURE_OVERRIDE),
                 self._manure_to_process.methane_production_potential,
                 self._storage_time_period,
             )

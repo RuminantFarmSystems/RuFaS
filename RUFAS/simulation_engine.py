@@ -208,15 +208,42 @@ class SimulationEngine:
             SimulationType.FEED_ONLY: self._execute_feed_only_daily_simulation,
         }
 
+        overrides = self.im.get_data("config.research_overrides") or {}
+        manure_ph_override = overrides.get("manure_ph")
+        barn_temperature_override = overrides.get("barn_temperature")
+
+        from RUFAS.biophysical.manure.manure_constants import ManureConstants
+
+        ORIGINAL_HOUSING_PH = ManureConstants.DEFAULT_PH_FOR_HOUSING_AMMONIA
+        ORIGINAL_STORAGE_PH = ManureConstants.DEFAULT_STORED_MANURE_PH
+
+        ManureConstants.DEFAULT_PH_FOR_HOUSING_AMMONIA = (
+            ORIGINAL_HOUSING_PH if manure_ph_override is None else manure_ph_override
+        )
+        ManureConstants.DEFAULT_STORED_MANURE_PH = (
+            ORIGINAL_STORAGE_PH if manure_ph_override is None else manure_ph_override
+        )
+        ManureConstants.BARN_TEMPERATURE_OVERRIDE = (
+            barn_temperature_override if barn_temperature_override is not None else None
+        )
         self._setup_simulation_modules()
 
     def _setup_simulation_modules(self) -> None:
         """
         Instantiates the requested biophysical modules based on simulation type.
         """
+        overrides = self.im.get_data("config.research_overrides") or {}
+        manure_ph_override = overrides.get("manure_ph")
+        barn_temperature_override = overrides.get("barn_temperature")
+        air_temperature_override = overrides.get("air_temperature")
+        if overrides is not None:
+            print("overrides in place")
+
         weather_data: dict[str, list[int | float]] = self.im.get_data("weather")
         self.om.time = self.time
         self.weather = Weather(weather_data, self.time)
+        self.weather.air_temperature_override = air_temperature_override
+        self.weather.barn_temperature_override = barn_temperature_override
         self.emissions_estimator: EmissionsEstimator = EmissionsEstimator(
             simulate_animals=self.simulate_animals,
             simulate_feed=self.simulate_feed,
@@ -273,6 +300,7 @@ class SimulationEngine:
             self.manure_manager: ManureManager = ManureManager(
                 self.weather.intercept_mean_temp, self.weather.phase_shift, self.weather.amplitude
             )
+
             if not self.simulate_animals:
                 self.daily_manure_supplier: DailyManureSupplier = DailyManureSupplier(
                     self._gather_daily_manure_supply()

@@ -97,7 +97,9 @@ class SingleStreamHandler(Handler):
                 info_map,
             )
             raise TypeError("Handler tries to process 'NoneType' object ManureStream or PenManureData.")
-        barn_temperature = self._determine_barn_temperature(conditions.mean_air_temperature)
+        barn_temperature = self._determine_barn_temperature(
+            conditions.mean_air_temperature, ManureConstants.BARN_TEMPERATURE_OVERRIDE
+        )
         surface_area = self.manure_stream.pen_manure_data.manure_deposition_surface_area
 
         housing_CO2_emissions = self.determine_housing_carbon_dioxide_emissions(surface_area, barn_temperature)
