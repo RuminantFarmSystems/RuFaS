@@ -339,10 +339,7 @@ class Processor(ABC):
         return 1 + 10 ** (0.09018 + 2729.9 / temperature - pH)
 
     @staticmethod
-    def _determine_barn_temperature(
-        air_temperature: float,
-        barn_temperature_override: float | None = None
-    ) -> float:
+    def _determine_barn_temperature(air_temperature: float, barn_temperature_override: float | None = None) -> float:
         """
         Calculates the barn temperature.
 

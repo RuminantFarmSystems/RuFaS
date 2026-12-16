@@ -74,7 +74,8 @@ class SlurryStorageUnderfloor(Storage):
 
         manure_temperature = self._determine_barn_temperature(
             air_temperature=current_day_conditions.mean_air_temperature,
-            barn_temperature_override=ManureConstants.BARN_TEMPERATURE_OVERRIDE)
+            barn_temperature_override=ManureConstants.BARN_TEMPERATURE_OVERRIDE,
+        )
 
         total_storage_methane = self._apply_methane_emissions(manure_temperature)
         storage_ammonia_nitrogen = self._apply_ammonia_emissions(manure_temperature)

@@ -224,7 +224,8 @@ class SimulationEngine:
             ORIGINAL_STORAGE_PH if manure_ph_override is None else manure_ph_override
         )
         ManureConstants.BARN_TEMPERATURE_OVERRIDE = (
-            barn_temperature_override if barn_temperature_override is not None else None)
+            barn_temperature_override if barn_temperature_override is not None else None
+        )
         self._setup_simulation_modules()
 
     def _setup_simulation_modules(self) -> None:

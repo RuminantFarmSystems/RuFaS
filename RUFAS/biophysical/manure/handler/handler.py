@@ -123,8 +123,8 @@ class Handler(Processor):
             self.cleaning_water_recycle_fraction,
         )
         barn_temperature = self._determine_barn_temperature(
-            conditions.mean_air_temperature,
-            ManureConstants.BARN_TEMPERATURE_OVERRIDE)
+            conditions.mean_air_temperature, ManureConstants.BARN_TEMPERATURE_OVERRIDE
+        )
         surface_area = self.manure_stream.pen_manure_data.manure_deposition_surface_area
 
         ammonia_emission = 0.0
