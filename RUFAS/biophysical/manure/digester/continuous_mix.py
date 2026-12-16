@@ -193,7 +193,7 @@ class ContinuousMix(Digester):
                 "total_volatile_solids": self._manure_in_digester.total_volatile_solids,
                 "total_volatile_solids_destruction": total_volatile_solids_destruction,
             }
-            err_name = f"AnerobicDigester '{self.name}' attempted to destroy more volatile solids than available"
+            err_name = f"Anerobic digester '{self.name}' attempted to destroy more volatile solids than available"
             err_msg = "Setting degradable volatile solids, non-degradable volatile solids, and total volatile solids "
             "pools to be 0.0."
             self._om.add_error(err_name, err_msg, info_map)
@@ -213,7 +213,7 @@ class ContinuousMix(Digester):
                 }
                 self._om.add_warning(
                     f"Anaerobic digester '{self.name}' receieved manure containing 0 total volatile solids."
-                    "Moving manure to next processor unchanged.",
+                    "Moving manure to next processor unchanged",
                     f"Digester has {self._manure_in_digester.mass} kg manure"
                     f"and {self._manure_in_digester.total_volatile_solids} kg volatile solids.",
                     info_map,

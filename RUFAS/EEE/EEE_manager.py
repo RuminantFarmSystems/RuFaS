@@ -36,7 +36,7 @@ class EEEManager:
                 simulate_manure=simulate_manure,
             )
             emissions_estimator.estimate_farmgrown_feed_emissions()
-            om.add_log("Emissions orocessing", "Completed processing of emissions.", info_map)
+            om.add_log("Emissions processing", "Completed processing of emissions.", info_map)
 
             om.add_log("Energy processing", "Starting processing of energy.", info_map)
             EnergyEstimator.estimate_all(

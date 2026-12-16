@@ -178,6 +178,6 @@ class CropDataFactory:
             err_name = "Invalid crop configuration"
             err_msg = f"{crop_type=} is not a valid crop configuration."
             cls._om.add_error(err_name, err_msg, info_map)
-            raise ValueError(f"{err_name} {err_msg}")
+            raise ValueError(f"{err_name}. {err_msg}")
 
         return CropData(**cls._crop_configurations[crop_type])

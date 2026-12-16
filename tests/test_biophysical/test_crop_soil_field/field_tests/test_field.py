@@ -1322,10 +1322,11 @@ def test_execute_fertilizer_application_with_invalid_args(
     ):
         field._execute_fertilizer_application("26_4_24", 50.0, 50.0, 50.0, depth, remainder, 1994, 200)
 
+        error_msg = "Fertilizer application error"
         if invalid_combination:
-            patched_error.assert_called_once_with(depth, remainder, "fertilizer_application_error", 1994, 200)
+            patched_error.assert_called_once_with(depth, remainder, error_msg, 1994, 200)
         else:
-            patched_error.assert_called_once_with(depth, None, "fertilizer_application_error", 1994, 200)
+            patched_error.assert_called_once_with(depth, None, error_msg, 1994, 200)
         patched_formulator.assert_called_once_with(0.26, 0.04, 0.24, 50.0, 50.0, 50.0)
         patched_applicator.assert_called_once_with(50.0, 50.0, 0.0, expected_depth, expected_remainder, 1.2)
         patched_recorder.assert_called_once_with(
@@ -2253,11 +2254,12 @@ def test_execute_manure_application_with_invalid_args(
             ManureSupplementMethod.NONE,
         )
 
+        error_msg = "Manure application error"
         mock_add_manure_water.assert_called_once_with(supplied_nutrients, ManureType.LIQUID)
         if invalid_combination:
-            patched_error.assert_called_once_with(depth, remainder, "manure_application_error", 2000, 133)
+            patched_error.assert_called_once_with(depth, remainder, error_msg, 2000, 133)
         else:
-            patched_error.assert_called_once_with(depth, None, "manure_application_error", 2000, 133)
+            patched_error.assert_called_once_with(depth, None, error_msg, 2000, 133)
         patched_manure_applicator.assert_called_once_with(
             dry_matter_mass=100.0,
             dry_matter_fraction=0.66,

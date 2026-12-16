@@ -886,7 +886,7 @@ class InputManager:
             self.om.add_error("JSON decode error in properties file at path", str(jde), info_map)
             raise
         except Exception as e:
-            self.om.add_error("Unexpected error when loading properties file at path: {e}", str(e), info_map)
+            self.om.add_error("Unexpected error when loading properties file at path", str(e), info_map)
             raise
 
     def _load_data_from_json(self, file_path: Path) -> dict[str, Any]:
@@ -1425,7 +1425,7 @@ class InputManager:
             parent_address = ".".join(element_hierarchy[:-1])
 
             self.om.add_error(
-                "Validation: input data not found:",
+                "Validation: input data not found",
                 f'Cannot find "{metadata_address}", '
                 f'"{parent_address}" does not have attribute '
                 f'"{invalid_key}".',
@@ -1793,7 +1793,7 @@ class InputManager:
             variable_name=variable_name, variable_properties=metadata_properties
         )
         if not is_modifiable_during_runtime and eager_termination:
-            error_title = "IM runtime modification"
+            error_title = "InputManager runtime modification"
             error_message = f"{variable_name} is not modifiable during runtime."
             self.om.add_error(error_title, error_message, info_map)
             raise PermissionError(f"{error_title}: {error_message}")
@@ -2025,7 +2025,7 @@ class InputManager:
         try:
             self.om.create_directory(output_dir)
             df.to_csv(path_to_save, index=False)
-            self.om.add_log("Save CSV success.", f"Successfully saved to {path_to_save}.", info_map)
+            self.om.add_log("Save CSV success", f"Successfully saved to {path_to_save}.", info_map)
         except FileNotFoundError as fnfe:
             self.om.add_error(
                 "Save metadata properties to CSV failure",

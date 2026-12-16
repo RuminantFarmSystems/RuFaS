@@ -918,7 +918,7 @@ class OutputManager:
                 continue
             if not filename.startswith(supported_prefixes):
                 self.add_warning(
-                    "invalid filter file prefix", f"{filename} prefix is not in {list(supported_prefixes)}", info_map
+                    "Invalid filter file prefix", f"{filename} prefix is not in {list(supported_prefixes)}", info_map
                 )
                 continue
             filter_files.append(filename)

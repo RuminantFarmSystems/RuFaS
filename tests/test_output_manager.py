@@ -5440,18 +5440,38 @@ def test_validate_json_filters_unknown_key(mocker: MockerFixture) -> None:
     om = OutputManager()
     content: dict[str, Any] = {
         "name": "JSON2",
+        "extra": 123,
         "filters": ["x"],
         "variables": ["y"],
-        "extra": 123,
     }
+
     mock_validate_type = mocker.patch.object(OutputManager, "validate_type")
     mock_validate_list = mocker.patch.object(OutputManager, "validate_list_of_strings")
     mock_add_error = mocker.patch.object(om, "add_error")
+
     om.validate_json_filters(content, "f.json")
-    mock_validate_type.assert_called_once()
+
+    mock_validate_type.assert_called_once_with(
+        "JSON2", "name", "f.json", expected=str, type_label="a string"
+    )
+    mock_validate_list.assert_has_calls(
+        [
+            mocker.call(["x"], "filters", "f.json"),
+            mocker.call(["y"], "variables", "f.json"),
+        ],
+        any_order=True,
+    )
     assert mock_validate_list.call_count == 2
-    add_error_calls = [c for c in mock_add_error.call_args_list if "Unknown key in json filter" in c[0][0]]
-    assert len(add_error_calls) == 0
+
+    mock_add_error.assert_called_once_with(
+        "Unknown key in JSON filter",
+        "Key: extra, is not a supported option for json filter "
+        "filter_content.get('name')='JSON2' in f.json.",
+        {
+            "class": "OutputManager",
+            "function": "validate_json_filters",
+        },
+    )
 
 
 def test_validate_csv_filters_valid(mocker: MockerFixture) -> None:
@@ -5500,5 +5520,5 @@ def test_validate_csv_filters_unknown_key(mocker: MockerFixture) -> None:
     mock_validate_type.assert_called_once()
     mock_validate_list.assert_called_once()
     mock_validate_direction.assert_called_once()
-    calls = [c for c in mock_add_error.call_args_list if "Unknown key in csv filter" in c[0][0]]
-    assert len(calls) == 0
+    calls = [c for c in mock_add_error.call_args_list if "Unknown key in CSV filter" in c[0][0]]
+    assert len(calls) == 1

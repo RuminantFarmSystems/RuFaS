@@ -213,7 +213,7 @@ class OutputManager(object):
             self.maximum_pool_size: float = np.inf
 
             self.add_log(
-                "init_log",
+                "Init log",
                 "OutputManager instantiated.",
                 info_map={
                     "class": self.__class__.__name__,
@@ -2815,7 +2815,7 @@ class OutputManager(object):
             filter_contents, direction = self._load_filter_file_content(input_path)
             if filter_file.endswith(".txt"):
                 self.add_log(
-                    "Filter validations skipped.", "Filter validation is not supported for" f"{filter_file}.", info_map
+                    "Filter validations skipped", "Filter validation is not supported for" f"{filter_file}.", info_map
                 )
                 continue
             elif filter_file.startswith("graph_"):
@@ -2844,7 +2844,7 @@ class OutputManager(object):
         """
         info_map = {
             "class": self.__class__.__name__,
-            "function": self.validate_report_filters.__name__,
+            "function": self.validate_json_filters.__name__,
         }
         if not isinstance(filter_content, dict):
             self.add_error(
@@ -2860,7 +2860,7 @@ class OutputManager(object):
             "variables": self.validate_list_of_strings,
         }
 
-        if not isinstance(filter_content, dict) or "filters" not in filter_content.keys():
+        if "filters" not in filter_content:
             self.add_error(
                 "Filter parsing error",
                 f"Could not parse {filter_content.get('name')=} in {filter_name},\

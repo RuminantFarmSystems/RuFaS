@@ -281,7 +281,7 @@ class Field:
         invalid_depth_and_remainder_fraction = (application_depth == 0.0 and surface_remainder_fraction != 1.0) or (
             application_depth > 0.0 and surface_remainder_fraction == 1.0
         )
-        error_message = "fertilizer_application_error"
+        error_message = "Fertilizer application error"
         if invalid_depth_and_remainder_fraction:
             self._record_nutrient_application_error(
                 application_depth, surface_remainder_fraction, error_message, year, day
@@ -731,7 +731,7 @@ class Field:
         ValueError
             If the soil layers are not initialized or if the bottom depth is not set for the last soil layer.
         """
-        error_name = "manure_application_error"
+        error_name = "Manure application error"
 
         if (application_depth == 0.0 and surface_remainder_fraction != 1.0) or (
             application_depth > 0.0 and surface_remainder_fraction == 1.0

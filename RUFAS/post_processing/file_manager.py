@@ -792,7 +792,7 @@ class FileManager:
         try:
             path.mkdir(parents=True, exist_ok=True)
             logger.info(
-                f"Created a new directory at {path}.",
+                f"Created a new directory at {path}",
                 extra={"rufas_log_name": "Directory successfully created."},
             )
         except PermissionError as e:

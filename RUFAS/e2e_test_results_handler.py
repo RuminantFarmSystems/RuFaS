@@ -105,7 +105,7 @@ class E2ETestResultsHandler:
                 path_to_actual_results = matching_path
             else:
                 om.add_error(
-                    f"End-to-end testing failed for {path_set.domain}.",
+                    f"End-to-end testing failed for {path_set.domain}",
                     "Could not find actual end-to-end testing results",
                     info_map,
                 )
@@ -1733,7 +1733,7 @@ class E2ETestResultsHandler:
                 path_to_actual_results = matching_path
             else:
                 om.add_error(
-                    "End-to-end testing expected results update failure.",
+                    "End-to-end testing expected results update failure",
                     f"Could not find actual end-to-end testing results for {path_set.domain} domain.",
                     info_map,
                 )
@@ -1760,7 +1760,7 @@ class E2ETestResultsHandler:
                     " Restoring backup."
                 )
                 om.add_error(
-                    "End-to-end testing expected results update failure.",
+                    "End-to-end testing expected results update failure",
                     error_message,
                     info_map,
                 )
@@ -1815,7 +1815,7 @@ class E2ETestResultsHandler:
         if missing_keys:
             om = OutputManager()
             om.add_error(
-                "End-to-end testing expected results update failure.",
+                "End-to-end testing expected results update failure",
                 f"Expected results file missing required keys in data: {missing_keys}",
                 {
                     "class": E2ETestResultsHandler.__name__,
