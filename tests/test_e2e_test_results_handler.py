@@ -187,7 +187,7 @@ def test_process_test_result_averaging_raises_error_when_no_runs_are_provided(
 
     with pytest.raises(
         ValueError,
-        match=f"Cannot average E2E results for '{e2e_group}' because no runs were provided.",
+        match=f"Cannot average E2E results for '{e2e_group}' because no runs were provided",
     ):
         E2ETestResultsHandler.process_test_result_averaging(
             e2e_group,
@@ -195,7 +195,7 @@ def test_process_test_result_averaging_raises_error_when_no_runs_are_provided(
         )
 
     add_error.assert_called_once_with(
-        "E2E Results Averaging Error",
+        "E2E results averaging error",
         "No E2E runs data sent to 'process_test_result_averaging()' function.",
         info_map={
             "class": E2ETestResultsHandler.__class__.__name__,
@@ -286,7 +286,7 @@ def test_average_test_results_special_cases(
         add_warning.assert_not_called()
     else:
         add_warning.assert_called_once_with(
-            "E2E Results Averaging Error",
+            "E2E results averaging warning",
             expected_warning,
             info_map={
                 "class": E2ETestResultsHandler.__class__.__name__,
@@ -431,7 +431,7 @@ def test_average_output_values(
         add_warning.assert_not_called()
     else:
         add_warning.assert_called_once_with(
-            "E2E Results Averaging Error",
+            "E2E results averaging warning",
             expected_warning,
             info_map={
                 "class": E2ETestResultsHandler.__class__.__name__,
@@ -502,7 +502,7 @@ def test_validate_values(
         add_error.assert_not_called()
     else:
         add_error.assert_called_once_with(
-            "E2E Results Averaging Error",
+            "E2E results averaging error",
             expected_error,
             info_map=info_map,
         )
@@ -511,7 +511,7 @@ def test_validate_values(
         add_warning.assert_not_called()
     else:
         add_warning.assert_called_once_with(
-            "E2E Results Averaging Error",
+            "E2E results averaging warning",
             expected_warning,
             info_map=info_map,
         )
@@ -605,7 +605,7 @@ def test_validate_results(
 
     expected_calls = [
         mocker.call(
-            "E2E Results Averaging Warning",
+            "E2E results averaging warning",
             (
                 f"E2E result structure differs for '{result_path}'. "
                 f"Missing keys: {missing_keys}. "
@@ -731,7 +731,7 @@ def test_extract_results_paths_raises_error_for_invalid_number_of_matches(
         )
 
     add_error.assert_called_once_with(
-        "E2E Results Averaging Error",
+        "E2E results averaging error",
         expected_message,
         info_map={
             "class": E2ETestResultsHandler.__class__.__name__,
@@ -809,7 +809,7 @@ def test_average_test_results_handles_non_averaged_outputs(
         add_warning.assert_not_called()
     else:
         add_warning.assert_called_once_with(
-            "E2E Results Averaging Error",
+            "E2E results averaging warning",
             expected_warning,
             info_map={
                 "class": E2ETestResultsHandler.__class__.__name__,
@@ -854,7 +854,7 @@ def test_average_test_results_excludes_output_missing_from_run(mocker: MockerFix
     assert actual == {}
 
     add_warning.assert_called_once_with(
-        "E2E Results Averaging Warning",
+        "E2E results averaging warning",
         (
             "E2E output 'test_output' is missing from 1 of 3 runs "
             "and will be excluded from the averaged results. "
@@ -1002,7 +1002,7 @@ def test_duplicate_mappings_exist(
     for original_name, new_names in duplicate_original.items():
         assert (
             mocker.call(
-                "Duplicate Mapping Error",
+                "Duplicate mapping error",
                 f"Original variable name: '{original_name}' is mapping to multiple new variable names: {new_names}",
                 info_map,
             )
@@ -1012,7 +1012,7 @@ def test_duplicate_mappings_exist(
     for new_name, original_names in duplicate_new.items():
         assert (
             mocker.call(
-                "Duplicate Mapping Error",
+                "Duplicate mapping error",
                 f"New variable name: '{new_name}' is mapped from multiple original variable names: {original_names}",
                 info_map,
             )

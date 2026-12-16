@@ -57,7 +57,7 @@ class ContinuousMix(Digester):
         is_received_manure_valid = self.check_manure_stream_compatibility(manure)
         if is_received_manure_valid is False:
             self._om.add_error(
-                "Continuous Mix receive manure error",
+                "ContinuousMix receive manure error",
                 f"Continuous mix digester {self.name} received an invalid manure stream.",
                 info_map={"class": ContinuousMix.__name__, "function": ContinuousMix.receive_manure.__name__},
             )
@@ -213,7 +213,7 @@ class ContinuousMix(Digester):
                 }
                 self._om.add_warning(
                     f"Anaerobic digester '{self.name}' receieved manure containing 0 total volatile solids."
-                    "Moving manure to next processor unchanged.",
+                    "Moving manure to next processor unchanged",
                     f"Digester has {self._manure_in_digester.mass} kg manure"
                     f"and {self._manure_in_digester.total_volatile_solids} kg volatile solids.",
                     info_map,

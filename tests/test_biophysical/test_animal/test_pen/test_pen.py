@@ -2722,7 +2722,7 @@ def test_reduce_on_lactation_failure_reduction_fails(mocker: MockerFixture, pen:
         pen._reduce_on_lactation_failure({"note": "x"})
 
     mock_om.add_error.assert_called_once_with(
-        "Milk production reduction limit reached.",
+        "Milk production reduction limit reached",
         "Check failed_constraint_summary_for_pen_3 and consider adjusting input.",
         {"note": "x"},
     )
