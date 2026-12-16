@@ -350,7 +350,7 @@ def test_calculate_newborn_calf_tbv_values_key_error(genetics: Genetics, mocker:
         genetics._calculate_newborn_calf_tbv_values(10.0, 20.0, "2015-06")
 
     mock_add_error.assert_called_once_with(
-        "Newborn calf tbv calculation key error.",
+        "Newborn calf tbv calculation key error",
         "'2015-06'",
         {
             "class": genetics.__class__.__name__,
@@ -831,7 +831,7 @@ def test_calculate_phenotype_values_key_error(genetics: Genetics, mocker: Mocker
         genetics._calculate_phenotype_values(2015)
 
     mock_add_error.assert_called_once_with(
-        "Phenotype value calculation key error.",
+        "Phenotype value calculation key error",
         "2015",
         {
             "class": genetics.__class__.__name__,
@@ -906,7 +906,7 @@ def test_get_national_average_breeding_values_key_error(mocker: MockerFixture) -
         Genetics.get_national_average_breeding_values(2015)
 
     mock_om.add_error.assert_called_once_with(
-        "National average breeding value key error.",
+        "National average breeding value key error",
         "2015",
         {
             "class": Genetics.__name__,

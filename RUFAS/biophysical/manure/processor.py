@@ -126,7 +126,7 @@ class Processor(ABC):
             manure_stream_dict = manure_stream.copy()
         else:
             self._om.add_error(
-                "Manure Stream Type Error",
+                "ManureStream type error",
                 "This function requires either a ManureStream instance or a dictionary.",
                 info_map,
             )
@@ -134,7 +134,7 @@ class Processor(ABC):
 
         if manure_stream_dict.keys() != ManureStream.MANURE_STREAM_UNITS.keys():
             self._om.add_error(
-                "Manure Stream Keys Error",
+                "ManureStream keys error",
                 f"Expected keys: {set(ManureStream.MANURE_STREAM_UNITS.keys())}, "
                 f"received: {set(manure_stream_dict.keys())}.",
                 info_map,

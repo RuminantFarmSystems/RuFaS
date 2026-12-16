@@ -230,7 +230,7 @@ def test_check_for_unknown_processor_names(
         mock_add_error.assert_has_calls(
             [
                 call(
-                    "Unknown Processor Name.",
+                    "Unknown processor name",
                     f"No configuration found for {expected_unknown_name}.",
                     {
                         "class": manure_manager.__class__.__name__,
@@ -285,7 +285,7 @@ def test_check_for_processors_without_connection_definition(
         mock_add_error.assert_has_calls(
             [
                 call(
-                    "Undefined Processor Connection.",
+                    "Undefined processor connection",
                     f"No routing configurations found for {expected_unknown_name}.",
                     {
                         "class": manure_manager.__class__.__name__,
@@ -930,7 +930,7 @@ def test_generate_origin_key_invalid_logs_and_raises(manure_manager: ManureManag
         manure_manager._generate_origin_key("procX", "gas")
 
     mock_add_error.assert_called_once_with(
-        "Invalid Output Key",
+        "Invalid output key",
         "Unexpected output key 'gas' from processor 'procX'.",
         {"class": "ManureManager", "function": "run_daily_update"},
     )

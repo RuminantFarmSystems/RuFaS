@@ -574,7 +574,7 @@ def test_create_manure_request(
     else:
         assert nutrient_request is None
         field.om.add_warning.assert_called_once_with(
-            "Manure Application Warning",
+            "Manure application warning",
             expected_log,
             {
                 "class": field.__class__.__name__,
@@ -1034,47 +1034,52 @@ def test_harvest_crop_warnings(
     expected_message: str,
     mocker: MockerFixture,
 ) -> None:
-    """Tests that warnings are raised correctly to the OutputManager."""
+    """Tests that warnings are logged when multiple or no crops match a harvest event."""
     crops = [Crop(crop_data=mock_crop_data) for _ in range(crop_count)]
-    with patch("RUFAS.output_manager.Utility.get_timestamp") as mocked_timestamp:
-        timestamp = "00-Jan-1970_Thu_00-00-00"
-        expected_info_map = {
-            "suffix": f"field='{mock_field_data.name}'",
-            "day": mock_time.current_julian_day,
-            "year": mock_time.current_calendar_year,
-            "timestamp": timestamp,
-        }
+    mock_manage_crops = []
 
-        for crop in crops:
-            crop._data.id = "test"
-            mock_manage = mocker.patch.object(crop, "manage_crop_harvest")
-        field = _create_field(
-            field_data=mock_field_data,
+    for crop in crops:
+        crop._data.id = "test"
+        mock_manage_crops.append(mocker.patch.object(crop, "manage_crop_harvest"))
+
+    field = _create_field(field_data=mock_field_data)
+    field.crops = crops
+
+    mock_add_warning = mocker.patch.object(field.om, "add_warning")
+    mock_add_residue = mocker.patch.object(
+        field.soil.carbon_cycling.residue_partition,
+        "add_residue_to_pools",
+    )
+
+    mock_conditions = MagicMock(CurrentDayConditions)
+    mock_conditions.rainfall = 11.0
+
+    field._harvest_crop("test", HarvestOperation.HARVEST_KILL, mock_time, mock_conditions)
+
+    for mock_manage in mock_manage_crops:
+        mock_manage.assert_called_once_with(
+            HarvestOperation.HARVEST_KILL,
+            mock_field_data.name,
+            mock_field_data.field_size,
+            mock_time,
+            field.soil.data,
         )
-        field.crops = crops
-        mocked_timestamp.return_value = timestamp
-        mock_conditions = MagicMock(CurrentDayConditions)
-        mock_conditions.rainfall = 11.0
 
-        with patch.object(
-            field.soil.carbon_cycling.residue_partition,
-            "add_residue_to_pools",
-            new_callable=MagicMock,
-        ) as add_residue:
-            field._harvest_crop("test", HarvestOperation.HARVEST_KILL, mock_time, mock_conditions)
+    assert mock_add_residue.call_count == crop_count
 
-        for crop in crops:
-            mock_manage.assert_called_once_with(
-                HarvestOperation.HARVEST_KILL,
-                mock_field_data.name,
-                mock_field_data.field_size,
-                mock_time,
-                field.soil.data,
-            )
-        assert add_residue.call_count == len(crops)
-        actual = field.om.warnings_pool[f"Field._harvest_crop.harvest_warning.field='{mock_field_data.name}'"]
-        assert actual["info_maps"].__contains__(expected_info_map)
-        assert actual["values"].__contains__(expected_message)
+    expected_info_map = {
+        "class": Field.__name__,
+        "function": Field._harvest_crop.__name__,
+        "suffix": f"field='{mock_field_data.name}'",
+        "day": mock_time.current_julian_day,
+        "year": mock_time.current_calendar_year,
+    }
+
+    mock_add_warning.assert_called_once_with(
+        "Harvest warning",
+        expected_message,
+        expected_info_map,
+    )
 
 
 def test_remove_dead_crops(mock_crop_data: CropData) -> None:
@@ -1214,32 +1219,33 @@ def test_execute_fertilizer_application(
     )
     apply = mocker.patch.object(field.fertilizer_applicator, "apply_fertilizer")
     record = mocker.patch.object(field, "_record_fertilizer_application")
+    mock_add_log = mocker.patch.object(field.om, "add_log")
 
-    with patch("RUFAS.output_manager.Utility.get_timestamp") as mocked_timestamp:
-        mocked_timestamp.return_value = "00-Jan-1970_Thu_00-00-00"
+    field._execute_fertilizer_application(mix_name, requested_n, requested_p, requested_k, depth, remainder, year, day)
 
-        field._execute_fertilizer_application(
-            mix_name, requested_n, requested_p, requested_k, depth, remainder, year, day
+    if fertilizer_applied:
+        formulate.assert_called_once_with(0.3, 0.2, 0.5, requested_n, requested_p, requested_k)
+        apply.assert_called_once_with(15, 20.0, ammonium_fraction, depth, remainder, field_size)
+        record.assert_called_once_with(mix_name, 100, 20, 15, 10, ammonium_fraction, depth, remainder, year, day)
+    else:
+        expected_info_map = {
+            "class": Field.__name__,
+            "function": Field._execute_fertilizer_application.__name__,
+            "suffix": "field='test'",
+            "year": year,
+            "day": day,
+        }
+        expected_log_message = "Tried to apply fertilizer with no nitrogen, phosphorus, or potassium requested."
+
+        mock_add_log.assert_called_once_with(
+            "Fertilizer application",
+            expected_log_message,
+            expected_info_map,
         )
 
-        if fertilizer_applied:
-            formulate.assert_called_once_with(0.3, 0.2, 0.5, requested_n, requested_p, requested_k)
-            apply.assert_called_once_with(15, 20.0, ammonium_fraction, depth, remainder, field_size)
-            record.assert_called_once_with(mix_name, 100, 20, 15, 10, ammonium_fraction, depth, remainder, year, day)
-        else:
-            expected_info_map = {
-                "suffix": "field='test'",
-                "year": year,
-                "day": day,
-                "timestamp": "00-Jan-1970_Thu_00-00-00",
-            }
-            expected_log_message = "Tried to apply fertilizer with no nitrogen, phosphorus, or potassium requested."
-            actual = field.om.logs_pool["Field._execute_fertilizer_application.fertilizer_application_log.field='test'"]
-            assert actual["info_maps"].__contains__(expected_info_map)
-            assert actual["values"].__contains__(expected_log_message)
-            formulate.assert_not_called()
-            apply.assert_not_called()
-            record.assert_not_called()
+        formulate.assert_not_called()
+        apply.assert_not_called()
+        record.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -1316,10 +1322,11 @@ def test_execute_fertilizer_application_with_invalid_args(
     ):
         field._execute_fertilizer_application("26_4_24", 50.0, 50.0, 50.0, depth, remainder, 1994, 200)
 
+        error_msg = "Fertilizer application error"
         if invalid_combination:
-            patched_error.assert_called_once_with(depth, remainder, "fertilizer_application_error", 1994, 200)
+            patched_error.assert_called_once_with(depth, remainder, error_msg, 1994, 200)
         else:
-            patched_error.assert_called_once_with(depth, None, "fertilizer_application_error", 1994, 200)
+            patched_error.assert_called_once_with(depth, None, error_msg, 1994, 200)
         patched_formulator.assert_called_once_with(0.26, 0.04, 0.24, 50.0, 50.0, 50.0)
         patched_applicator.assert_called_once_with(50.0, 50.0, 0.0, expected_depth, expected_remainder, 1.2)
         patched_recorder.assert_called_once_with(
@@ -2247,11 +2254,12 @@ def test_execute_manure_application_with_invalid_args(
             ManureSupplementMethod.NONE,
         )
 
+        error_msg = "Manure application error"
         mock_add_manure_water.assert_called_once_with(supplied_nutrients, ManureType.LIQUID)
         if invalid_combination:
-            patched_error.assert_called_once_with(depth, remainder, "manure_application_error", 2000, 133)
+            patched_error.assert_called_once_with(depth, remainder, error_msg, 2000, 133)
         else:
-            patched_error.assert_called_once_with(depth, None, "manure_application_error", 2000, 133)
+            patched_error.assert_called_once_with(depth, None, error_msg, 2000, 133)
         patched_manure_applicator.assert_called_once_with(
             dry_matter_mass=100.0,
             dry_matter_fraction=0.66,
