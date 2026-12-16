@@ -5451,9 +5451,7 @@ def test_validate_json_filters_unknown_key(mocker: MockerFixture) -> None:
 
     om.validate_json_filters(content, "f.json")
 
-    mock_validate_type.assert_called_once_with(
-        "JSON2", "name", "f.json", expected=str, type_label="a string"
-    )
+    mock_validate_type.assert_called_once_with("JSON2", "name", "f.json", expected=str, type_label="a string")
     mock_validate_list.assert_has_calls(
         [
             mocker.call(["x"], "filters", "f.json"),
@@ -5465,8 +5463,7 @@ def test_validate_json_filters_unknown_key(mocker: MockerFixture) -> None:
 
     mock_add_error.assert_called_once_with(
         "Unknown key in JSON filter",
-        "Key: extra, is not a supported option for json filter "
-        "filter_content.get('name')='JSON2' in f.json.",
+        "Key: extra, is not a supported option for json filter " "filter_content.get('name')='JSON2' in f.json.",
         {
             "class": "OutputManager",
             "function": "validate_json_filters",
