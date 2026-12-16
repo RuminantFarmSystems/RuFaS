@@ -87,6 +87,7 @@ class ManureManager:
     def __init__(self, intercept_mean_temp: float, phase_shift: float, amplitude: float) -> None:
         self._om = OutputManager()
         self._manure_nutrient_manager = ManureNutrientManager()
+        self.manure_ph_override = None
 
         self.all_processors: dict[str, Processor] = {}
         self._all_separators: dict[str, Separator] = {}

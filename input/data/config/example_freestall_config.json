@@ -5,5 +5,10 @@
     "simulation_type": "full_farm",
     "nutrient_standard": "NASEM",
     "FIPS_county_code": 55025,
-    "include_detailed_values": false
+    "include_detailed_values": false,
+    "research_overrides": {
+        "manure_ph": null,
+        "barn_temperature": null,
+        "air_temperature": null
+    }
 }

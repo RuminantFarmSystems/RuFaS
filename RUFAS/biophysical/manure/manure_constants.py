@@ -5,6 +5,7 @@ class ManureConstants:
     """
     A class to store constants for manure management.
     """
+    BARN_TEMPERATURE_OVERRIDE = None
 
     # General manure constants
     LIQUID_MANURE_DENSITY = 1000

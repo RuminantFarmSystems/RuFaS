@@ -35,6 +35,28 @@
       "type": "bool",
       "description": "Whether or not to add detailed_values property to the json output",
       "default": false
+    },
+    "research_overrides": {
+      "type": "object",
+      "description": "optional overrides for research use",
+      "manure_ph": {
+        "type": "number",
+        "description": "default ph",
+        "nullable": true,
+        "default": null
+      },
+      "air_temperature": {
+        "type": "number",
+        "description": "constant air temp, C",
+        "nullable": true,
+        "default": null
+      },
+      "barn_temperature": {
+        "type": "number",
+        "description": "cosntant barn temp, C",
+        "nullable": true,
+        "default": null
+      }
     }
   },
   "animal_properties": {
