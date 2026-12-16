@@ -41,6 +41,8 @@ class Weather:
         """
         self.om = OutputManager()
         self.weather_data: dict[datetime.datetime, Any] = {}
+        self.air_temperature_override = None
+        self.barn_temperature_override = None
 
         self.check_adequate_weather_data(weather_file, time)
 
@@ -186,8 +188,13 @@ class Weather:
                 f"Attempted to get weather conditions for day: {time.current_julian_day},"
                 f" year: {time.current_calendar_year}."
             )
-
-        return self.weather_data[time.current_date]
+        current_day_conditions = self.weather_data[time.current_date]
+        if self.air_temperature_override is not None:
+            current_day_conditions.mean_air_temperature = self.air_temperature_override
+            current_day_conditions.max_air_temperature = self.air_temperature_override
+            current_day_conditions.min_air_temperature = self.air_temperature_override
+        return current_day_conditions
+        # return self.weather_data[time.current_date]
 
     def get_conditions_series(
         self, time: RufasTime, starting_offset: int, ending_offset: int, latitude: float | None = None
