@@ -813,6 +813,61 @@
           "relationship": "greater"
         }
       ]
+    },
+    {
+      "title": "daily spread emptying fraction",
+      "description": "manure_management.storage has a storage with processor type 'DailySpread' that sets emptying_fraction. Daily spread storages do not support partial emptying. Remove emptying_fraction from the DailySpread storage.",
+      "aliases": {
+        "variables": {
+          "simulation_type": "config.simulation_type",
+          "manure_storages": "manure_management.storage"
+        },
+        "constants": {
+          "full_farm": "full_farm",
+          "field_and_feed": "field_and_feed",
+          "manure_only": "manure_only",
+          "daily_spread_processor_type": "DailySpread",
+          "true_constant": true
+        }
+      },
+      "apply_when": [
+        {
+          "left_hand": {
+            "aggregation": {
+              "operation": "no_op",
+              "operands": ["simulation_type"]
+            }
+          },
+          "right_hand": {
+            "aggregation": {
+              "operation": "no_op",
+              "operands": ["full_farm", "field_and_feed", "manure_only"]
+            }
+          },
+          "relationship": "is_in"
+        }
+      ],
+      "rules": [
+        {
+          "left_hand": {
+            "for_each": {
+              "mode": "filter",
+              "in": "manure_storages",
+              "field": "processor_type",
+              "value_to_compare": "daily_spread_processor_type",
+              "relationship": "equal",
+              "field_to_save": "emptying_fraction"
+            }
+          },
+          "right_hand": {
+            "aggregation": {
+              "operation": "no_op",
+              "operands": ["true_constant"]
+            }
+          },
+          "relationship": "is_null"
+        }
+      ]
     }
   ]
 }
