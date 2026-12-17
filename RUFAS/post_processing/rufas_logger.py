@@ -34,7 +34,7 @@ class RufasContextFilter(logging.Filter):
                 f"Missing or invalid 'rufas_log_name' for logger '{record.name}' "
                 f"at {record.pathname}:{record.lineno}. "
                 "Every RuFaS log record must provide a non-empty descriptive log name. "
-                "Pass it using extra={'rufas_log_name': 'Descriptive Log Name'}."
+                "Pass it using extra={'rufas_log_name': 'Descriptive log name'}."
             )
 
         return True

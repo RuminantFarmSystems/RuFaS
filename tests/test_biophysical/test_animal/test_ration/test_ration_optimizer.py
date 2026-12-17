@@ -410,7 +410,7 @@ def test_select_constraints_invalid_combination(mocker: MockerFixture) -> None:
         optimizer._select_constraints(invalid_combination)
 
     mock_add_error.assert_called_once_with(
-        "Ration Optimization Error",
+        "Ration optimization error",
         f"Invalid animal combination: {invalid_combination}",
         info_map={
             "class": optimizer.__class__.__name__,
