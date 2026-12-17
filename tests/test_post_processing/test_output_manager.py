@@ -212,7 +212,8 @@ def test_run_startup_sequence(
 ) -> None:
     """Tests that run_startup_sequence sets up the OutputManager, its FileManager and PoolManager, and the logger."""
     mock_configure_logging = mocker.patch(f"{MODULE}.configure_logging", autospec=True)
-    arguments = STARTUP_ARGUMENTS | {
+    arguments: dict[str, Any] = {
+        **STARTUP_ARGUMENTS,
         "clear_output_directory": clear_output_directory,
         "chunkification": chunkification,
         "is_end_to_end_testing_run": is_end_to_end_testing_run,
@@ -265,7 +266,9 @@ def test_run_startup_sequence_verbosity(
     """Tests that run_startup_sequence prints the task unless the verbosity is NONE, and sets the console log level."""
     mock_configure_logging = mocker.patch(f"{MODULE}.configure_logging", autospec=True)
 
-    output_manager.run_startup_sequence(**STARTUP_ARGUMENTS | {"verbosity": verbosity})
+    arguments: dict[str, Any] = {**STARTUP_ARGUMENTS, "verbosity": verbosity}
+
+    output_manager.run_startup_sequence(**arguments)
 
     assert capsys.readouterr().out == expected_output
     mock_configure_logging.assert_called_once_with(
@@ -1714,18 +1717,17 @@ def test_save_results_restores_chunked_pool(
     mocker.patch(f"{MODULE}.configure_logging", autospec=True)
     mocker.patch.object(Utility, "get_timestamp", autospec=True, return_value="timestamp")
     output_dir = tmp_path / "output"
-    output_manager.run_startup_sequence(
-        **STARTUP_ARGUMENTS
-        | {
-            "verbosity": LogVerbosity.NONE,
-            "exclude_info_maps": False,
-            "output_directory": output_dir,
-            "chunkification": True,
-            "save_chunk_threshold_call_count": 2,
-            "variables_file_path": tmp_path / "variables.json",
-            "output_prefix": "prefix",
-        }
-    )
+    arguments: dict[str, Any] = {
+        **STARTUP_ARGUMENTS,
+        "verbosity": LogVerbosity.NONE,
+        "exclude_info_maps": False,
+        "output_directory": output_dir,
+        "chunkification": True,
+        "save_chunk_threshold_call_count": 2,
+        "variables_file_path": tmp_path / "variables.json",
+        "output_prefix": "prefix",
+    }
+    output_manager.run_startup_sequence(**arguments)
     info_map = {"class": "Animal", "function": "report", "units": MeasurementUnits.KILOGRAMS}
     for simulation_day in range(5):
         output_manager.pool_manager.add_variable(
