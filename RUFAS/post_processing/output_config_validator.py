@@ -113,7 +113,7 @@ class OutputConfigValidator:
             if filter_file.endswith(".txt"):
                 logger.info(
                     f"Filter validation is not supported for {filter_file}.",
-                    extra={"rufas_log_name": "Filter validations skipped."},
+                    extra={"rufas_log_name": "Filter validations skipped"},
                 )
                 continue
             filter_contents, _ = self.file_manager.load_filter_file_content(filters_dir_path / filter_file)
@@ -176,7 +176,7 @@ class OutputConfigValidator:
         """
         if not isinstance(filter_content, dict) or "filters" not in filter_content:
             self._log_error(
-                "Parsing error",
+                "JSON filter parsing error",
                 f"Could not parse {filter_name}, it has to be a JSON blob and have a `filters` entry.",
             )
             return
@@ -186,7 +186,7 @@ class OutputConfigValidator:
             "filters": self.validate_list_of_strings,
             "variables": self.validate_list_of_strings,
         }
-        self._validate_keys(filter_content, filter_name, key_validators, "json filter")
+        self._validate_keys(filter_content, filter_name, key_validators, "JSON filter")
 
     def validate_csv_filters(self, filter_content: dict[Any, Any], filter_name: str) -> None:
         """
@@ -201,7 +201,7 @@ class OutputConfigValidator:
         """
         if not isinstance(filter_content, dict) or "filters" not in filter_content:
             self._log_error(
-                "Parsing error",
+                "CSV parsing error",
                 f"Could not parse {filter_name}, it has to be a JSON blob and have a `filters` entry.",
             )
             return
@@ -211,7 +211,7 @@ class OutputConfigValidator:
             "filters": self.validate_list_of_strings,
             "direction": self.validate_direction,
         }
-        self._validate_keys(filter_content, filter_name, key_validators, "csv filter")
+        self._validate_keys(filter_content, filter_name, key_validators, "CSV filter")
 
     def validate_report_filters(self, filter_content: dict[Any, Any], filter_name: str) -> None:
         """
@@ -240,7 +240,7 @@ class OutputConfigValidator:
         ):
             report_name = filter_content.get("name") if isinstance(filter_content, dict) else None
             self._log_error(
-                "Parsing error",
+                "Report filter parsing error",
                 f"Could not parse {report_name=} in {filter_name}, it has to be a JSON blob and have a `filters` "
                 "entry. The `filters` can only be skipped if `cross_references` entry is present and the purpose is "
                 "to generate a derived report.",
@@ -311,7 +311,7 @@ class OutputConfigValidator:
                     setattr(UserConstants, name, new_value)
                     logger.warning(
                         f"{name} overwritten by report filter {filter_file}; now set to {new_value}.",
-                        extra={"rufas_log_name": "UserConstants overwritten."},
+                        extra={"rufas_log_name": "UserConstants overwritten"},
                     )
 
     def validate_direction(self, value: Any, content_name: str, filter_name: str) -> None:
@@ -329,7 +329,7 @@ class OutputConfigValidator:
         """
         if not isinstance(value, str) or value not in self.SUPPORTED_DIRECTIONS:
             self._log_error(
-                "Invalid report direction.",
+                "Invalid report direction",
                 f"'{content_name}' in {filter_name} must be portrait or landscape, but got {value!r}.",
             )
 
@@ -348,7 +348,7 @@ class OutputConfigValidator:
         """
         if not isinstance(value, dict):
             self._log_error(
-                "Incorrect filter format.",
+                "Incorrect graph filter format",
                 f"'{content_name}' must be a dictionary format in {filter_name}.",
             )
             return
@@ -390,13 +390,13 @@ class OutputConfigValidator:
             if key == "date_format":
                 if not isinstance(option, str) or not Utility.validate_date_format(option):
                     self._log_error(
-                        "Invalid date format in graph details.",
+                        "Invalid date format in graph details",
                         f"'{key}' in {filter_name} must be a valid datetime format string, but got {option!r}.",
                     )
                 continue
             if key not in key_validators:
                 self._log_error(
-                    "Unknown key in graph details.",
+                    "Unknown key in graph details",
                     f"Key: {key}, is not a supported option in {filter_name}.",
                 )
                 continue

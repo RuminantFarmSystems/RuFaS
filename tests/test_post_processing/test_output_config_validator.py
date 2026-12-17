@@ -91,7 +91,7 @@ def test_validate_filter_content_routes_by_prefix(
     json_.assert_called_once_with({"j": 1}, "json_c.json")
     assert report.call_args_list == [call({"r": 1}, "report_d.json"), call({"r": 2}, "report_d.json")]
     mock_logger.info.assert_called_once()
-    assert mock_logger.info.call_args.kwargs["extra"]["rufas_log_name"] == "Filter validations skipped."
+    assert mock_logger.info.call_args.kwargs["extra"]["rufas_log_name"] == "Filter validations skipped"
 
 
 def test_validate_filter_content_end_to_end(tmp_path: Path, mock_logger: MagicMock) -> None:
@@ -105,7 +105,7 @@ def test_validate_filter_content_end_to_end(tmp_path: Path, mock_logger: MagicMo
 
     validator.validate_filter_content(tmp_path)
 
-    assert error_names(mock_logger) == ["Invalid report direction."]
+    assert error_names(mock_logger) == ["Invalid report direction"]
 
 
 # --- validate_json_filters ---
@@ -123,7 +123,7 @@ def test_validate_json_filters_unparsable(
 ) -> None:
     validator.validate_json_filters(content, FILTER_NAME)
 
-    assert error_names(mock_logger) == ["Parsing error"]
+    assert error_names(mock_logger) == ["JSON filter parsing error"]
 
 
 def test_validate_json_filters_unknown_and_bad_values(validator: OutputConfigValidator, mock_logger: MagicMock) -> None:
@@ -132,7 +132,7 @@ def test_validate_json_filters_unknown_and_bad_values(validator: OutputConfigVal
     assert sorted(error_names(mock_logger)) == [
         "Invalid report filter data type",
         "Invalid report filter data type",
-        "Unknown key in json filter",
+        "Unknown key in JSON filter",
     ]
 
 
@@ -151,13 +151,13 @@ def test_validate_csv_filters_unparsable(
 ) -> None:
     validator.validate_csv_filters(content, "csv_x.json")
 
-    assert error_names(mock_logger) == ["Parsing error"]
+    assert error_names(mock_logger) == ["CSV parsing error"]
 
 
 def test_validate_csv_filters_unknown_key(validator: OutputConfigValidator, mock_logger: MagicMock) -> None:
     validator.validate_csv_filters({"filters": ["a"], "variables": ["b"]}, "csv_x.json")
 
-    assert error_names(mock_logger) == ["Unknown key in csv filter"]
+    assert error_names(mock_logger) == ["Unknown key in CSV filter"]
 
 
 # --- validate_report_filters ---
@@ -212,7 +212,7 @@ def test_validate_report_filters_unparsable(
 ) -> None:
     validator.validate_report_filters(content, FILTER_NAME)
 
-    assert error_names(mock_logger) == ["Parsing error"]
+    assert error_names(mock_logger) == ["Report filter parsing error"]
 
 
 def test_validate_report_filters_unknown_key(validator: OutputConfigValidator, mock_logger: MagicMock) -> None:
@@ -284,7 +284,7 @@ def test_validate_filter_constant_content(
     assert UserConstants.TEST_CONSTANT_B == 2  # type: ignore[attr-defined]
     assert not hasattr(UserConstants, "NOT_A_USER_CONSTANT")
     mock_logger.warning.assert_called_once()
-    assert mock_logger.warning.call_args.kwargs["extra"]["rufas_log_name"] == "UserConstants overwritten."
+    assert mock_logger.warning.call_args.kwargs["extra"]["rufas_log_name"] == "UserConstants overwritten"
     assert mock_file_manager.load_filter_file_content.call_count == 2
 
 
@@ -302,7 +302,7 @@ def test_validate_direction_valid(validator: OutputConfigValidator, mock_logger:
 def test_validate_direction_invalid(validator: OutputConfigValidator, mock_logger: MagicMock, value: Any) -> None:
     validator.validate_direction(value, "direction", FILTER_NAME)
 
-    assert error_names(mock_logger) == ["Invalid report direction."]
+    assert error_names(mock_logger) == ["Invalid report direction"]
 
 
 # --- validate_graph_details ---
@@ -342,7 +342,7 @@ def test_validate_graph_details_valid(validator: OutputConfigValidator, mock_log
 def test_validate_graph_details_not_dict(validator: OutputConfigValidator, mock_logger: MagicMock, value: Any) -> None:
     validator.validate_graph_details(value, "graph_details", FILTER_NAME)
 
-    assert error_names(mock_logger) == ["Incorrect filter format."]
+    assert error_names(mock_logger) == ["Incorrect graph filter format"]
 
 
 def test_validate_graph_details_missing_required_keys(validator: OutputConfigValidator, mock_logger: MagicMock) -> None:
@@ -356,7 +356,7 @@ def test_validate_graph_details_missing_required_keys(validator: OutputConfigVal
 def test_validate_graph_details_unknown_key(validator: OutputConfigValidator, mock_logger: MagicMock) -> None:
     validator.validate_graph_details({"type": "plot", "filters": ["a"], "colour": "red"}, "graph_details", FILTER_NAME)
 
-    assert error_names(mock_logger) == ["Unknown key in graph details."]
+    assert error_names(mock_logger) == ["Unknown key in graph details"]
 
 
 @pytest.mark.parametrize("date_format", ["no directives", 5])
@@ -367,7 +367,7 @@ def test_validate_graph_details_invalid_date_format(
         {"type": "plot", "filters": ["a"], "date_format": date_format}, "graph_details", FILTER_NAME
     )
 
-    assert error_names(mock_logger) == ["Invalid date format in graph details."]
+    assert error_names(mock_logger) == ["Invalid date format in graph details"]
 
 
 def test_validate_graph_details_dispatches_validators(validator: OutputConfigValidator, mocker: MockerFixture) -> None:
