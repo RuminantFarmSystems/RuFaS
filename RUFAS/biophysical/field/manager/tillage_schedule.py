@@ -91,7 +91,7 @@ class TillageSchedule(Schedule):
         valid_depths = self.validate_positive_values(self.tillage_depths)
         if not valid_depths:
             OutputManager().add_error(
-                "invalid tillage depths",
+                "Invalid tillage depths",
                 f"expected all tillage depths to be > 0.0, received " f"'{self.tillage_depths}'.",
                 info_map={"class": self.__class__.__name__, "function": self._validate_tillage_parameters.__name__},
             )

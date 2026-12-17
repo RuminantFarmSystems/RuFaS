@@ -227,8 +227,8 @@ def test_add_detailed_values_missing_metadata(file_manager: FileManager, info_ma
         ("kg", None, " (kg)", None),
         ({"weight": "kg", "min": "g"}, "min", " (kg)", None),
         ({"min": "g"}, "min", " (g)", None),
-        ({"min": "g"}, None, "", "Units Subkey Missing"),
-        ({"min": "g"}, "max", "", "Units Key Error"),
+        ({"min": "g"}, None, "", "Units subkey missing"),
+        ({"min": "g"}, "max", "", "Units key error"),
     ],
 )
 def test_get_units_substr(
@@ -303,7 +303,7 @@ def test_dict_to_file_csv(
         assert rows == [["DISCLAIMER", "weight (kg)", "count"], [DISCLAIMER_MESSAGE, "1", "3"], ["", "2", ""]]
     if direction == "invalid":
         mock_logger.error.assert_called_once()
-        assert mock_logger.error.call_args.kwargs["extra"]["rufas_log_name"] == "Unknown Direction for CSV Output"
+        assert mock_logger.error.call_args.kwargs["extra"]["rufas_log_name"] == "Unknown direction for CSV output"
     else:
         mock_logger.error.assert_not_called()
 
@@ -388,12 +388,12 @@ def test_load_filter_file_content_txt(
 @pytest.mark.parametrize(
     "filename, content, error, log_name",
     [
-        ("missing.json", None, FileNotFoundError, "JSON File Read Error"),
-        ("bad.json", b"{", json.JSONDecodeError, "JSON File Read Error"),
-        ("list.json", b"[]", AttributeError, "Filter File Unexpected Error"),
-        ("missing.txt", None, FileNotFoundError, "Filter File Not Found Error"),
-        ("bad.txt", b"\xff", UnicodeDecodeError, "Filter File Text Decoding Error"),
-        ("bad.csv", b"a,b", Exception, "Filter File Unexpected Error"),
+        ("missing.json", None, FileNotFoundError, "JSON file read error"),
+        ("bad.json", b"{", json.JSONDecodeError, "JSON file read error"),
+        ("list.json", b"[]", AttributeError, "Filter file unexpected error"),
+        ("missing.txt", None, FileNotFoundError, "Filter file not found error"),
+        ("bad.txt", b"\xff", UnicodeDecodeError, "Filter file text decoding error"),
+        ("bad.csv", b"a,b", Exception, "Filter file unexpected error"),
     ],
 )
 def test_load_filter_file_content_errors(
@@ -463,7 +463,7 @@ def test_read_json_file_open_errors(
     with pytest.raises(error):
         file_manager._read_json_file(tmp_path / "data.json")
     mock_logger.error.assert_called_once()
-    assert mock_logger.error.call_args.kwargs["extra"]["rufas_log_name"] == "JSON File Read Error"
+    assert mock_logger.error.call_args.kwargs["extra"]["rufas_log_name"] == "JSON file read error"
 
 
 @pytest.mark.parametrize("content, error", [(b"{", json.JSONDecodeError), (b"\xff", UnicodeDecodeError)])
@@ -480,7 +480,7 @@ def test_read_json_file_content_errors(
     with pytest.raises(error):
         file_manager._read_json_file(path)
     mock_logger.error.assert_called_once()
-    assert mock_logger.error.call_args.kwargs["extra"]["rufas_log_name"] == "JSON File Read Error"
+    assert mock_logger.error.call_args.kwargs["extra"]["rufas_log_name"] == "JSON file read error"
 
 
 @pytest.mark.parametrize("disclaimer", [True, False])
@@ -507,7 +507,7 @@ def test_read_variables_pool_file_errors(
     with pytest.raises(error):
         file_manager.read_variables_pool_file(path)
     mock_logger.error.assert_called_once()
-    assert mock_logger.error.call_args.kwargs["extra"]["rufas_log_name"] == "JSON File Read Error"
+    assert mock_logger.error.call_args.kwargs["extra"]["rufas_log_name"] == "JSON file read error"
 
 
 @pytest.mark.parametrize(
@@ -561,8 +561,8 @@ def test_create_directory(file_manager: FileManager, tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "error, log_name",
     [
-        (PermissionError("denied"), "Directory Creation Permissions Error"),
-        (OSError("failed"), "Directory Creation mkdir Error"),
+        (PermissionError("denied"), "Directory creation permissions error"),
+        (OSError("failed"), "Directory creation mkdir error"),
     ],
 )
 def test_create_directory_errors(
@@ -639,7 +639,7 @@ def test_read_e2e_comparison_files(file_manager: FileManager, tmp_path: Path, mo
     assert {"Feed.pass": False} in result["freestall"]
     assert result["open_lot"] == [{"animal.pass": False}]
     mock_logger.error.assert_called_once()
-    assert mock_logger.error.call_args.kwargs["extra"]["rufas_log_name"] == "Invalid E2E Output Prefix"
+    assert mock_logger.error.call_args.kwargs["extra"]["rufas_log_name"] == "Invalid E2E output prefix"
 
 
 @pytest.mark.parametrize("failed", [None, [], ["open_lot"]])
@@ -672,7 +672,7 @@ def test_read_e2e_comparison_files_read_errors(
     assert file_manager.read_e2e_comparison_files(tmp_path, ["run"]) == {"run": [{"pass": True}]}
     assert mock_logger.error.call_count == 2
     for call in mock_logger.error.call_args_list:
-        assert call.kwargs["extra"]["rufas_log_name"] == "JSON File Read Error"
+        assert call.kwargs["extra"]["rufas_log_name"] == "JSON file read error"
 
 
 def test_read_e2e_comparison_files_empty(file_manager: FileManager, tmp_path: Path, mock_logger: MagicMock) -> None:

@@ -173,7 +173,7 @@ def test_prepare_events() -> None:
             [1, 2],
             [0, 200],
             "bad_days_schedule",
-            "Days not valid",
+            "Schedule days not valid",
             "'bad_days_schedule': expected all days to be in range [1, 366], received '[0, 200]'.",
         ),
         (
@@ -182,7 +182,7 @@ def test_prepare_events() -> None:
             [1, 2],
             [100, 200],
             "bad_non_negative_schedule",
-            "All values not non-negative",
+            "All parameter values not non-negative",
             "'bad_non_negative_schedule': expected all amounts to be in >= 0, received '[1.0, -2.0]'.",
         ),
         (
@@ -191,7 +191,7 @@ def test_prepare_events() -> None:
             [1, 2],
             [100, 200],
             "bad_fraction_schedule",
-            "Invalid fractions",
+            "Invalid fraction parameters",
             "'bad_fraction_schedule': expected all fractions to be in range [0.0, 1.0], received '[0.25, 1.25]'.",
         ),
     ],
