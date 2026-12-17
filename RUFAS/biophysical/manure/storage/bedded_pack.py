@@ -104,6 +104,8 @@ class BeddedPack(Storage):
         original_received_manure = copy(self._received_manure)
         self._manure_to_process = copy(self._received_manure)
 
+        if ManureConstants.AIR_TEMPERATURE_OVERRIDE is not None:
+            current_day_conditions.annual_mean_air_temperature = ManureConstants.AIR_TEMPERATURE_OVERRIDE
         manure_annual_temperature = current_day_conditions.annual_mean_air_temperature
 
         if manure_annual_temperature:

@@ -211,6 +211,7 @@ class SimulationEngine:
         overrides = self.im.get_data("config.research_overrides") or {}
         manure_ph_override = overrides.get("manure_ph")
         barn_temperature_override = overrides.get("barn_temperature")
+        air_temperature_override = overrides.get("air_temperature")
 
         from RUFAS.biophysical.manure.manure_constants import ManureConstants
 
@@ -225,6 +226,8 @@ class SimulationEngine:
         )
         ManureConstants.BARN_TEMPERATURE_OVERRIDE = (
             barn_temperature_override if barn_temperature_override is not None else None)
+        ManureConstants.AIR_TEMPERATURE_OVERRIDE = (
+            air_temperature_override if air_temperature_override is not None else None)
         self._setup_simulation_modules()
 
     def _setup_simulation_modules(self) -> None:

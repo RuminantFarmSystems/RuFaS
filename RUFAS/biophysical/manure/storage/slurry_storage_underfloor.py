@@ -71,6 +71,8 @@ class SlurryStorageUnderfloor(Storage):
         received_manure = copy(self._received_manure)
         manure_to_return = super().process_manure(current_day_conditions, time)
         self._manure_to_process = manure_to_return["manure"] if manure_to_return else copy(self.stored_manure)
+        if ManureConstants.AIR_TEMPERATURE_OVERRIDE is not None:
+            current_day_conditions.mean_air_temperature = ManureConstants.AIR_TEMPERATURE_OVERRIDE
 
         manure_temperature = self._determine_barn_temperature(
             air_temperature=current_day_conditions.mean_air_temperature,

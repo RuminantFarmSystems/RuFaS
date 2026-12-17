@@ -7,6 +7,8 @@ class ManureConstants:
     """
     BARN_TEMPERATURE_OVERRIDE = None
 
+    AIR_TEMPERATURE_OVERRIDE = None
+
     # General manure constants
     LIQUID_MANURE_DENSITY = 1000
     """The density of liquid manure (kg/:math:`m^3`)."""

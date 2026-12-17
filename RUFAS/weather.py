@@ -189,10 +189,10 @@ class Weather:
                 f" year: {time.current_calendar_year}."
             )
         current_day_conditions = self.weather_data[time.current_date]
-        if self.air_temperature_override is not None:
-            current_day_conditions.mean_air_temperature = self.air_temperature_override
-            current_day_conditions.max_air_temperature = self.air_temperature_override
-            current_day_conditions.min_air_temperature = self.air_temperature_override
+        # if self.air_temperature_override is not None:
+        #     current_day_conditions.mean_air_temperature = self.air_temperature_override
+        #     current_day_conditions.max_air_temperature = self.air_temperature_override
+        #     current_day_conditions.min_air_temperature = self.air_temperature_override
         return current_day_conditions
         # return self.weather_data[time.current_date]
 
