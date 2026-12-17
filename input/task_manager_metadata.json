@@ -3,7 +3,7 @@
     "tasks": {
       "title": "Task manager data",
       "description": "Configuration file for general simulation parameters.",
-      "path": "input/data/tasks/example_freestall_task.json",
+      "path": "C:/RuFaS/20250622/RuFaS/rufas_inputs_generated_v5/task.json",
       "type": "json",
       "properties": "tasks_properties"
     }
