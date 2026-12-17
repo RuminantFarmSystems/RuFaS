@@ -1,0 +1,13 @@
+{
+  "parallel_workers": 4,
+  "tasks": [
+    {
+      "task_type": "RUFAS_SETUP",
+      "metadata_file_path": "input/metadata/rufas_setup_metadata.json",
+      "output_prefix": "rufas_setup",
+      "log_verbosity": "errors",
+      "exclude_info_maps": false,
+      "cross_validation_file_paths": []
+    }
+]
+}
