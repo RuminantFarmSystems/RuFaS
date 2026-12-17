@@ -500,7 +500,7 @@ class AnimalConfig:
         if cls.third_pregnancy_check_day >= cls.dry_off_day_of_pregnancy:
             om = OutputManager()
             om.add_warning(
-                "3rd pregnancy check day >= Dry-off day",
+                "3rd pregnancy check day >= dry-off day",
                 "Typically, the 3rd pregnancy check day should happen before the dry-off day."
                 "The configured animal input has the 3rd pregnancy check day set to on or after the dry-off day."
                 "This may cause the animal to be stuck in an unexpected state.",

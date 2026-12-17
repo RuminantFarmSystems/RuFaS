@@ -204,7 +204,7 @@ class Storage(Processor):
                 )
             else:
                 error_message = f"Processor '{self.name}' received an incompatible ManureStream."
-            self._om.add_error("invalid_manure_stream", error_message, info_map)
+            self._om.add_error("Invalid ManureStream", error_message, info_map)
             raise ValueError(error_message)
 
         self._received_manure += manure
@@ -266,7 +266,7 @@ class Storage(Processor):
                 f"Processor '{self.name}' has an invalid emptying fraction of {self._emptying_fraction}. "
                 "The emptying fraction must be between 0.0 and 1.0. Check retention constants if applicable."
             )
-            self._om.add_error("Invalid Emptying Fraction", error_message, info_map)
+            self._om.add_error("Invalid emptying fraction", error_message, info_map)
             raise ValueError(error_message)
 
     def handle_overflowing_manure(self, time: RufasTime) -> None:
@@ -354,7 +354,7 @@ class Storage(Processor):
         )
         if is_temp_invalid:
             OutputManager().add_error(
-                "Storage arrhenius exponent calculation error",
+                "Storage Arrhenius exponent calculation error",
                 f"Temperature must be between -40 and 60 degrees Celsius. Temperature provided: {temperature}",
                 info_map={"class": Storage.__name__, "function": Storage._calculate_arrhenius_exponent.__name__},
             )
