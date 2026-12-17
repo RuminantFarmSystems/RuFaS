@@ -3327,7 +3327,7 @@ import_table(
 1. @cdcb_nd_a
 2. @cdcb_nd_b
 
-![Input data series. (a) National mean fat and protein phenotype by birth year. (b)Breeding values on the CDCB genetic base: top-listing Holstein semen by calf birth month (solid lines; a linear trend rising by about 8.3 kg of fat and 5.3 kg of protein per year) and the national average of Holstein cows by birth year (dashed lines, shown from 2004).](../resources/images/ani-gen-input.png){#fig-ani-gen-input}
+![Input data series. (a) National mean fat and protein phenotype by birth year. (b) Breeding values on the CDCB genetic base: top-listing Holstein semen by calf birth month (solid lines; a linear trend rising by about 8.3 kg of fat and 5.3 kg of protein per year) and the national average of Holstein cows by birth year (dashed lines, shown from 2004).](../resources/images/ani-gen-input.png){#fig-ani-gen-input}
 
 **Genetic base.** The semen series and the national average breeding values are expressed on the current CDCB genetic base, introduced in April 2025, on which the average breeding value of cows born in 2020 is zero. A TBV of zero in the model therefore corresponds to an average 2020-born Holstein cow. 
 
