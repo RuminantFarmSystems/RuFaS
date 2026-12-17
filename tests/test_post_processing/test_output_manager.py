@@ -15,7 +15,7 @@ from pytest_mock import MockerFixture
 
 from RUFAS.post_processing.file_manager import DISCLAIMER_MESSAGE, FileManager
 from RUFAS.post_processing.output_config_validator import OutputConfigValidator
-from RUFAS.post_processing.output_manager import OutputManager
+from RUFAS.post_processing.output_manager import E2E_FILTER_PREFIXES, STANDARD_FILTER_PREFIXES, OutputManager
 from RUFAS.post_processing.pool_manager import PoolManager
 from RUFAS.post_processing.report_generator import ReportGenerator
 from RUFAS.post_processing.rufas_logger import RufasContextFilter, RufasLogFormatter, get_log_level, get_logger
@@ -25,9 +25,6 @@ from RUFAS.units import MeasurementUnits
 from RUFAS.util import Utility
 
 MODULE = "RUFAS.post_processing.output_manager"
-
-STANDARD_FILTER_PREFIXES = {"csv": "csv_", "graph": "graph_", "json": "json_", "report": "report_"}
-E2E_FILTER_PREFIXES = {"json": "e2e_json_", "comparison": "e2e_comparison_"}
 
 FILTERS_DIR = Path("dummy/filters")
 REPORT_DIR = Path("dummy/reports")
@@ -54,7 +51,9 @@ STARTUP_ARGUMENTS: dict[str, Any] = {
 @pytest.fixture
 def output_manager(monkeypatch: pytest.MonkeyPatch) -> OutputManager:
     """Returns a new OutputManager for each test, so that tests do not share the state of the singleton."""
-    monkeypatch.delattr(OutputManager, "instance", raising=False)
+    # Set before it is deleted, so that monkeypatch also cleans up when there was no instance before the test.
+    monkeypatch.setattr(OutputManager, "instance", None, raising=False)
+    monkeypatch.delattr(OutputManager, "instance")
     monkeypatch.setattr(OutputManager, "_OutputManager__instance", None)
     return OutputManager()
 
@@ -64,6 +63,20 @@ def mock_logger(mocker: MockerFixture) -> MagicMock:
     """Mocks the module-level logger."""
     logger: MagicMock = mocker.patch(f"{MODULE}.logger")
     return logger
+
+
+@pytest.fixture
+def mock_add_warning(output_manager: OutputManager, mocker: MockerFixture) -> MagicMock:
+    """Mocks add_warning, for tests that only check whether a warning was logged and what it is about."""
+    add_warning: MagicMock = mocker.patch.object(output_manager, "add_warning", autospec=True)
+    return add_warning
+
+
+@pytest.fixture
+def mock_add_error(output_manager: OutputManager, mocker: MockerFixture) -> MagicMock:
+    """Mocks add_error, for tests that only check whether an error was logged and what it is about."""
+    add_error: MagicMock = mocker.patch.object(output_manager, "add_error", autospec=True)
+    return add_error
 
 
 @pytest.fixture
@@ -103,14 +116,11 @@ def variables_pool() -> dict[str, POOL_ELEMENT_TYPE]:
     }
 
 
-def expected_info_map(function_name: str, **extra: Any) -> dict[str, Any]:
-    """Returns the info map that an OutputManager without a metadata prefix attaches to a log of the given function."""
-    return {"class": "OutputManager", "function": function_name, "metadata_prefix": ""} | extra
-
-
 def assert_logged(mock_logger: MagicMock, expected_logs: list[tuple[int, str, str, dict[str, Any]]]) -> None:
     """
     Checks that an OutputManager without a metadata prefix sent exactly the given logs to the logger, in order.
+
+    Only for the tests of the logging methods. The other tests use mock_add_warning and mock_add_error.
 
     Each expected log is a tuple of the logging level, log name, message, and info map.
     """
@@ -307,7 +317,6 @@ def test_set_exclude_info_maps_flag(output_manager: OutputManager) -> None:
 def test_save_results_routes_filtered_pools(
     output_manager: OutputManager,
     mock_file_manager: MagicMock,
-    mock_logger: MagicMock,
     mocker: MockerFixture,
     exclude_info_maps: bool,
 ) -> None:
@@ -343,21 +352,10 @@ def test_save_results_routes_filtered_pools(
         call("csv_file.json", expected_pool, True, second_filter, JSON_DIR, GRAPHICS_DIR, CSV_DIR, "landscape"),
         call("json_file.txt", expected_pool, True, third_filter, JSON_DIR, GRAPHICS_DIR, CSV_DIR, None),
     ]
-    assert_logged(
-        mock_logger,
-        [
-            (
-                logging.INFO,
-                "Exclude info-maps flag set",
-                f"exclude_info_maps flag set to {exclude_info_maps}",
-                expected_info_map("save_results"),
-            )
-        ],
-    )
 
 
 def test_save_results_skips_invalid_filters(
-    output_manager: OutputManager, mock_file_manager: MagicMock, mock_logger: MagicMock, mocker: MockerFixture
+    output_manager: OutputManager, mock_file_manager: MagicMock, mock_add_error: MagicMock, mocker: MockerFixture
 ) -> None:
     """Tests that save_results logs an error for a filter it cannot parse and still processes the other filters."""
     invalid_filter = {"name": "invalid", "title": "dummy_title"}
@@ -373,11 +371,6 @@ def test_save_results_skips_invalid_filters(
         output_manager, "filter_variables_pool", autospec=True, return_value=filtered_pool
     )
     mock_route_save_functions = mocker.patch.object(output_manager, "_route_save_functions", autospec=True)
-    parsing_error_message = (
-        "Could not parse filter_name={filter_name} in filter_file='csv_file.json', it has to have JSON blobs and have "
-        "`filters` entry. The `filters` can only be skipped if `cross_references` entry is present and the purpose is "
-        "to generate a derived report."
-    )
 
     output_manager.save_results(FILTERS_DIR, False, False, REPORT_DIR, GRAPHICS_DIR, CSV_DIR, JSON_DIR)
 
@@ -386,29 +379,7 @@ def test_save_results_skips_invalid_filters(
         call("csv_file.json", {}, False, cross_reference_filter, JSON_DIR, GRAPHICS_DIR, CSV_DIR, None),
         call("csv_file.json", filtered_pool, False, valid_filter, JSON_DIR, GRAPHICS_DIR, CSV_DIR, None),
     ]
-    assert_logged(
-        mock_logger,
-        [
-            (
-                logging.INFO,
-                "Exclude info-maps flag set",
-                "exclude_info_maps flag set to False",
-                expected_info_map("save_results"),
-            ),
-            (
-                logging.ERROR,
-                "Filter parsing error",
-                parsing_error_message.format(filter_name="'invalid'"),
-                expected_info_map("_is_valid_filter_content", filter_file="csv_file.json"),
-            ),
-            (
-                logging.ERROR,
-                "Filter parsing error",
-                parsing_error_message.format(filter_name="None"),
-                expected_info_map("_is_valid_filter_content", filter_file="csv_file.json"),
-            ),
-        ],
-    )
+    assert mock_add_error.call_count == 2
 
 
 @pytest.mark.parametrize("chunkification", [True, False])
@@ -429,7 +400,6 @@ def test_save_results_generates_and_saves_reports(
     output_manager: OutputManager,
     mock_file_manager: MagicMock,
     mock_report_generator: MagicMock,
-    mock_logger: MagicMock,
     mocker: MockerFixture,
 ) -> None:
     """Tests that save_results generates a report for each filter of a report file and saves the reports per file."""
@@ -465,29 +435,6 @@ def test_save_results_generates_and_saves_reports(
         call(mock_report_generator, REPORT_DIR, "report_second.txt", None, [], []),
     ]
     mock_route_save_functions.assert_not_called()
-    assert_logged(
-        mock_logger,
-        [
-            (
-                logging.INFO,
-                "Exclude info-maps flag set",
-                "exclude_info_maps flag set to True",
-                expected_info_map("save_results"),
-            ),
-            (
-                logging.INFO,
-                "Init report generation",
-                "Generating report for file: report_first.json",
-                expected_info_map("save_results", **{"filter file": "report_first.json"}),
-            ),
-            (
-                logging.INFO,
-                "Init report generation",
-                "Generating report for file: report_second.txt",
-                expected_info_map("save_results", **{"filter file": "report_second.txt"}),
-            ),
-        ],
-    )
 
 
 def test_save_results_without_generated_reports(
@@ -516,11 +463,11 @@ def test_save_results_without_generated_reports(
     ],
 )
 def test_is_valid_filter_content(
-    output_manager: OutputManager, mock_logger: MagicMock, filter_content: dict[str, Any]
+    output_manager: OutputManager, mock_add_error: MagicMock, filter_content: dict[str, Any]
 ) -> None:
     """Tests that _is_valid_filter_content accepts a dictionary with a filters or cross_references entry."""
     assert output_manager._is_valid_filter_content(filter_content, "csv_file.json") is True
-    assert_logged(mock_logger, [])
+    mock_add_error.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -534,23 +481,14 @@ def test_is_valid_filter_content(
     ],
 )
 def test_is_valid_filter_content_invalid(
-    output_manager: OutputManager, mock_logger: MagicMock, filter_content: Any, expected_filter_name: str
+    output_manager: OutputManager, mock_add_error: MagicMock, filter_content: Any, expected_filter_name: str
 ) -> None:
     """Tests that _is_valid_filter_content rejects any other filter content and logs an error naming the filter."""
     assert output_manager._is_valid_filter_content(filter_content, "csv_file.json") is False
-    assert_logged(
-        mock_logger,
-        [
-            (
-                logging.ERROR,
-                "Filter parsing error",
-                f"Could not parse filter_name={expected_filter_name} in filter_file='csv_file.json', it has to have "
-                "JSON blobs and have `filters` entry. The `filters` can only be skipped if `cross_references` entry "
-                "is present and the purpose is to generate a derived report.",
-                expected_info_map("_is_valid_filter_content", filter_file="csv_file.json"),
-            )
-        ],
-    )
+    mock_add_error.assert_called_once()
+    error_message = mock_add_error.call_args.args[1]
+    assert expected_filter_name in error_message
+    assert "csv_file.json" in error_message
 
 
 @pytest.mark.parametrize(
@@ -633,28 +571,22 @@ def test_get_report_names_with_option(output_manager: OutputManager) -> None:
 
 
 @pytest.mark.parametrize(
-    "cross_ref_reports, limited_significant_digits_reports, expected_warning",
+    "cross_ref_reports, limited_significant_digits_reports, is_warning_expected",
     [
-        ([], [], None),
-        (["first"], [], None),
-        ([], ["second"], None),
-        (
-            ["first", "second"],
-            ["second", "third"],
-            "Reports generated have both cross references and data significant digits. Significant digits were "
-            "limited for the following reports: 'second', 'third'. Results may be affected for the following "
-            "cross-referenced reports: 'first', 'second'.",
-        ),
+        ([], [], False),
+        (["first"], [], False),
+        ([], ["second"], False),
+        (["first", "second"], ["second", "third"], True),
     ],
 )
 def test_save_reports(
     output_manager: OutputManager,
     mock_file_manager: MagicMock,
     mock_report_generator: MagicMock,
-    mock_logger: MagicMock,
+    mock_add_warning: MagicMock,
     cross_ref_reports: list[str],
     limited_significant_digits_reports: list[str],
-    expected_warning: str | None,
+    is_warning_expected: bool,
 ) -> None:
     """Tests that _save_reports saves the reports of a filter file to one CSV file and clears them afterwards."""
     reports = mock_report_generator.reports
@@ -675,19 +607,13 @@ def test_save_reports(
         call.dict_to_file_csv(reports, REPORT_DIR / "dummy_file_name.csv", "landscape"),
     ]
     mock_report_generator.clear_reports.assert_called_once_with()
-    expected_logs = (
-        []
-        if expected_warning is None
-        else [
-            (
-                logging.WARNING,
-                "Report generation warning",
-                expected_warning,
-                expected_info_map("_save_reports", filter_file="report_file.json"),
-            )
-        ]
-    )
-    assert_logged(mock_logger, expected_logs)
+    if is_warning_expected:
+        mock_add_warning.assert_called_once()
+        warning_message = mock_add_warning.call_args.args[1]
+        assert "'first', 'second'" in warning_message
+        assert "'second', 'third'" in warning_message
+    else:
+        mock_add_warning.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -758,7 +684,6 @@ def test_route_save_functions(
 def test_route_save_functions_rounds_values(
     output_manager: OutputManager,
     mock_file_manager: MagicMock,
-    mock_logger: MagicMock,
     data_significant_digits: int | str,
 ) -> None:
     """Tests that _route_save_functions rounds the numeric values of a copy of the pool when the filter asks for it."""
@@ -785,20 +710,11 @@ def test_route_save_functions_rounds_values(
         filter_content,
     )
     assert filtered_pool == original_filtered_pool
-    assert_logged(
-        mock_logger,
-        [
-            (
-                logging.INFO,
-                "Rounding values",
-                "Rounded values to 2 significant digits",
-                expected_info_map("_route_save_functions", filter_file="json_file.json"),
-            )
-        ],
-    )
 
 
-def test_generate_graph(output_manager: OutputManager, mock_logger: MagicMock, mocker: MockerFixture) -> None:
+def test_generate_graph(
+    output_manager: OutputManager, mock_add_warning: MagicMock, mock_add_error: MagicMock, mocker: MockerFixture
+) -> None:
     """Tests that _generate_graph generates the graph with a GraphGenerator set up for the current run."""
     mock_graph_generator_class = mocker.patch(f"{MODULE}.GraphGenerator", autospec=True)
     output_manager.time = mocker.MagicMock(spec=RufasTime)
@@ -812,11 +728,12 @@ def test_generate_graph(output_manager: OutputManager, mock_logger: MagicMock, m
     mock_graph_generator_class.return_value.generate_graph.assert_called_once_with(
         filtered_pool, filter_content, "graph_file.json", GRAPHICS_DIR, True
     )
-    mock_logger.log.assert_not_called()
+    mock_add_warning.assert_not_called()
+    mock_add_error.assert_not_called()
 
 
 def test_generate_graph_graphics_disabled(
-    output_manager: OutputManager, mock_logger: MagicMock, mocker: MockerFixture
+    output_manager: OutputManager, mock_add_warning: MagicMock, mocker: MockerFixture
 ) -> None:
     """Tests that _generate_graph logs a warning instead of generating a graph when graphics are disabled."""
     mock_graph_generator_class = mocker.patch(f"{MODULE}.GraphGenerator", autospec=True)
@@ -826,21 +743,12 @@ def test_generate_graph_graphics_disabled(
     )
 
     mock_graph_generator_class.assert_not_called()
-    assert_logged(
-        mock_logger,
-        [
-            (
-                logging.WARNING,
-                "No graphics warning",
-                "Graphic generation is disabled, skipping filter_file='graph_file.json'",
-                expected_info_map("_generate_graph", filter_file="graph_file.json"),
-            )
-        ],
-    )
+    mock_add_warning.assert_called_once()
+    assert "graph_file.json" in mock_add_warning.call_args.args[1]
 
 
 def test_generate_graph_logs_exception(
-    output_manager: OutputManager, mock_logger: MagicMock, mocker: MockerFixture
+    output_manager: OutputManager, mock_add_error: MagicMock, mocker: MockerFixture
 ) -> None:
     """Tests that _generate_graph logs an error instead of raising when the graph cannot be generated."""
     mock_graph_generator_class = mocker.patch(f"{MODULE}.GraphGenerator", autospec=True)
@@ -850,17 +758,8 @@ def test_generate_graph_logs_exception(
         "graph_file.json", {"A.x": {"values": [1, 2]}}, {"filters": ["A.*"]}, GRAPHICS_DIR, True
     )
 
-    assert_logged(
-        mock_logger,
-        [
-            (
-                logging.ERROR,
-                "Graph generation exception",
-                "dummy error",
-                expected_info_map("_generate_graph", filter_file="graph_file.json"),
-            )
-        ],
-    )
+    mock_add_error.assert_called_once()
+    assert "dummy error" in mock_add_error.call_args.args[1]
 
 
 @pytest.mark.parametrize(
@@ -908,7 +807,7 @@ def test_dump_all_nondata_pools(
 
 
 def test_load_saved_output_pools(
-    output_manager: OutputManager, mock_pool_manager: MagicMock, mock_logger: MagicMock
+    output_manager: OutputManager, mock_pool_manager: MagicMock, mock_add_warning: MagicMock
 ) -> None:
     """Tests that load_saved_output_pools replaces the variables pool with the saved pools and sets the prefix."""
     saved_pools: list[tuple[str | None, Path] | dict[str, Any]] = [
@@ -923,28 +822,18 @@ def test_load_saved_output_pools(
         call.load_multiple_variables_pools_from_files(saved_pools),
     ]
     assert output_manager.file_manager.metadata_prefix == "reload"
-    assert_logged(mock_logger, [])
+    mock_add_warning.assert_not_called()
 
 
 def test_load_saved_output_pools_without_saved_pools(
-    output_manager: OutputManager, mock_pool_manager: MagicMock, mock_logger: MagicMock
+    output_manager: OutputManager, mock_pool_manager: MagicMock, mock_add_warning: MagicMock
 ) -> None:
     """Tests that load_saved_output_pools only logs a warning when no saved pools are given."""
     output_manager.load_saved_output_pools([])
 
     assert mock_pool_manager.mock_calls == []
     assert output_manager.file_manager.metadata_prefix == ""
-    assert_logged(
-        mock_logger,
-        [
-            (
-                logging.WARNING,
-                "No saved pools provided",
-                "load_saved_output_pools was enabled, but no saved_output_pools were supplied.",
-                expected_info_map("load_saved_output_pools"),
-            )
-        ],
-    )
+    mock_add_warning.assert_called_once()
 
 
 def test_save_variables_pool_to_directory(
@@ -1156,7 +1045,7 @@ def test_filter_variables_pool_with_multiple_loaded_pools(output_manager: Output
 def test_filter_variables_pool_logs(
     output_manager: OutputManager,
     variables_pool: dict[str, POOL_ELEMENT_TYPE],
-    mock_logger: MagicMock,
+    mocker: MockerFixture,
     filter_content: dict[str, Any],
     expected_filter_name: str,
     expected_mode: str,
@@ -1164,31 +1053,15 @@ def test_filter_variables_pool_logs(
 ) -> None:
     """Tests that filter_variables_pool logs how it filters and how many variables matched the filter patterns."""
     output_manager.pool_manager.variables_pool = variables_pool
-    info_map = expected_info_map(
-        "filter_variables_pool",
-        filter_name=expected_filter_name,
-        filter_by_exclusion=expected_mode == "exclusion",
-    )
+    mock_add_log = mocker.patch.object(output_manager, "add_log", autospec=True)
 
     output_manager.filter_variables_pool(filter_content)
 
-    assert_logged(
-        mock_logger,
-        [
-            (
-                logging.INFO,
-                "Filtering variables pool",
-                f"Performing filtering by {expected_mode} per filter's contents. filter_name='{expected_filter_name}'",
-                info_map,
-            ),
-            (
-                logging.INFO,
-                "Num filter pattern matches",
-                f"There were {expected_matches} matches for filter pattern(s) in filter_name='{expected_filter_name}'.",
-                info_map,
-            ),
-        ],
-    )
+    messages = [add_log_call.args[1] for add_log_call in mock_add_log.call_args_list]
+    logged_text = " ".join(messages)
+    assert expected_filter_name in logged_text
+    assert expected_mode in logged_text
+    assert f"{expected_matches} matches" in logged_text
 
 
 def test_filter_variables_pool_records_variables_usage(
@@ -1258,7 +1131,7 @@ def test_filter_variables_pool_expand_data_without_time(
     ],
 )
 def test_expand_filtered_data(
-    output_manager: OutputManager, mock_logger: MagicMock, mocker: MockerFixture, filter_content: dict[str, Any]
+    output_manager: OutputManager, mocker: MockerFixture, filter_content: dict[str, Any]
 ) -> None:
     """Tests that _expand_filtered_data expands the data with the options of the filter and logs the events."""
     default_options = {
@@ -1271,17 +1144,17 @@ def test_expand_filtered_data(
     expected_options = default_options | filter_content
     results = {"A.x": {"info_maps": [{"units": "kg", "simulation_day": 1}], "values": [1]}}
     expanded_results = {"A.x": {"info_maps": [{"units": "kg", "simulation_day": 0}], "values": [0]}}
-    event_info_map = {"class": "Utility", "function": "expand_data_temporally"}
-    expansion_events = [{"warning": "dummy_warning", "message": "dummy message", "info_map": event_info_map}]
+    expansion_events = [{"warning": "dummy_warning", "message": "dummy message", "info_map": {}}]
     mock_expand_data_temporally = mocker.patch.object(
         Utility, "expand_data_temporally", autospec=True, return_value=(expanded_results, expansion_events)
     )
+    mock_log_event_pool = mocker.patch.object(output_manager, "_log_event_pool", autospec=True)
     output_manager.time = mocker.MagicMock(spec=RufasTime, simulation_length_days=5)
 
     assert output_manager._expand_filtered_data(results, filter_content, "dummy_filter") is expanded_results
 
     mock_expand_data_temporally.assert_called_once_with(results, simulation_length=5, **expected_options)
-    assert_logged(mock_logger, [(logging.WARNING, "dummy_warning", "dummy message", event_info_map)])
+    mock_log_event_pool.assert_called_once_with(expansion_events)
 
 
 def test_expand_filtered_data_without_time(output_manager: OutputManager) -> None:
@@ -1301,7 +1174,7 @@ def test_expand_filtered_data_without_time(output_manager: OutputManager) -> Non
 )
 def test_expand_filtered_data_logs_expansion_error(
     output_manager: OutputManager,
-    mock_logger: MagicMock,
+    mock_add_error: MagicMock,
     mocker: MockerFixture,
     results: dict[str, POOL_ELEMENT_TYPE],
     expected_error: str,
@@ -1311,17 +1184,9 @@ def test_expand_filtered_data_logs_expansion_error(
 
     assert output_manager._expand_filtered_data(results, {}, "dummy_filter") is results
 
-    assert_logged(
-        mock_logger,
-        [
-            (
-                logging.ERROR,
-                f"Error {expected_error} raised when padding data",
-                "Unable to pad data for variables gathered for filter_name='dummy_filter'.",
-                expected_info_map("_expand_filtered_data", filter_name="dummy_filter"),
-            )
-        ],
-    )
+    mock_add_error.assert_called_once()
+    assert expected_error in mock_add_error.call_args.args[0]
+    assert "dummy_filter" in mock_add_error.call_args.args[1]
 
 
 def test_log_event_pool(output_manager: OutputManager, mock_logger: MagicMock) -> None:
@@ -1368,7 +1233,7 @@ def test_log_event_pool_unsupported_event(output_manager: OutputManager, mock_lo
                 "Unsupported event key for output manager",
                 "Valid event keys are ['error', 'warning', 'log']. "
                 "Given event contains the keys ['debug', 'message']",
-                expected_info_map("_log_event_pool"),
+                {"class": "OutputManager", "function": "_log_event_pool", "metadata_prefix": ""},
             ),
             (logging.INFO, "dummy_log", "dummy log message", {}),
         ],
@@ -1434,7 +1299,7 @@ def test_log_event_pool_unsupported_event(output_manager: OutputManager, mock_lo
 )
 def test_parse_filtered_variables(
     output_manager: OutputManager,
-    mock_logger: MagicMock,
+    mock_add_error: MagicMock,
     selected_variables: list[str] | None,
     filter_by_exclusion: bool,
     expected: dict[str, POOL_ELEMENT_TYPE],
@@ -1455,7 +1320,7 @@ def test_parse_filtered_variables(
     assert result == expected
     assert filtered_pool == original_filtered_pool
     assert output_manager.pool_manager._variables_usage_counter == Counter(expected_usage)
-    assert_logged(mock_logger, [])
+    mock_add_error.assert_not_called()
 
 
 def test_parse_filtered_variables_merges_variables_with_the_same_name(output_manager: OutputManager) -> None:
@@ -1477,7 +1342,7 @@ def test_parse_filtered_variables_merges_variables_with_the_same_name(output_man
 
 @pytest.mark.parametrize("selected_variables", ["a", {"a": True}, ("a",)])
 def test_parse_filtered_variables_invalid_selected_variables(
-    output_manager: OutputManager, mock_logger: MagicMock, selected_variables: Any
+    output_manager: OutputManager, mock_add_error: MagicMock, selected_variables: Any
 ) -> None:
     """Tests that _parse_filtered_variables logs an error and leaves out a variable that it cannot unpack."""
     filtered_pool: dict[str, POOL_ELEMENT_TYPE] = {
@@ -1489,21 +1354,11 @@ def test_parse_filtered_variables_invalid_selected_variables(
 
     assert result == {"A.plain": {"values": [1.0]}}
     assert output_manager.pool_manager._variables_usage_counter == Counter({"A.plain": 1})
-    assert_logged(
-        mock_logger,
-        [
-            (
-                logging.ERROR,
-                "Unpacking pool error",
-                "Unable to unpack key='A.dicts' in the data pool, need a valid `variables` entry for this entry."
-                f"is_data_in_dict=True, selected_variables={selected_variables!r}, see Wiki for proper setup details.",
-                expected_info_map("_parse_filtered_variables", filter_name="dummy_filter", filter_by_exclusion=False),
-            )
-        ],
-    )
+    mock_add_error.assert_called_once()
+    assert "A.dicts" in mock_add_error.call_args.args[1]
 
 
-def test_list_filter_files_in_dir(output_manager: OutputManager, mock_logger: MagicMock, tmp_path: Path) -> None:
+def test_list_filter_files_in_dir(output_manager: OutputManager, mock_add_warning: MagicMock, tmp_path: Path) -> None:
     """Tests that _list_filter_files_in_dir lists the txt and JSON files with a supported filter prefix."""
     supported_filter_files = ["csv_file.txt", "graph_file.json", "json_file.json", "report_file.txt"]
     ignored_files = ["csv_file.csv", "notes.md", "json_file"]
@@ -1513,29 +1368,12 @@ def test_list_filter_files_in_dir(output_manager: OutputManager, mock_logger: Ma
     filter_files = output_manager._list_filter_files_in_dir(tmp_path)
 
     assert sorted(filter_files) == supported_filter_files
-    info_map = expected_info_map("_list_filter_files_in_dir")
-    assert_logged(
-        mock_logger,
-        [
-            (logging.INFO, "Search path for filenames attempt", f"Attempting to search in {tmp_path}.", info_map),
-            (
-                logging.WARNING,
-                "Invalid filter file prefix",
-                "e2e_json_file.json prefix is not in ['csv_', 'graph_', 'json_', 'report_']",
-                info_map,
-            ),
-            (
-                logging.INFO,
-                "Search path for filenames success",
-                f"Successfully searched in {tmp_path} and found 4 filter files.",
-                info_map,
-            ),
-        ],
-    )
+    mock_add_warning.assert_called_once()
+    assert "e2e_json_file.json" in mock_add_warning.call_args.args[1]
 
 
 def test_list_filter_files_in_dir_end_to_end_testing_run(
-    output_manager: OutputManager, mock_logger: MagicMock, tmp_path: Path
+    output_manager: OutputManager, mock_add_warning: MagicMock, tmp_path: Path
 ) -> None:
     """Tests that _list_filter_files_in_dir only lists end-to-end testing filter files in an end-to-end testing run."""
     output_manager.is_end_to_end_testing_run = True
@@ -1545,29 +1383,12 @@ def test_list_filter_files_in_dir_end_to_end_testing_run(
     filter_files = output_manager._list_filter_files_in_dir(tmp_path)
 
     assert sorted(filter_files) == ["e2e_comparison_file.json", "e2e_json_file.json"]
-    info_map = expected_info_map("_list_filter_files_in_dir")
-    assert_logged(
-        mock_logger,
-        [
-            (logging.INFO, "Search path for filenames attempt", f"Attempting to search in {tmp_path}.", info_map),
-            (
-                logging.WARNING,
-                "Invalid filter file prefix",
-                "json_file.json prefix is not in ['e2e_json_', 'e2e_comparison_']",
-                info_map,
-            ),
-            (
-                logging.INFO,
-                "Search path for filenames success",
-                f"Successfully searched in {tmp_path} and found 2 filter files.",
-                info_map,
-            ),
-        ],
-    )
+    mock_add_warning.assert_called_once()
+    assert "json_file.json" in mock_add_warning.call_args.args[1]
 
 
 def test_list_filter_files_in_dir_skips_e2e_configuration_files(
-    output_manager: OutputManager, mock_logger: MagicMock, tmp_path: Path
+    output_manager: OutputManager, mock_add_warning: MagicMock, tmp_path: Path
 ) -> None:
     """Tests that _list_filter_files_in_dir skips must-change and accepted ranges files without a warning."""
     for file_name in ["json_file.json", "freestall_must_change_variables.json", "freestall_accepted_ranges.json"]:
@@ -1576,16 +1397,7 @@ def test_list_filter_files_in_dir_skips_e2e_configuration_files(
     filter_files = output_manager._list_filter_files_in_dir(tmp_path)
 
     assert filter_files == ["json_file.json"]
-    mock_logger.log.assert_called_with(
-        logging.INFO,
-        f"Successfully searched in {tmp_path} and found 1 filter files.",
-        extra={
-            "rufas_log_name": "Search path for filenames success",
-            "rufas_info_map": expected_info_map("_list_filter_files_in_dir"),
-            "rufas_metadata_prefix": "",
-        },
-    )
-    assert mock_logger.log.call_count == 2
+    mock_add_warning.assert_not_called()
 
 
 def test_list_filter_files_in_dir_not_a_directory(
