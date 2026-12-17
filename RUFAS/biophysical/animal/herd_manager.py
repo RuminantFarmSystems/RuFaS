@@ -248,7 +248,7 @@ class HerdManager:
         herd_population = HerdFactory.post_animal_population
         if herd_population is None:
             self.om.add_error(
-                "Herd population is None.",
+                "Herd population is None",
                 "Expected there to be a herd and got None from HerdFactory.",
                 info_map={
                     "class": self.__class__.__name__,
@@ -948,7 +948,7 @@ class HerdManager:
         all_milking_cow_num = len([cow for cow in self.cows if cow.is_milking and cow.days_in_milk > 1])
         if no_milk_cow_num > 0:
             self.om.add_warning(
-                "Warning: Lactating cows with no production.",
+                "Warning: lactating cows with no production",
                 f"There are {no_milk_cow_num}/{all_milking_cow_num} lactating cows with no milking production "
                 f"on simulation day {time.simulation_day}.",
                 info_map={
@@ -1632,7 +1632,7 @@ class HerdManager:
                 "RuFaS developers."
             )
             self.om.add_error(
-                "Plan Pen Allocation Error",
+                "Plan pen-allocation error",
                 error_message,
                 info_map={"class": self.__class__.__name__, "function": self._plan_animal_allocation.__name__},
             )
@@ -1673,7 +1673,7 @@ class HerdManager:
         """
         if len(allocation_plan) != len(animal_pens):
             self.om.add_error(
-                "Execute Pen Allocation Error",
+                "Execute pen-allocation error",
                 "The length of the allocation plan must match the number of pens. "
                 f"Got allocation_plan of length {len(allocation_plan)} with "
                 f"total of {len(animals)} animals",
@@ -1682,7 +1682,7 @@ class HerdManager:
             raise ValueError("The length of the allocation plan must match the number of pens.")
         elif sum(allocation_plan) != len(animals):
             self.om.add_error(
-                "Execute Pen Allocation Error",
+                "Execute pen-allocation error",
                 "The sum of the allocation plan must match the number of animals. "
                 f"Got allocation_plan sum of {sum(allocation_plan)} with "
                 f"animal_pens number of {len(animal_pens)}",
@@ -1734,7 +1734,7 @@ class HerdManager:
 
         if num_stalls < 0 or max_stocking_density < 0:
             self.om.add_error(
-                "Calculate Max Animals Spaces Per Pen Error",
+                "Calculate max animals spaces per pen error",
                 "The number of stalls and maximum stocking density must be greater than or equal to 0."
                 f"num_stalls must be > 0 and got {num_stalls} AND "
                 f"max_stocking_density must be > 0 and got {max_stocking_density}.",
@@ -1787,7 +1787,7 @@ class HerdManager:
             animals_in_pen = pen.animals_in_pen
             if pen.current_stocking_density > pen.max_stocking_density:
                 self.om.add_warning(
-                    f"Warning: Pen {pen.id} is overstocked.",
+                    f"Warning: pen {pen.id} is overstocked",
                     f"Pen {pen.id} has {len(pen.animals_in_pen)} animals, exceeding max capacity "
                     f"of {self._calculate_max_animal_spaces_per_pen(pen.num_stalls, pen.max_stocking_density)} "
                     f"on simulation day {simulation_day}.",
@@ -2015,7 +2015,7 @@ class HerdManager:
             num_reduced = len(reduced_cows)
             avg_reduction = sum(cow.milk_production.milk_production_reduction for cow in reduced_cows) / num_reduced
             self.om.add_warning(
-                "Milk production reduced due to ration formulation failure.",
+                "Milk production reduced due to ration formulation failure",
                 f"{num_reduced} animal(s) had milk production reduced by an average of "
                 f"{avg_reduction:.2f} kg to allow ration formulation on simulation day {simulation_day}.",
                 info_map={
@@ -2802,7 +2802,7 @@ class HerdManager:
                     f"based on a user-defined male calf rate of {AnimalConfig.user_defined_male_calf_rate}."
                 )
                 OutputManager().add_log(
-                    "Imported Pregnant Cow Assignment",
+                    "Imported pregnant cow assignment",
                     log_message,
                     {
                         "class": self.__class__.__name__,

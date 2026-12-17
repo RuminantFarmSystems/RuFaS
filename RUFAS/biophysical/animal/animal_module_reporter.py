@@ -560,7 +560,7 @@ class AnimalModuleReporter:
                 manure_stream_dict["mass"] = manure_stream.mass
                 if manure_stream.pen_manure_data is None:
                     om.add_error(
-                        "Missing PenManureData for manure stream.",
+                        "Missing PenManureData for manure stream",
                         f"No PenManureData for {stream_name}: pen_manure_data must be present.",
                         info_map=info_map,
                     )
@@ -569,7 +569,7 @@ class AnimalModuleReporter:
                 manure_stream_dict["total_bedding_volume"] = manure_stream.pen_manure_data.total_bedding_volume
             else:
                 om.add_error(
-                    "Manure Stream Type Error",
+                    "Manure stream type error",
                     "This function requires either a ManureStream instance or a dictionary.",
                     info_map,
                 )
@@ -577,7 +577,7 @@ class AnimalModuleReporter:
 
             if manure_stream_dict.keys() != MANURE_STREAM_UNITS.keys():
                 om.add_error(
-                    "Manure Stream Keys Error",
+                    "Manure stream keys error",
                     f"Expected keys: {set(ManureStream.MANURE_STREAM_UNITS.keys())}, "
                     f"received: {set(manure_stream_dict.keys())}.",
                     info_map,

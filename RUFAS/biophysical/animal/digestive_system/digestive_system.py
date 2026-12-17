@@ -155,7 +155,7 @@ class DigestiveSystem:
 
         else:
             om.add_error(
-                "Unexpected execution path in process_digestion evaluating animal type",
+                "Unexpected execution path in process_digestion() evaluating animal type",
                 f"Supported animal types are {supported_animals}. Got {digestive_system_inputs.animal_type}",
                 info_map,
             )
