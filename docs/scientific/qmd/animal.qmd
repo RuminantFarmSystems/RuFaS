@@ -3314,7 +3314,7 @@ Reliabilities by life stage, the sexed-semen conception multiplier and the male-
 
 **Data Files**
 
-Two CSV files in `input/data/animal_genetics/` supply the time-dependent quantities (@tbl-an-gen-input-files, @fig-ani-gen-input). Both are registered in the metadata and can be replaced by farm- or breed-specific files with the same columns.
+Three CSV files in `input/data/animal_genetics/` supply the time-dependent quantities (@tbl-an-gen-input-files, @fig-ani-gen-input). All three are registered in the metadata and can be replaced by farm- or breed-specific files with the same columns. The mean phenotype and the national average breeding values are taken from the same CDCB genetic trend. If either is replaced, both should come from the same source and be on the same genetic base, because [AN.GEN.17](#eq-an-gen-17) assumes that cows whose breeding value equals the national average of their birth year have the mean phenotype of that year.
 
 ```{python}
 #| label: tbl-an-gen-input-files
@@ -3327,11 +3327,11 @@ import_table(
 1. @cdcb_nd_a
 2. @cdcb_nd_b
 
-![Input data series. (a) National mean fat and protein phenotype by birth year. (b) Breeding value of top-listing Holstein semen by calf birth month; the series is a linear trend rising by about 8.3 kg of fat and 5.3 kg of protein per year.](../resources/images/ani-gen-input.png){#fig-ani-gen-input}
+![Input data series. (a) National mean fat and protein phenotype by birth year. (b) Breeding values on the CDCB genetic base: top-listing Holstein semen by calf birth month (solid lines; a linear trend rising by about 8.3 kg of fat and 5.3 kg of protein per year) and the national average of Holstein cows by birth year (dashed lines, shown from 2004).](../resources/images/ani-gen-input.png){#fig-ani-gen-input}
 
-**Genetic base.** The semen series is expressed on the current CDCB genetic base, introduced in April 2025, on which the average breeding value of cows born in 2020 is zero. A TBV of zero in the model therefore corresponds to an average 2020-born Holstein cow. 
+**Genetic base.** The semen series and the national average breeding values are expressed on the current CDCB genetic base, introduced in April 2025, on which the average breeding value of cows born in 2020 is zero. A TBV of zero in the model therefore corresponds to an average 2020-born Holstein cow. 
 
-**Out-of-range dates.** For a birth year or month outside either file, the nearest available entry is used and a warning is raised once per simulation. Simulations that run past 2023 hold the mean phenotype at its 2023 value, and simulations that run past December 2025 hold the semen value at its last entry, so the sire contribution stops improving from that point.
+**Out-of-range dates.** For a birth year or month outside any of the files, the nearest available entry is used and a warning is raised once per simulation. Simulations that run past 2024 hold the mean phenotype and the national average breeding values at their 2024 values, and simulations that run past December 2025 hold the semen value at its last entry, so the sire contribution stops improving from that point.
 
 **Input Validation**
 
@@ -3445,7 +3445,8 @@ Animals are ranked on an index that combines the EBVs of several traits with wei
 * **No genotype-by-environment interaction.** Genetic and environmental effects are additive and independent of each other.
 * **Correlated traits.** Fat and protein yield are correlated at the genetic, permanent-environment and temporary-environment levels. Each pair of effects is drawn jointly from a bivariate normal distribution.
 * **Statistical EBVs.** EBVs are generated from the TBV with a reliability that depends only on life stage. The genetic evaluation itself is not simulated, and all animals are assumed to be genotyped.
-* **Sires are not individuals.** Sires are not simulated as individual animals. Each calf conceived using dairy semen receives a paternal genetic contribution based on the average genetic merit of the top three Holstein sires for its birth month, using historical CDCB WebConnect data.
+* **Sires are not individuals.**  Sires are not simulated as individual animals. Each calf conceived using dairy semen receives a paternal genetic contribution based on the average genetic merit of the top three Holstein sires for its birth month, using a linear trend fitted to historical CDCB WebConnect data.
+*	**National-average animals without a simulated dam.** Animals without a simulated dam, that is, the starting herd and purchased replacement heifers, are assumed to be average members of the national Holstein population of their birth year.
 * **No inbreeding tracking.** The Mendelian sampling variance is a constant half of the base genetic variance and is not reduced for inbred parents.
 * **National parameters by default.** Variances and correlations default to United States Holstein values. Variances and correlations can be overridden by the user; the population mean phenotype and the semen series are read from data files.
 
@@ -3533,16 +3534,16 @@ Throughout this section, BVN (m$_1$, m$_2$; v$_1$, v$_2$; $\rho$) denotes a biva
 
 *Animals without a simulated dam*
 
-Animals in the starting herd, calves created during herd spin-up, and purchased replacement heifers have no dam in the simulation. Their TBVs are drawn from the base population distribution, centred on zero:
+Animals in the starting herd, calves created during herd spin-up, and purchased replacement heifers have no dam in the simulation. Their TBVs are drawn from the national Holstein population of their birth year y, centered on the national average breeding values $\overline{\text{BV}}_\text{F}(\text{y})$ and $\overline{\text{BV}}_\text{P}(\text{y})$.
 
 ::: {#eq-an-gen-11}
 [[**AN.GEN.11**]]{.aside .content-visible when-format="html"}
 $$
-(\text{TBV}_\text{F}, \text{TBV}_\text{P}) \sim \text{BVN}(0,0; \sigma^2_\text{TBV,F}, \sigma^2_\text{TBV,P}; \rho_\text{TBV})
+(\text{TBV}_\text{F}, \text{TBV}_\text{P}) \sim \text{BVN}(\overline{\text{BV}}_\text{F}(\text{y}), \overline{\text{BV}}_\text{P}(\text{y}); \sigma^2_\text{TBV,F}, \sigma^2_\text{TBV,P}; \rho_\text{TBV})
 $$
 :::
 
-The draw does not depend on the animal's birth year. A purchased replacement heifer receives a fresh draw at the moment she enters the herd.
+The birth year is the simulation start date minus the animal’s age, or, for a purchased heifer, the purchase date minus her age.
 
 *Calves born during the simulation*
 
@@ -3599,16 +3600,16 @@ Successive TE draws for the same animal are independent of one another and of th
 
 **Phenotype**
 
-The phenotype of animal i for trait t is obtained [AN.GEN.1](#eq-an-gen-1), with the population mean taken as the national Holstein average for the animal's birth year y$_\text{i}$:
+The phenotype of animal i for trait t is obtained [AN.GEN.1](#eq-an-gen-1), with the population mean taken as the national Holstein average for the animal's birth year y$_\text{i}$. As in U.S. genetic evaluations, the phenotype is a 305-day lactation yield, adjusted to twice-daily milking and to a 36-month-old, second-parity cow [@cdcb_2020].
 
 ::: {#eq-an-gen-17}
 [[**AN.GEN.17**]]{.aside .content-visible when-format="html"}
 $$
-\text{P}_\text{i,t} = \mu(\text{y}_\text{i}) + \text{TBV}_\text{i,t} + \text{PE}_\text{i,t} + \text{TE}_\text{i,t}
+\text{P}_\text{i,t} = \mu(\text{y}_\text{i}) + (\text{TBV}_\text{i,t} - \overline{\text{BV}}_\text{t} (\text{y}_\text{i})) + \text{PE}_\text{i,t} + \text{TE}_\text{i,t}
 $$
 :::
 
-where μ$_\text{t}$(y) is the national mean yield of Holstein cows born in the animal's birth year, taken from the CDCB genetic trend [@cdcb_nd_a] and converted from pounds to kilograms; for birth years outside the table, the nearest available year is used and a warning is written once. As in U.S. genetic evaluations, the phenotype is a 305-day lactation yield, adjusted to twice-daily milking and to a 36-month-old, second-parity cow [@cdcb_2020]. It is recomputed at every calving, when TE is redrawn, and is computed for all animals; for calves and heifers it represents expected future performance rather than an observed record. It is not yet linked to daily milk composition.
+where μ$_\text{t}$(y) is the national mean yield of Holstein cows born in the animal's birth year, taken from the CDCB genetic trend [@cdcb_nd_a] and converted from pounds to kilograms; for birth years outside the table, the nearest available year is used and a warning is written once. The national average breeding value of Holstein cows born in the same year, $\overline{\text{BV}}_\text{t}(\text{y})$, comes from the same CDCB genetic trend. Because μ$_\text{t}$(y) already contains the average genetic merit of cows born in that year, only the deviation of the TBV from that average is added. The phenotype is recomputed at every calving, when TE is redrawn, and is computed for all animals; for calves and heifers it represents expected future performance rather than an observed record. It is not yet linked to daily milk composition
 
 **Estimated Breeding Values**
 
@@ -3623,7 +3624,7 @@ $$
 $$
 :::
 
-where m$_\text{g,t}$ is the mean TBV of the group of animals to which the animal belongs when the estimate is made. In RuFaS, g is the calf group when the EBV is first estimated at birth (the estimate is kept through the heifer stages until first calving), and the cow group (all parities combined) when it is re-estimated at calving. It plays the role of the population mean towards which an estimate is pulled when information is incomplete. A normally distributed estimation error is then added:
+where $\text{m}_\text{g,t}$ is the mean TBV of the group of animals to which the animal belongs when the estimate is made. In RuFaS, g is the calf group when the EBV is first estimated at birth (the estimate is kept through the heifer stages until first calving), and the cow group (all parities combined) when it is re-estimated at calving. It plays the role of the population mean towards which an estimate is pulled when information is incomplete. Animals of the starting herd receive their first EBV when they enter the simulation, with g the group they start in (calves, heifer I, heifer II, heifer III or cows). For a purchased heifer, which comes from the national population rather than from the herd, $\text{m}_\text{g,t}$ is replaced by the national average breeding value of her birth year, $\overline{\text{BV}}_\text{t}(\text{y})$. A normally distributed estimation error is then added:
 
 ::: {#eq-an-gen-19}
 [[**AN.GEN.19**]]{.aside .content-visible when-format="html"}
@@ -3634,7 +3635,7 @@ $$
 
 The errors for fat and protein are drawn independently, so the two EBVs of an animal are correlated only through the correlation of its TBVs.
 
-The deviation is taken from the group mean and not from zero, because selection moves the herd mean away from zero over time and shrinking towards zero would then bias every EBV downwards.
+The deviation is taken from the group mean and not from zero, because the herd mean is generally not zero: animals without a simulated dam are centered on the national average of their birth year, and selection moves the mean further over time. Shrinking towards zero would then bias every EBV towards zero.
 
 *Statistical properties*
 

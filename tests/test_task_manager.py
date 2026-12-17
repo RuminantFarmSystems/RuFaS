@@ -419,7 +419,8 @@ def test_task_manager_start(  # noqa: C901
         verbosity,
     )
 
-    assert len(runnable_args) == (1 if is_e2e_execution else 2)
+    expected_task_count = 1 if is_e2e_execution else 2
+    assert len(runnable_args) == expected_task_count
 
     for index, task_args in enumerate(runnable_args, start=1):
         assert task_args["task_id"] == f"{index}/{len(runnable_args)}"
@@ -486,8 +487,8 @@ def test_task_manager_start(  # noqa: C901
     )
 
     mock_add_log.assert_any_call(
-        "Task Manager Start",
-        "Task Manager Started.",
+        "TaskManager expanded tasks",
+        f"Expanded task args to {expected_task_count}. Starting the tasks...",
         {
             "class": TaskManager.__name__,
             "function": TaskManager.start.__name__,
@@ -557,8 +558,8 @@ def test_task_manager_start_invalid_data(
         )
 
     mock_add_log.assert_called_once_with(
-        "Task Manager Start",
-        "Task Manager Started.",
+        "TaskManager start",
+        "TaskManager started.",
         {
             "class": "TaskManager",
             "function": "start",
@@ -1981,7 +1982,7 @@ def test_parse_input_tasks_no_tasks(
         task_manager._parse_input_tasks()
 
     mock_add_error.assert_called_once_with(
-        "TaskManager Task Config Error",
+        "TaskManager task config error",
         "No tasks found in task input config.",
         info_map={
             "class": TaskManager.__name__,
@@ -2047,7 +2048,7 @@ def test_parse_input_tasks_exclusive_task_conflict(
     assert f"Conflicting task types: {', '.join(expected_conflicts)}." in error_message
 
     mock_add_error.assert_called_once_with(
-        "Task Type Conflict",
+        "TaskType conflict",
         error_message,
         info_map={
             "class": TaskManager.__name__,
@@ -2112,7 +2113,7 @@ def test_parse_input_tasks_invalid_random_seeds(
         task_manager._parse_input_tasks()
 
     mock_add_error.assert_called_once_with(
-        "Invalid Random Seeds",
+        "Invalid random seeds",
         "Random seeds must be provided as a non-empty list, or omitted to use the default seed [0].",
         info_map={
             "class": TaskManager.__name__,
@@ -2148,7 +2149,7 @@ def test_parse_input_tasks_single_run_multiple_seeds(
         task_manager._parse_input_tasks()
 
     mock_add_error.assert_called_once_with(
-        "Single Run Random Seed Error",
+        "Single run random seed error",
         "SIMULATION_SINGLE_RUN task type requires exactly one random seed, but the specified "
         f"random seeds list contains {len(random_seeds)} seeds. Check task input specifications "
         "and confirm the task type and random seeds selected.",
@@ -2273,7 +2274,7 @@ def test_prepare_e2e_output_directory(
     mock_empty_dir.assert_called_once_with(e2e_output_directory)
 
     mock_add_log.assert_called_once_with(
-        "End-to-end testing output directory",
+        "End-to-end testing output directory creation",
         f"Prepared clean directory for end-to-end testing results: {e2e_output_directory}.",
         {
             "class": TaskManager.__name__,
@@ -4469,7 +4470,7 @@ def test_get_rufas_version(
 
     if expected_log_error:
         mock_log_error.assert_called_once_with(
-            "Error reading RUFAS version",
+            "Error reading RuFaS version",
             mocker.ANY,
             {"class": TaskManager.__name__, "function": "get_rufas_version"},
         )

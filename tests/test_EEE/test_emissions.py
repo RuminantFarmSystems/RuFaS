@@ -284,8 +284,8 @@ def test_check_available_purchased_feed_data_with_missing(em: EmissionsEstimator
     titles = [call.args[0] for call in warn_spy.call_args_list]
     messages = [call.args[1] for call in warn_spy.call_args_list]
 
-    assert "Missing Purchased Feed Emissions Data" in titles
-    assert "Missing Land Use Change Purchased Feed Emissions Data" in titles
+    assert "Missing purchased feed emissions data" in titles
+    assert "Missing land use change purchased feed emissions data" in titles
     assert (
         "Missing emissions data for RuFaS feed IDs: 103. "
         "These feeds will be omitted from purchased feed emissions estimations." in messages
@@ -420,7 +420,7 @@ def test_get_feed_emissions_data_invalid_county_code(
         em._get_feed_emissions_data(county_code, feed_emission_data)
     except ValueError:
         mock_add_error.assert_called_once_with(
-            "Invalid country code access.",
+            "Invalid country code access",
             "Emission data have county codes [53705, 94545]," "Tried to get data with county code: 53706",
             {"class": "EmissionsEstimator", "function": "_get_feed_emissions_data"},
         )
