@@ -1,249 +1,285 @@
+from copy import deepcopy
+from typing import Any
+
 import pytest
 
 from RUFAS.biophysical.animal import animal_constants
 from RUFAS.biophysical.animal.data_types.animal_types import AnimalType
 from RUFAS.biophysical.animal.data_types.herd_statistics import HerdStatistics
 
+# Explicit expectations: do not derive these from the production class.
+DAILY_SCALAR_DEFAULTS: dict[str, int | float | None] = {
+    "calf_num": 0,
+    "heiferI_num": 0,
+    "heiferII_num": 0,
+    "heiferIII_num": 0,
+    "cow_num": 0,
+    "stillborn_calf_num": 0,
+    "sold_calf_num": 0,
+    "dairy_male_sold_calf_num": 0,
+    "dairy_female_sold_calf_num": 0,
+    "beef_sold_calf_num": 0,
+    "sold_cow_low_production_num": 0,
+    "bought_heifer_num": 0,
+    "sold_heiferII_num": 0,
+    "cow_herd_exit_num": 0,
+    "sold_cow_num": 0,
+    "born_calf_num": 0,
+    "heiferIII_to_cow_transitions": 0,
+    "multiparous_calvings": 0,
+    "calves_entering_farm_system": 0,
+    "calf_percent": 0.0,
+    "heiferI_percent": 0.0,
+    "heiferII_percent": 0.0,
+    "heiferIII_percent": 0.0,
+    "cow_percent": 0.0,
+    "CIDR_count": 0,
+    "preg_check_num_h": 0,
+    "preg_check_num": 0,
+    "GnRH_injection_num_h": 0,
+    "GnRH_injection_num": 0,
+    "PGF_injection_num_h": 0,
+    "PGF_injection_num": 0,
+    "ai_num_h": 0,
+    "ai_num": 0,
+    "semen_num_h": 0,
+    "semen_num": 0,
+    "ed_period_h": 0,
+    "ed_period": 0,
+    "open_cow_num": 0,
+    "preg_cow_num": 0,
+    "vwp_cow_num": 0,
+    "milking_cow_num": 0,
+    "dry_cow_num": 0,
+    "dry_cow_percent": 0.0,
+    "milking_cow_percent": 0.0,
+    "preg_cow_percent": 0.0,
+    "non_preg_cow_percent": 0.0,
+    "avg_days_in_milk": 0.0,
+    "avg_days_in_preg": 0.0,
+    "avg_cow_body_weight": 0.0,
+    "avg_parity_num": 0.0,
+    "avg_calving_interval": 0.0,
+    "avg_breeding_to_preg_time": 0.0,
+    "avg_heifer_culling_age": 0.0,
+    "avg_cow_culling_age": 0.0,
+    "avg_mature_body_weight": 0.0,
+    "acute_sale_cows_parity_1": 0,
+    "acute_sale_cows_parity_2": 0,
+    "acute_sale_cows_parity_3_plus": 0,
+    "total_cow_removals_parity_1": 0,
+    "total_cow_removals_parity_2": 0,
+    "total_cow_removals_parity_3_plus": 0,
+    "cow_deaths_parity_1": 0,
+    "cow_deaths_parity_2": 0,
+    "cow_deaths_parity_3_plus": 0,
+    "fresh_cow_deaths": 0,
+    "other_cow_deaths": 0,
+    "sold_cow_low_production_parity_1": 0,
+    "sold_cow_low_production_parity_2": 0,
+    "sold_cow_low_production_parity_3_plus": 0,
+    "fresh_cow_acute_sales": 0,
+    "other_cow_acute_sales": 0,
+    "fresh_cow_removals_parity_1": 0,
+    "fresh_cow_removals_parity_2": 0,
+    "fresh_cow_removals_parity_3_plus": 0,
+    "other_cow_removals_parity_1": 0,
+    "other_cow_removals_parity_2": 0,
+    "other_cow_removals_parity_3_plus": 0,
+    "fresh_cow_deaths_parity_1": 0,
+    "fresh_cow_deaths_parity_2": 0,
+    "fresh_cow_deaths_parity_3_plus": 0,
+    "other_cow_deaths_parity_1": 0,
+    "other_cow_deaths_parity_2": 0,
+    "other_cow_deaths_parity_3_plus": 0,
+    "daily_milk_production": 0.0,
+    "herd_milk_fat_kg": 0.0,
+    "herd_milk_fat_percent": 0.0,
+    "herd_milk_protein_kg": 0.0,
+    "herd_milk_protein_percent": 0.0,
+    "milk_production_at_removal_sum": 0.0,
+    "milk_production_at_removal_count": 0,
+    "dcc_at_removal_sum": 0,
+    "dcc_at_removal_count": 0,
+    "milk_production_at_low_production_sale_avg": None,
+    "days_in_milk_at_low_production_sale_avg": None,
+    "parity_at_low_production_sale_avg": None,
+    "days_pregnant_at_low_production_sale_avg": None,
+    "average_age_at_weaning": None,
+    "average_age_at_heiferII_graduation": None,
+    "average_age_at_heiferIII_graduation": None,
+    "average_dcc_at_removal": None,
+}
+PARITY_KEYS = ("1", "2", "3", "4", "5", "greater_than_5")
+CULL_REASONS = (
+    animal_constants.DEATH_CULL,
+    animal_constants.LOW_PRODUCTION_CULL,
+    animal_constants.ACUTE_SALE_CULL,
+)
+PARITY_DEFAULTS: dict[str, int | float] = {
+    "num_cow_for_parity": 0,
+    "avg_calving_to_preg_time": 0.0,
+    "percent_cow_for_parity": 0.0,
+    "avg_age_for_parity": 0.0,
+    "avg_age_for_calving": 0.0,
+}
+CULL_DEFAULTS: dict[str, int | float] = {
+    "cull_reason_stats": 0,
+    "cull_reason_stats_percent": 0.0,
+}
+DEATH_DEFAULTS = {
+    AnimalType.CALF: 0,
+    AnimalType.HEIFER_I: 0,
+    AnimalType.HEIFER_II: 0,
+    AnimalType.HEIFER_III: 0,
+    AnimalType.LAC_COW: 0,
+    AnimalType.DRY_COW: 0,
+}
+HEIFER_ADG_DEFAULTS = {
+    AnimalType.HEIFER_I: None,
+    AnimalType.HEIFER_II: None,
+    AnimalType.HEIFER_III: None,
+}
+RECORD_ATTRIBUTES = (
+    "stillborn_calf_info",
+    "sold_calves_info",
+    "sold_heiferIIs_info",
+    "sold_heiferIIIs_info",
+    "sold_cows_info",
+    "sold_and_died_cows_info",
+    "milk_production_at_removal",
+)
+MUTABLE_DEFAULTS: dict[str, Any] = {
+    **{name: dict.fromkeys(PARITY_KEYS, value) for name, value in PARITY_DEFAULTS.items()},
+    **{name: dict.fromkeys(CULL_REASONS, value) for name, value in CULL_DEFAULTS.items()},
+    "parity_culling_stats_range": dict.fromkeys(PARITY_KEYS, 0),
+    "animals_deaths_by_stage": DEATH_DEFAULTS,
+    "heifer_average_daily_gain_by_pen": {},
+    "heifer_average_daily_gain_by_animal_type": HEIFER_ADG_DEFAULTS,
+    **{name: [] for name in RECORD_ATTRIBUTES},
+}
+
 
 @pytest.fixture
 def herd_statistics() -> HerdStatistics:
-    """Fixture providing a fresh instance of HerdStatistics."""
+    """Provide a fresh herd statistics instance."""
     return HerdStatistics()
 
 
-def test_initialization(herd_statistics: HerdStatistics) -> None:
-    """Test that HerdStatistics initializes with correct default values."""
-    assert herd_statistics.avg_calving_to_preg_time == {
-        "1": 0.0,
-        "2": 0.0,
-        "3": 0.0,
-        "4": 0.0,
-        "5": 0.0,
-        "greater_than_5": 0.0,
-    }
-    assert herd_statistics.cull_reason_stats is not None
-    assert all(value == 0 for value in herd_statistics.cull_reason_stats.values())
-    assert herd_statistics.sold_calves_info == []
-    assert herd_statistics.sold_cows_info == []
+@pytest.mark.parametrize("attribute, expected", DAILY_SCALAR_DEFAULTS.items(), ids=DAILY_SCALAR_DEFAULTS)
+def test_scalar_initialization(herd_statistics: HerdStatistics, attribute: str, expected: int | float | None) -> None:
+    """Check the default value of each daily scalar statistic."""
+    assert getattr(herd_statistics, attribute) == expected
+
+
+def test_herd_num_initialization(herd_statistics: HerdStatistics) -> None:
+    """Check the initial total herd population."""
     assert herd_statistics.herd_num == 0
-    assert herd_statistics.calf_num == 0
 
 
-def test_reset_daily_stats(herd_statistics: HerdStatistics) -> None:
-    """Test that reset_daily_stats resets every daily-related attribute to its zero value."""
-    # --- population counts ---
-    herd_statistics.calf_num = 3
-    herd_statistics.heiferI_num = 4
-    herd_statistics.heiferII_num = 5
-    herd_statistics.heiferIII_num = 6
-    herd_statistics.cow_num = 20
+@pytest.mark.parametrize("attribute, expected", MUTABLE_DEFAULTS.items(), ids=MUTABLE_DEFAULTS)
+def test_mutable_initialization(herd_statistics: HerdStatistics, attribute: str, expected: Any) -> None:
+    """Check the complete initial contents of each mutable statistic."""
+    assert getattr(herd_statistics, attribute) == expected
 
-    # --- event counts ---
-    herd_statistics.stillborn_calf_num = 1
-    herd_statistics.sold_calf_num = 2
-    herd_statistics.dairy_male_sold_calf_num = 1
-    herd_statistics.dairy_female_sold_calf_num = 1
-    herd_statistics.beef_sold_calf_num = 1
-    herd_statistics.sold_cow_low_production_num = 3
-    herd_statistics.bought_heifer_num = 4
-    herd_statistics.sold_heiferII_num = 5
-    herd_statistics.cow_herd_exit_num = 6
-    herd_statistics.sold_cow_num = 7
-    herd_statistics.born_calf_num = 8
 
-    # --- percentages ---
-    herd_statistics.calf_percent = 10.0
-    herd_statistics.heiferI_percent = 11.0
-    herd_statistics.heiferII_percent = 12.0
-    herd_statistics.heiferIII_percent = 13.0
-    herd_statistics.cow_percent = 14.0
+@pytest.mark.parametrize("attribute", MUTABLE_DEFAULTS)
+def test_mutable_attributes_are_independent(herd_statistics: HerdStatistics, attribute: str) -> None:
+    """Ensure mutable statistics are not shared between instances."""
+    assert getattr(herd_statistics, attribute) is not getattr(HerdStatistics(), attribute)
 
-    # --- reproduction procedure counts ---
-    herd_statistics.CIDR_count = 2
-    herd_statistics.preg_check_num_h = 3
-    herd_statistics.preg_check_num = 4
-    herd_statistics.GnRH_injection_num_h = 5
-    herd_statistics.GnRH_injection_num = 6
-    herd_statistics.PGF_injection_num_h = 7
-    herd_statistics.PGF_injection_num = 8
-    herd_statistics.ai_num_h = 9
-    herd_statistics.ai_num = 10
-    herd_statistics.semen_num_h = 11
-    herd_statistics.semen_num = 12
-    herd_statistics.ed_period_h = 13
-    herd_statistics.ed_period = 14
 
-    # --- cow status counts ---
-    herd_statistics.open_cow_num = 5
-    herd_statistics.preg_cow_num = 6
-    herd_statistics.vwp_cow_num = 7
-    herd_statistics.milking_cow_num = 8
-    herd_statistics.dry_cow_num = 9
-
-    # --- deaths by stage ---
-    herd_statistics.animals_deaths_by_stage = {
-        AnimalType.CALF: 1,
-        AnimalType.HEIFER_I: 2,
-        AnimalType.HEIFER_II: 3,
-        AnimalType.HEIFER_III: 4,
-        AnimalType.LAC_COW: 5,
-        AnimalType.DRY_COW: 6,
-    }
-
-    # --- cow status percentages ---
-    herd_statistics.preg_cow_percent = 40.0
-    herd_statistics.dry_cow_percent = 20.0
-    herd_statistics.milking_cow_percent = 60.0
-    herd_statistics.non_preg_cow_percent = 30.0
-
-    # --- averages ---
-    herd_statistics.avg_days_in_milk = 120.0
-    herd_statistics.avg_days_in_preg = 90.0
-    herd_statistics.avg_cow_body_weight = 650.0
-    herd_statistics.avg_parity_num = 2.5
-    herd_statistics.avg_calving_interval = 400.0
-    herd_statistics.avg_breeding_to_preg_time = 55.0
-    herd_statistics.avg_heifer_culling_age = 800.0
-    herd_statistics.avg_cow_culling_age = 1500.0
-    herd_statistics.avg_mature_body_weight = 700.0
-
-    # --- milk ---
-    herd_statistics.daily_milk_production = 350.0
-    herd_statistics.herd_milk_fat_kg = 14.0
-    herd_statistics.herd_milk_fat_percent = 4.0
-    herd_statistics.herd_milk_protein_kg = 11.0
-    herd_statistics.herd_milk_protein_percent = 3.2
-
-    # --- heifer ADG by pen (new) ---
-    herd_statistics.heifer_average_daily_gain_by_pen = {"1": 1.5, "2": 1.2}
-    herd_statistics.heifer_average_daily_gain_by_animal_type = {
-        AnimalType.HEIFER_I: 0.8,
-        AnimalType.HEIFER_II: 0.9,
-        AnimalType.HEIFER_III: 1.0,
-    }
-
+@pytest.mark.parametrize("attribute, expected", DAILY_SCALAR_DEFAULTS.items(), ids=DAILY_SCALAR_DEFAULTS)
+def test_reset_daily_scalar(herd_statistics: HerdStatistics, attribute: str, expected: int | float | None) -> None:
+    """Reset a populated daily statistic to its expected default."""
+    setattr(herd_statistics, attribute, 7 if isinstance(expected, int) else 7.5)
     herd_statistics.reset_daily_stats()
-
-    # --- population counts ---
-    assert herd_statistics.calf_num == 0
-    assert herd_statistics.heiferI_num == 0
-    assert herd_statistics.heiferII_num == 0
-    assert herd_statistics.heiferIII_num == 0
-    assert herd_statistics.cow_num == 0
-
-    # --- event counts ---
-    assert herd_statistics.stillborn_calf_num == 0
-    assert herd_statistics.sold_calf_num == 0
-    assert herd_statistics.dairy_male_sold_calf_num == 0
-    assert herd_statistics.dairy_female_sold_calf_num == 0
-    assert herd_statistics.beef_sold_calf_num == 0
-    assert herd_statistics.sold_cow_low_production_num == 0
-    assert herd_statistics.bought_heifer_num == 0
-    assert herd_statistics.sold_heiferII_num == 0
-    assert herd_statistics.cow_herd_exit_num == 0
-    assert herd_statistics.sold_cow_num == 0
-    assert herd_statistics.born_calf_num == 0
-
-    # --- percentages ---
-    assert herd_statistics.calf_percent == 0.0
-    assert herd_statistics.heiferI_percent == 0.0
-    assert herd_statistics.heiferII_percent == 0.0
-    assert herd_statistics.heiferIII_percent == 0.0
-    assert herd_statistics.cow_percent == 0.0
-
-    # --- reproduction procedure counts ---
-    assert herd_statistics.CIDR_count == 0
-    assert herd_statistics.preg_check_num_h == 0
-    assert herd_statistics.preg_check_num == 0
-    assert herd_statistics.GnRH_injection_num_h == 0
-    assert herd_statistics.GnRH_injection_num == 0
-    assert herd_statistics.PGF_injection_num_h == 0
-    assert herd_statistics.PGF_injection_num == 0
-    assert herd_statistics.ai_num_h == 0
-    assert herd_statistics.ai_num == 0
-    assert herd_statistics.semen_num_h == 0
-    assert herd_statistics.semen_num == 0
-    assert herd_statistics.ed_period_h == 0
-    assert herd_statistics.ed_period == 0
-
-    # --- cow status counts ---
-    assert herd_statistics.open_cow_num == 0
-    assert herd_statistics.preg_cow_num == 0
-    assert herd_statistics.vwp_cow_num == 0
-    assert herd_statistics.milking_cow_num == 0
-    assert herd_statistics.dry_cow_num == 0
-
-    # --- deaths by stage: all zeroed, keys preserved ---
-    assert all(v == 0 for v in herd_statistics.animals_deaths_by_stage.values())
-    assert set(herd_statistics.animals_deaths_by_stage.keys()) == {
-        AnimalType.CALF,
-        AnimalType.HEIFER_I,
-        AnimalType.HEIFER_II,
-        AnimalType.HEIFER_III,
-        AnimalType.LAC_COW,
-        AnimalType.DRY_COW,
-    }
-
-    # --- cow status percentages ---
-    assert herd_statistics.preg_cow_percent == 0.0
-    assert herd_statistics.dry_cow_percent == 0.0
-    assert herd_statistics.milking_cow_percent == 0.0
-    assert herd_statistics.non_preg_cow_percent == 0.0
-
-    # --- averages ---
-    assert herd_statistics.avg_days_in_milk == 0.0
-    assert herd_statistics.avg_days_in_preg == 0.0
-    assert herd_statistics.avg_cow_body_weight == 0.0
-    assert herd_statistics.avg_parity_num == 0.0
-    assert herd_statistics.avg_calving_interval == 0.0
-    assert herd_statistics.avg_breeding_to_preg_time == 0.0
-    assert herd_statistics.avg_heifer_culling_age == 0.0
-    assert herd_statistics.avg_cow_culling_age == 0.0
-    assert herd_statistics.avg_mature_body_weight == 0.0
-
-    # --- milk ---
-    assert herd_statistics.daily_milk_production == 0.0
-    assert herd_statistics.herd_milk_fat_kg == 0.0
-    assert herd_statistics.herd_milk_fat_percent == 0.0
-    assert herd_statistics.herd_milk_protein_kg == 0.0
-    assert herd_statistics.herd_milk_protein_percent == 0.0
-
-    # --- heifer ADG by pen: existing keys set to None, keys preserved ---
-    assert set(herd_statistics.heifer_average_daily_gain_by_pen.keys()) == {"1", "2"}
-    assert herd_statistics.heifer_average_daily_gain_by_pen["1"] is None
-    assert herd_statistics.heifer_average_daily_gain_by_pen["2"] is None
-
-    # --- heifer ADG by animal type: all None ---
-    assert herd_statistics.heifer_average_daily_gain_by_animal_type[AnimalType.HEIFER_I] is None
-    assert herd_statistics.heifer_average_daily_gain_by_animal_type[AnimalType.HEIFER_II] is None
-    assert herd_statistics.heifer_average_daily_gain_by_animal_type[AnimalType.HEIFER_III] is None
+    assert getattr(herd_statistics, attribute) == expected
 
 
-def test_reset_parity(herd_statistics: HerdStatistics) -> None:
-    """Test that reset_parity resets parity-based attributes correctly."""
-    # Set non-zero values
-    herd_statistics.num_cow_for_parity["1"] = 5
-    herd_statistics.avg_calving_to_preg_time["2"] = 45.0
-    herd_statistics.percent_cow_for_parity["3"] = 75.0
-    herd_statistics.avg_age_for_parity["1"] = 24.0
-    herd_statistics.avg_age_for_calving["2"] = 30.0
+@pytest.mark.parametrize("attribute", [name for name, value in DAILY_SCALAR_DEFAULTS.items() if value is None])
+def test_reset_nullable_zero(herd_statistics: HerdStatistics, attribute: str) -> None:
+    """Reset a valid zero observation to the missing-observation value."""
+    setattr(herd_statistics, attribute, 0.0)
+    herd_statistics.reset_daily_stats()
+    assert getattr(herd_statistics, attribute) is None
 
+
+def test_reset_daily_deaths(herd_statistics: HerdStatistics) -> None:
+    """Reset deaths for every animal stage."""
+    herd_statistics.animals_deaths_by_stage = dict.fromkeys(DEATH_DEFAULTS, 5)
+    herd_statistics.reset_daily_stats()
+    assert herd_statistics.animals_deaths_by_stage == DEATH_DEFAULTS
+
+
+@pytest.mark.parametrize("pen_data", [{}, {"1": 1.5}, {"1": 1.5, "2": None, "3": 0.0}])
+def test_reset_daily_gain_by_pen(herd_statistics: HerdStatistics, pen_data: dict[str, float | None]) -> None:
+    """Reset pen gains without removing existing pen IDs."""
+    herd_statistics.heifer_average_daily_gain_by_pen = pen_data.copy()
+    herd_statistics.reset_daily_stats()
+    assert herd_statistics.heifer_average_daily_gain_by_pen == dict.fromkeys(pen_data, None)
+
+
+def test_reset_daily_gain_by_animal_type(herd_statistics: HerdStatistics) -> None:
+    """Reset gain for every heifer type."""
+    herd_statistics.heifer_average_daily_gain_by_animal_type = dict.fromkeys(HEIFER_ADG_DEFAULTS, 1.5)
+    herd_statistics.reset_daily_stats()
+    assert herd_statistics.heifer_average_daily_gain_by_animal_type == HEIFER_ADG_DEFAULTS
+
+
+@pytest.mark.parametrize("attribute, expected", PARITY_DEFAULTS.items(), ids=PARITY_DEFAULTS)
+def test_reset_parity(herd_statistics: HerdStatistics, attribute: str, expected: int | float) -> None:
+    """Reset all parity categories while preserving their keys."""
+    setattr(herd_statistics, attribute, dict.fromkeys(PARITY_KEYS, 7))
     herd_statistics.reset_parity()
-
-    assert all(value == 0 for value in herd_statistics.num_cow_for_parity.values())
-    assert all(value == 0 for value in herd_statistics.avg_calving_to_preg_time.values())
-    assert all(value == 0.0 for value in herd_statistics.percent_cow_for_parity.values())
-    assert all(value == 0.0 for value in herd_statistics.avg_age_for_parity.values())
-    assert all(value == 0.0 for value in herd_statistics.avg_age_for_calving.values())
+    assert getattr(herd_statistics, attribute) == dict.fromkeys(PARITY_KEYS, expected)
 
 
-def test_reset_cull_reason_stats(herd_statistics: HerdStatistics) -> None:
-    """Test that reset_cull_reason_stats resets cull reason-based attributes correctly."""
-    # Set non-zero values
-    herd_statistics.cull_reason_stats[animal_constants.DEATH_CULL] = 3
-    herd_statistics.cull_reason_stats_percent[animal_constants.ACUTE_SALE_CULL] = 40.5
-
+@pytest.mark.parametrize("attribute, expected", CULL_DEFAULTS.items(), ids=CULL_DEFAULTS)
+def test_reset_cull_reason_stats(herd_statistics: HerdStatistics, attribute: str, expected: int | float) -> None:
+    """Reset all culling reasons while preserving their keys."""
+    setattr(herd_statistics, attribute, dict.fromkeys(CULL_REASONS, 7))
     herd_statistics.reset_cull_reason_stats()
+    assert getattr(herd_statistics, attribute) == dict.fromkeys(CULL_REASONS, expected)
 
-    assert all(value == 0 for value in herd_statistics.cull_reason_stats.values())
-    assert all(value == 0.0 for value in herd_statistics.cull_reason_stats_percent.values())
+
+@pytest.mark.parametrize("reset_method", ["reset_daily_stats", "reset_parity", "reset_cull_reason_stats"])
+def test_reset_preserves_non_target_statistics(herd_statistics: HerdStatistics, reset_method: str) -> None:
+    """Ensure each reset leaves statistics outside its scope unchanged."""
+    daily_attributes = set(DAILY_SCALAR_DEFAULTS) | {
+        "animals_deaths_by_stage",
+        "heifer_average_daily_gain_by_pen",
+        "heifer_average_daily_gain_by_animal_type",
+    }
+    reset_attributes = {
+        "reset_daily_stats": daily_attributes,
+        "reset_parity": set(PARITY_DEFAULTS),
+        "reset_cull_reason_stats": set(CULL_DEFAULTS),
+    }
+    all_attributes = set(DAILY_SCALAR_DEFAULTS) | set(MUTABLE_DEFAULTS) | {"herd_num"}
+    for attribute in all_attributes:
+        value = getattr(herd_statistics, attribute)
+        if isinstance(value, dict):
+            value.update(dict.fromkeys(value or {"1": None}, 7))
+        elif isinstance(value, list):
+            value.append({"id": 1})
+        else:
+            setattr(herd_statistics, attribute, 7)
+
+    preserved = {
+        name: deepcopy(getattr(herd_statistics, name)) for name in all_attributes - reset_attributes[reset_method]
+    }
+    getattr(herd_statistics, reset_method)()
+    for attribute, expected in preserved.items():
+        assert getattr(herd_statistics, attribute) == expected, attribute
+
+
+@pytest.mark.parametrize("reset_method", ["reset_daily_stats", "reset_parity", "reset_cull_reason_stats"])
+def test_repeated_reset(herd_statistics: HerdStatistics, reset_method: str) -> None:
+    """Ensure repeated resets do not change already-reset statistics."""
+    reset = getattr(herd_statistics, reset_method)
+    reset()
+    attributes = set(DAILY_SCALAR_DEFAULTS) | set(MUTABLE_DEFAULTS) | {"herd_num"}
+    expected = {name: deepcopy(getattr(herd_statistics, name)) for name in attributes}
+    reset()
+    assert {name: getattr(herd_statistics, name) for name in attributes} == expected

@@ -282,7 +282,7 @@ class CalfRetentionPolicy:
                 "female calves born (for example, lower the male calf rate or use sexed semen) or "
                 "lower annual_keep_female_calf_num. To avoid this error, use the 'rate' retention method."
             )
-            self.om.add_error("Female-calf keep target unreachable", message, info_map)
+            self.om.add_error("Female-calf keep-target unreachable", message, info_map)
             raise RuntimeError(message)
 
         self.om.add_warning(

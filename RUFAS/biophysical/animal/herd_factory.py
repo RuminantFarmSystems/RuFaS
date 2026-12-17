@@ -425,7 +425,40 @@ class HerdFactory:
             self._heiferIs_update()
             self._calves_update()
 
+        self._redraw_generated_animal_genetics()
         return self.pre_animal_population
+
+    def _redraw_generated_animal_genetics(self) -> None:
+        """
+        Redraws the genetics of the generated animals for their birth years.
+
+        Notes
+        -----
+        The herd is generated without advancing the simulation date, so every generated animal draws its genetics as
+        if it were born in the simulation start year. Once the herd is generated, the birth year of each animal is
+        backtracked from its age, the same way as for animals loaded from input data, and its genetics and genetic
+        history are reset for that birth year. The estimated breeding values and ranking indexes of each group are
+        then updated, also the same way as for animals loaded from input data. Replacement animals are skipped
+        because their genetics are drawn again when they are bought.
+
+        """
+        if not AnimalConfig.simulate_genetics:
+            return
+        population = self.pre_animal_population
+        generated_groups = [
+            population.calves,
+            population.heiferIs,
+            population.heiferIIs,
+            population.heiferIIIs,
+            population.cows,
+        ]
+        for group in generated_groups:
+            for animal in group:
+                birth_year = Utility.back_track_birth_date(animal.days_born, self.time.current_date).year
+                animal.genetics = Genetics(birth_year=birth_year, animal_type=animal.animal_type)
+                animal.genetic_history.clear()
+                animal.update_genetic_history(simulation_day=self.time.simulation_day)
+            self._update_genetic_values(group)
 
     def _backtrack_animal_birth_date(self, days_born: int, time: RufasTime) -> str:
         """
@@ -517,7 +550,17 @@ class HerdFactory:
             [animal.genetics for animal in animals if animal.genetics is not None]
         )
         for animal in animals:
-            assert animal.genetics is not None
+            if animal.genetics is None:
+                error_message = (
+                    f"Animal {animal.id} has no genetics, so its estimated breeding values and ranking index cannot "
+                    "be updated. Every animal needs genetics when genetics are simulated."
+                )
+                om.add_error(
+                    "Missing animal genetics",
+                    error_message,
+                    info_map={"class": self.__class__.__name__, "function": self._update_genetic_values.__name__},
+                )
+                raise ValueError(error_message)
             animal.genetics.calculate_ebv_and_ranking_index(
                 animal.animal_type, mean_tbv_fat, mean_tbv_protein, animal.calves
             )
@@ -711,7 +754,7 @@ class HerdFactory:
                 timestamp: str = datetime.datetime.now().strftime("%d-%b-%Y_%a_%H-%M-%S")
                 save_path = Path.joinpath(self.save_animals_path, f"animal_population-{timestamp}.json")
                 om.dict_to_file_json(
-                    self.pre_animal_population.__repr__(),
+                    self.pre_animal_population.to_dict(),
                     save_path,
                     minify_output_file=True,
                 )

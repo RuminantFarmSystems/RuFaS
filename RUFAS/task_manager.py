@@ -110,6 +110,10 @@ EXCLUSIVE_TASK_TYPES = [
     TaskType.END_TO_END_TESTING,
     TaskType.UPDATE_E2E_TEST_RESULTS,
 ]
+END_TO_END_TESTING_TASK_TYPES = [
+    TaskType.END_TO_END_TESTING,
+    TaskType.UPDATE_E2E_TEST_RESULTS,
+]
 
 
 class TaskManager:
@@ -120,7 +124,7 @@ class TaskManager:
     def __init__(self) -> None:
         self.output_manager = OutputManager()
 
-    def start(
+    def start(  # noqa: C901
         self,
         metadata_path: Path,
         verbosity: LogVerbosity | None,
@@ -190,7 +194,7 @@ class TaskManager:
             "class": TaskManager.__name__,
             "function": TaskManager.start.__name__,
         }
-        self.output_manager.add_log("Task Manager Start", "Task Manager Started.", info_map)
+        self.output_manager.add_log("TaskManager start", "TaskManager started.", info_map)
 
         is_data_valid = self.input_manager.start_data_processing(
             metadata_path=metadata_path, input_root=Path(""), task_id="TASK MANAGER", cross_validation_file_paths=None
@@ -216,21 +220,35 @@ class TaskManager:
             )
             raise Exception("Task Manager's input data is invalid.")
 
+        parsed_single_run_args, parsed_multi_run_args = self._parse_input_tasks()
+
+        is_e2e_execution = any(task["task_type"] in END_TO_END_TESTING_TASK_TYPES for task in parsed_multi_run_args)
+
+        if is_e2e_execution and task_config["use_dedicated_e2e_output_directory"]:
+            e2e_output_directory = self._prepare_e2e_output_directory(
+                output_directory=output_directory,
+                e2e_output_subdirectory=task_config["e2e_output_subdirectory"],
+            )
+
+            for task_args in parsed_multi_run_args:
+                task_args["json_output_directory"] = e2e_output_directory
+
         workers: int = task_config["parallel_workers"]
         self.output_manager.add_log(
-            "Task Manager workers", f"Task Manager is going to run {workers} in parallel.", info_map
+            "TaskManager workers",
+            f"TaskManager is going to run {workers} in parallel.",
+            info_map,
         )
         self.pool = multiprocessing.Pool(workers, maxtasksperchild=1) if workers > 1 else None
-        parsed_single_run_args, parsed_multi_run_args = self._parse_input_tasks()
         self.output_manager.add_log(
-            "Task Manager parsed tasks",
+            "TaskManager parsed tasks",
             f"Parsed {len(parsed_single_run_args) + len(parsed_multi_run_args)} tasks args.",
             info_map,
         )
         expanded_args = self._expand_multi_runs_to_single_runs(parsed_multi_run_args)
         runnable_args = parsed_single_run_args + expanded_args
         self.output_manager.add_log(
-            "Task Manager expanded tasks",
+            "TaskManager expanded tasks",
             f"Expanded task args to {len(runnable_args)}. Starting the tasks...",
             info_map,
         )
@@ -343,8 +361,8 @@ class TaskManager:
                 rufas_version = tomllib.load(pyproject_file)["project"]["version"]
         except Exception as e:
             self.output_manager.add_error(
-                "Error reading RUFAS version",
-                f"Unable to read RUFAS version from pyproject.toml file. {e}",
+                "Error reading RuFaS version",
+                f"Unable to read RuFaS version from pyproject.toml file. {e}",
                 {"class": self.__class__.__name__, "function": self.get_rufas_version.__name__},
             )
             return "Unknown"
@@ -426,7 +444,7 @@ class TaskManager:
             if user_python_version not in specifier:
                 self.output_manager.add_error(
                     "Python version mismatch",
-                    f"RUFAS requires Python {requires_python}, but you are using Python {user_python_version}. "
+                    f"RuFaS requires Python {requires_python}, but you are using Python {user_python_version}. "
                     "Please upgrade or downgrade your Python version to match the required version range.",
                     {"class": TaskManager.__name__, "function": TaskManager.check_python_version.__name__},
                 )
@@ -476,7 +494,7 @@ class TaskManager:
         tasks_from_input = task_config.get("tasks")
         if not tasks_from_input:
             self.output_manager.add_error(
-                "TaskManager Task Config Error",
+                "TaskManager task config error",
                 "No tasks found in task input config.",
                 info_map={
                     "class": TaskManager.__name__,
@@ -495,7 +513,7 @@ class TaskManager:
                     f"Conflicting task types: {', '.join(conflicting_task_types)}."
                 )
                 self.output_manager.add_error(
-                    "Task Type Conflict",
+                    "TaskType conflict",
                     error_message,
                     info_map={
                         "class": TaskManager.__name__,
@@ -536,7 +554,7 @@ class TaskManager:
             random_seeds = input_task.get("random_seeds", [0])
             if not isinstance(random_seeds, list) or not random_seeds:
                 self.output_manager.add_error(
-                    "Invalid Random Seeds",
+                    "Invalid random seeds",
                     "Random seeds must be provided as a non-empty list, or omitted to use the default seed [0].",
                     info_map={"class": TaskManager.__name__, "function": self._parse_input_tasks.__name__},
                 )
@@ -550,7 +568,7 @@ class TaskManager:
                 random_seeds = input_task.pop("random_seeds")
                 if input_task["task_type"] == TaskType.SIMULATION_SINGLE_RUN and len(random_seeds) != 1:
                     self.output_manager.add_error(
-                        "Single Run Random Seed Error",
+                        "Single run random seed error",
                         "SIMULATION_SINGLE_RUN task type requires exactly one random seed, but the specified "
                         f"random seeds list contains {len(random_seeds)} seeds. Check task input specifications "
                         "and confirm the task type and random seeds selected.",
@@ -780,6 +798,82 @@ class TaskManager:
 
         return expanded_args
 
+    def _prepare_e2e_output_directory(
+        self,
+        output_directory: Path,
+        e2e_output_subdirectory: str,
+    ) -> Path:
+        """
+        Prepares a clean directory for end-to-end testing results.
+
+        Parameters
+        ----------
+        output_directory : Path
+            The general output directory specified by the user.
+        e2e_output_subdirectory : str
+            The name of the dedicated subdirectory for end-to-end testing results.
+
+        Returns
+        -------
+        Path
+            The prepared directory for end-to-end testing results.
+
+        Raises
+        ------
+        ValueError
+            If the specified subdirectory is invalid, is a symbolic link,
+            or resolves outside the general output directory.
+
+        Notes
+        -----
+        Existing end-to-end testing results are removed to prevent them from
+        being included in subsequent averaging and comparison operations.
+        """
+        subdirectory = Path(e2e_output_subdirectory)
+
+        if subdirectory.name != e2e_output_subdirectory or subdirectory in (Path("."), Path("..")):
+            error_message = (
+                f"Invalid end-to-end testing output subdirectory: '{e2e_output_subdirectory}'. "
+                "The subdirectory must be a single directory name."
+            )
+            self.output_manager.add_error(
+                "E2E output directory error",
+                error_message,
+                info_map={
+                    "class": self.__class__.__name__,
+                    "function": self._prepare_e2e_output_directory.__name__,
+                },
+            )
+            raise ValueError(error_message)
+
+        e2e_output_directory = output_directory / subdirectory
+
+        if e2e_output_directory.is_symlink() or e2e_output_directory.resolve().parent != output_directory.resolve():
+            error_message = f"Invalid end-to-end testing output directory: {e2e_output_directory}"
+            self.output_manager.add_error(
+                "E2E output directory error",
+                error_message,
+                info_map={
+                    "class": self.__class__.__name__,
+                    "function": self._prepare_e2e_output_directory.__name__,
+                },
+            )
+            raise ValueError(error_message)
+
+        e2e_output_directory.mkdir(parents=True, exist_ok=True)
+        Utility.empty_dir(e2e_output_directory)
+
+        self.output_manager.add_log(
+            "End-to-end testing output directory creation",
+            f"Prepared clean directory for end-to-end testing results: {e2e_output_directory}.",
+            {
+                "class": TaskManager.__name__,
+                "function": self._prepare_e2e_output_directory.__name__,
+            },
+        )
+
+        return e2e_output_directory
+
     def _run_tasks(
         self,
         single_run_args: list[dict[str, Any]],
@@ -948,12 +1042,8 @@ class TaskManager:
         }
         try:
             task_type: TaskType = args["task_type"]
-            is_end_to_end_test = (
-                True if task_type in [TaskType.END_TO_END_TESTING, TaskType.UPDATE_E2E_TEST_RESULTS] else False
-            )
-            should_flush_im_pool = (
-                False if task_type in [TaskType.END_TO_END_TESTING, TaskType.UPDATE_E2E_TEST_RESULTS] else True
-            )
+            is_end_to_end_test = True if task_type in END_TO_END_TESTING_TASK_TYPES else False
+            should_flush_im_pool = False if task_type in END_TO_END_TESTING_TASK_TYPES else True
             output_manager.run_startup_sequence(
                 verbosity=LogVerbosity(args["log_verbosity"]) if verbosity is None else verbosity,
                 exclude_info_maps=args["exclude_info_maps"],
@@ -1104,7 +1194,7 @@ class TaskManager:
         """Helper function to group together end to end testing runs by simulation type."""
         e2e_groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
         for args in runnable_args:
-            if args["task_type"] in [TaskType.END_TO_END_TESTING, TaskType.UPDATE_E2E_TEST_RESULTS]:
+            if args["task_type"] in END_TO_END_TESTING_TASK_TYPES:
                 e2e_groups[args["e2e_group"]].append(args)
         return e2e_groups
 
@@ -1330,7 +1420,7 @@ class TaskManager:
                 )
             else:
                 output_manager.add_error(
-                    "E2E Testing Error",
+                    "E2E testing error",
                     "At stage of processing e2e testing group and task is neither e2e task or update e2e results task.",
                     info_map={
                         "class": TaskManager.__name__,

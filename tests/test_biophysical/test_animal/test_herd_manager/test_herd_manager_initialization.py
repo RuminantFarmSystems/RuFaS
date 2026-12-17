@@ -270,7 +270,7 @@ def test_init_raises_runtime_error_when_herd_population_is_none(mocker: MockerFi
         )
 
     mock_om.add_error.assert_called_once_with(
-        "Herd population is None.",
+        "Herd population is None",
         "Expected there to be a herd and got None from HerdFactory.",
         info_map={
             "class": HerdManager.__name__,

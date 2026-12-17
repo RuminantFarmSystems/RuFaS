@@ -322,7 +322,7 @@ def test_report_manure_stream_invalid_type(mock_separator: Separator, time: Rufa
         mock_separator._report_manure_stream(invalid_input, "error_stream", time.simulation_day)
 
     mock_om.add_error.assert_called_once_with(
-        "Manure Stream Type Error",
+        "ManureStream type error",
         "This function requires either a ManureStream instance or a dictionary.",
         {
             "class": "Separator",
@@ -343,7 +343,7 @@ def test_report_manure_stream_mismatched_keys(
         mock_separator._report_manure_stream(invalid_manure_dict, "mismatch_stream", time.simulation_day)
 
     mock_om.add_error.assert_called_once_with(
-        "Manure Stream Keys Error",
+        "ManureStream keys error",
         f"Expected keys: {set(ManureStream.MANURE_STREAM_UNITS.keys())}, received: {{'wrong_key'}}.",
         {
             "class": "Separator",

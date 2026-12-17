@@ -128,18 +128,18 @@ class ManureManager:
         Raises
         ------
         ValueError
+            If a manure stream has no pen manure data or no first-processor name.
+        KeyError
             If a first-processor name is not found in the list of all processors.
 
         """
-        for stream in manure_streams.values():
-            assert stream.pen_manure_data is not None
-            first_processor_name = stream.pen_manure_data.first_processor
+        for stream_name, stream in manure_streams.items():
+            first_processor_name = self._get_first_processor_name(stream_name, stream)
             try:
-                assert first_processor_name is not None
                 first_processor = self.all_processors[first_processor_name]
             except KeyError:
                 self._om.add_error(
-                    "Unknown First-Processor Name",
+                    "Unknown first-processor name",
                     f"Processor '{first_processor_name}' not found in the system. "
                     f"Here are currently defined processors: {self.all_processors.keys()}",
                     {"class": self.__class__.__name__, "function": self.run_daily_update.__name__},
@@ -167,6 +167,45 @@ class ManureManager:
 
         self._manure_nutrient_manager.reset_nutrient_pools()
         self._build_nutrient_pools()
+
+    def _get_first_processor_name(self, stream_name: str, stream: ManureStream) -> str:
+        """
+        Gets the name of the first processor that a manure stream is sent to.
+
+        Parameters
+        ----------
+        stream_name : str
+            The name of the manure stream.
+        stream : ManureStream
+            The manure stream to get the first processor of.
+
+        Returns
+        -------
+        str
+            The name of the first processor of the manure stream.
+
+        Raises
+        ------
+        ValueError
+            If the manure stream has no pen manure data or no first-processor name.
+
+        """
+        info_map = {"class": self.__class__.__name__, "function": self._get_first_processor_name.__name__}
+        if stream.pen_manure_data is None:
+            error_message = (
+                f"Manure stream '{stream_name}' has no pen manure data, so its first processor is unknown. Every "
+                "manure stream sent to the manure module needs pen manure data."
+            )
+            self._om.add_error("Missing PenManureData", error_message, info_map)
+            raise ValueError(error_message)
+        if stream.pen_manure_data.first_processor is None:
+            error_message = (
+                f"Manure stream '{stream_name}' has no first processor to send its manure to. For a parlor stream, "
+                "set 'first_parlor_processor' for the pen; for any other stream, set its 'first_processor'."
+            )
+            self._om.add_error("Missing first-processor name", error_message, info_map)
+            raise ValueError(error_message)
+        return stream.pen_manure_data.first_processor
 
     def _build_nutrient_pools(self) -> None:
         """Build the pool for aggregated storage type."""
@@ -235,7 +274,7 @@ class ManureManager:
             origin_key = f"{processor_name}_{output_key}_output"
         else:
             self._om.add_error(
-                "Invalid Output Key",
+                "Invalid output key",
                 f"Unexpected output key '{output_key}' from processor '{processor_name}'.",
                 {"class": self.__class__.__name__, "function": "run_daily_update"},
             )
@@ -269,7 +308,7 @@ class ManureManager:
         for origin, destinations in self._adjacency_matrix.items():
             if destinations[origin] != 0:
                 self._om.add_error(
-                    "Manure Processor Adjacency Matrix Error",
+                    "Manure processor adjacency matrix error",
                     f"The diagonal for origin {origin} is not 0.",
                     info_map={"class": self.__class__.__name__, "function": self._validate_adjacency_matrix.__name__},
                 )
@@ -277,7 +316,7 @@ class ManureManager:
             column_sum = sum(destinations.values())
             if not math.isclose(column_sum, 0, abs_tol=1e-8) and not math.isclose(column_sum, 1, abs_tol=1e-8):
                 self._om.add_error(
-                    "Manure Processor Adjacency Matrix Error",
+                    "Manure processor adjacency matrix error",
                     f"Sum for {origin} column must be 0 or 1, but got {column_sum}",
                     info_map={"class": self.__class__.__name__, "function": self._validate_adjacency_matrix.__name__},
                 )
@@ -320,7 +359,7 @@ class ManureManager:
 
         if len(sorted_order) != len(all_nodes):
             self._om.add_error(
-                "Manure Processor Adjacency Matrix Error",
+                "Manure processor adjacency matrix error",
                 "Cycle detected — topological sort not possible.",
                 info_map={"class": self.__class__.__name__, "function": self._traverse_adjacency_matrix.__name__},
             )
@@ -370,7 +409,7 @@ class ManureManager:
 
                 if solid_value > 0.0 and liquid_value > 0.0:
                     self._om.add_error(
-                        "Manure Processor Adjacency Matrix Error",
+                        "Manure processor adjacency matrix error",
                         f"Invalid output split in '{separator_name}': destination '{destination}' "
                         f"receives from both solid and liquid outputs (solid={solid_value}, liquid={liquid_value})",
                         info_map={"class": self.__class__.__name__, "function": self._merge_separator_rows.__name__},
@@ -504,7 +543,7 @@ class ManureManager:
                 unique_processor_names.add(processor_name)
         if len(duplicate_processor_names) > 0:
             self._om.add_error(
-                "Duplicate Processor Definitions.",
+                "Duplicate processor definitions",
                 f"Duplicate Processor Definitions found for {duplicate_processor_names}.",
                 info_map,
             )
@@ -576,10 +615,10 @@ class ManureManager:
         for processor_name in processor_names_in_connection_map:
             if processor_name not in processor_configs_by_name:
                 unknown_processor_names.add(processor_name)
-                self._om.add_error("Unknown Processor Name.", f"No configuration found for {processor_name}.", info_map)
+                self._om.add_error("Unknown processor name", f"No configuration found for {processor_name}.", info_map)
         if len(unknown_processor_names) > 0:
             self._om.add_error(
-                "Manure Processor Setup Error",
+                "Manure processor setup error",
                 f"Unknown Processor: no processor config found for {unknown_processor_names}.",
                 info_map={
                     "class": self.__class__.__name__,
@@ -618,13 +657,13 @@ class ManureManager:
             if processor_name not in processor_connections_by_name:
                 processors_without_connection_definition.add(processor_name)
                 self._om.add_error(
-                    "Undefined Processor Connection.",
+                    "Undefined processor connection",
                     f"No routing configurations found for {processor_name}.",
                     info_map,
                 )
         if len(processors_without_connection_definition) > 0:
             self._om.add_error(
-                "Undefined Routing Connections.",
+                "Undefined routing connections",
                 f"Undefined Routing Connections for {processors_without_connection_definition}.",
                 info_map,
             )
@@ -1195,6 +1234,11 @@ class ManureManager:
         NutrientRequestResults | None
             Results carrying the combined contents of every DailySpread processor, or ``None`` if no
             DailySpread manure was available.
+
+        Raises
+        ------
+        TypeError
+            If a storage grouped with the DailySpread storages is not a DailySpread.
         """
         daily_spread_storages, _ = self._split_storages_by_daily_spread()
         nitrogen = 0.0
@@ -1204,7 +1248,18 @@ class ManureManager:
         volatile_solids = 0.0
         lignin = 0.0
         for storage in daily_spread_storages:
-            assert isinstance(storage, DailySpread)
+            if not isinstance(storage, DailySpread):
+                error_message = (
+                    f"Storage '{storage.name}' was grouped with the daily spread storages but is a "
+                    f"{type(storage).__name__}. Only daily spread storages can have all of their available manure "
+                    "spread."
+                )
+                self._om.add_error(
+                    "Unexpected storage type",
+                    error_message,
+                    {"class": self.__class__.__name__, "function": self._handle_spread_all_available_manure.__name__},
+                )
+                raise TypeError(error_message)
             stream = storage.available_for_field_application
             nitrogen += stream.nitrogen
             phosphorus += stream.phosphorus

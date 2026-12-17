@@ -70,3 +70,9 @@ DataCollectionApp/schema/*
 !DataCollectionApp/schema/.keep
 
 docs/_build/
+
+# Ignore files from R programming language and Rstudio
+.Rproj*
+*.Rproj*
+.Rproj.user
+.Rhistory

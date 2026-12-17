@@ -3,6 +3,8 @@
   "input_data_csv_export_path": "output/saved_input_data/.",
   "input_data_csv_import_path": ".",
   "export_input_data_to_csv": false,
+  "use_dedicated_e2e_output_directory": true,
+  "e2e_output_subdirectory": "end_to_end_testing",
   "tasks": [
     {
       "task_type": "END_TO_END_TESTING",

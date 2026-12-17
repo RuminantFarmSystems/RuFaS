@@ -49,13 +49,18 @@ class Hay(Storage):
     def __init__(self, config: dict[str, str | float | list[str]]) -> None:
         super().__init__(config)
         bale_size = config["bale_size"]
-        assert isinstance(bale_size, (float, int))
+        if not isinstance(bale_size, (float, int)):
+            raise self._log_invalid_config_value_error("bale_size", bale_size, "a number")
         self.bale_size: float = bale_size
         target_dry_matter = config["target_dry_matter"]
-        assert isinstance(target_dry_matter, (float, int))
+        if not isinstance(target_dry_matter, (float, int)):
+            raise self._log_invalid_config_value_error("target_dry_matter", target_dry_matter, "a number")
         self.target_dry_matter: float = target_dry_matter
         additional_dry_matter_loss_coefficient = config["additional_dry_matter_loss_coefficient"]
-        assert isinstance(additional_dry_matter_loss_coefficient, (float, int))
+        if not isinstance(additional_dry_matter_loss_coefficient, (float, int)):
+            raise self._log_invalid_config_value_error(
+                "additional_dry_matter_loss_coefficient", additional_dry_matter_loss_coefficient, "a number"
+            )
         self.additional_dry_matter_loss_coefficient: float = additional_dry_matter_loss_coefficient
 
     def process_degradations(self, weather: Weather, time: RufasTime) -> None:

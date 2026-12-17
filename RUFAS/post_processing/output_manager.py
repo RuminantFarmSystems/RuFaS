@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import logging
 import os
 import sys
@@ -20,6 +19,7 @@ from RUFAS.rufas_time import RufasTime
 from RUFAS.util import Utility
 
 NON_FILTER_FILE_SUFFIXES = ("must_change_variables.json", "accepted_ranges.json")
+logger = get_logger(__name__)
 
 
 class OutputManager:
@@ -54,10 +54,15 @@ class OutputManager:
                 "comparison": "e2e_comparison_",
             }
             self.time: RufasTime | None = None
-            self.file_manager = FileManager(self.__metadata_prefix, self._filter_prefixes)
-            self.pool_manager = PoolManager(self.file_manager)
+            self.file_manager = FileManager(
+                metadata_prefix_getter=lambda: self.__metadata_prefix, supported_prefixes=self._filter_prefixes
+            )
+            self.pool_manager = PoolManager(
+                self.file_manager,
+                time_getter=lambda: self.time,
+                exclude_info_maps_getter=lambda: self._exclude_info_maps_flag,
+            )
             self.output_config_validator = OutputConfigValidator()
-            self._logger = get_logger(self.__class__.__name__)
 
     @property
     def _filter_prefixes(self) -> dict[str, str]:
@@ -159,7 +164,6 @@ class OutputManager:
     def set_metadata_prefix(self, metadata_prefix: str) -> None:
         """Sets the metadata_prefix attribute."""
         self.__metadata_prefix = metadata_prefix
-        self.file_manager.metadata_prefix = metadata_prefix
 
     def set_exclude_info_maps_flag(self, exclude_info_maps: bool) -> None:
         """
@@ -207,7 +211,7 @@ class OutputManager:
         The filter files can be used to generate different output formats such as JSON, CSV, and graphical output.
         """
         info_map = self._info_map(self.save_results.__name__)
-        self.add_log("exclude_info_maps", f"exclude_info_maps flag set to {exclude_info_maps}", info_map)
+        self.add_log("Exclude info-maps flag set", f"exclude_info_maps flag set to {exclude_info_maps}", info_map)
         list_of_filter_files = self._list_filter_files_in_dir(filters_dir_path)
         report_generator = ReportGenerator(time=self.time)
         if self.pool_manager.chunkification:
@@ -219,7 +223,7 @@ class OutputManager:
             is_report = self._has_filter_prefix(filter_file, "report")
             if is_report:
                 self.add_log(
-                    "init_report_generation",
+                    "Init report generation",
                     f"Generating report for file: {filter_file}",
                     info_map | {"filter file": filter_file},
                 )
@@ -281,7 +285,7 @@ class OutputManager:
             return True
         filter_name = filter_content.get("name") if isinstance(filter_content, dict) else None
         self.add_error(
-            "Parsing error",
+            "Filter parsing error",
             f"Could not parse {filter_name=} in {filter_file=}, it has to have JSON blobs and have `filters` entry. "
             "The `filters` can only be skipped if `cross_references` entry is present and the purpose is to "
             "generate a derived report.",
@@ -385,7 +389,7 @@ class OutputManager:
             )
             cross_referenced_reports = ", ".join(f"'{report}'" for report in cross_ref_reports)
             self.add_warning(
-                "Report Generation Warning",
+                "Report generation warning",
                 "Reports generated have both cross references and data significant digits. "
                 f"Significant digits were limited for the following reports: {significant_digits_limited_reports}. "
                 f"Results may be affected for the following cross-referenced reports: {cross_referenced_reports}.",
@@ -441,7 +445,7 @@ class OutputManager:
                 )
                 for key, value in filtered_pool.items()
             }
-            self.add_log("Rounding Values", f"Rounded values to {significant_digits} significant digits", info_map)
+            self.add_log("Rounding values", f"Rounded values to {significant_digits} significant digits", info_map)
 
         if self._has_filter_prefix(filter_file, "json") and self.is_first_post_processing:
             self.file_manager.create_directory(json_dir)
@@ -488,13 +492,15 @@ class OutputManager:
         """
         info_map = self._info_map(self._generate_graph.__name__, filter_file=filter_file)
         if not produce_graphics:
-            self.add_warning("No Graphics", f"Graphic generation is disabled, skipping {filter_file=}", info_map)
+            self.add_warning(
+                "No graphics warning", f"Graphic generation is disabled, skipping {filter_file=}", info_map
+            )
             return
         try:
             graph_generator = GraphGenerator(self.time, self.__metadata_prefix)
             graph_generator.generate_graph(filtered_pool, filter_content, filter_file, graphics_dir, produce_graphics)
         except Exception as e:
-            self.add_error("graph generation exception", str(e), info_map)
+            self.add_error("Graph generation exception", str(e), info_map)
 
     def _has_filter_prefix(self, filter_file: str, filter_type: str) -> bool:
         """
@@ -610,49 +616,31 @@ class OutputManager:
             The output prefixes of the tasks that failed. They are summarized as not run, and any results files found
             for them are ignored because they were left by an earlier run.
         """
-        info_map = self._info_map(self.summarize_e2e_test_results.__name__)
         failed_e2e_groups = failed_e2e_groups or []
-        self.add_log(
-            "Attempting to open e2e test results directory",
-            "Opening e2e test results directory to read results files",
-            info_map,
-        )
         module_headers: list[str] = ["Animal", "CropAndSoil", "Manure", "Feed"]
+
         e2e_results_summary: dict[str, dict[str, bool | str]] = {
             prefix: {
                 header: "not run (task failed)" if prefix in failed_e2e_groups else "n/a" for header in module_headers
             }
             for prefix in output_prefixes
         }
-        for filename in os.listdir(json_output_directory):
-            if "comparison" not in filename.lower() or not filename.endswith(".json"):
-                continue
-            file_path = json_output_directory / filename
-            try:
-                with open(file_path, "r") as file:
-                    data: dict[str, Any] = json.load(file)
-            except Exception as exc:
-                self.add_error("File path invalid.", f"Failed to read {file_path}: {exc}", info_map)
-                continue
 
-            matched_prefix = next((prefix for prefix in output_prefixes if prefix.lower() in filename.lower()), None)
-            if matched_prefix is None:
-                self.add_error(
-                    "Invalid e2e output prefix", f"No matching output_prefix found in filename: {filename}", info_map
-                )
-                continue
-            if matched_prefix in failed_e2e_groups:
-                continue
-
-            for key, value in data.items():
-                if key == "DISCLAIMER":
-                    continue
-                module = self.file_manager.normalize_module_header(key)
-                e2e_results_summary[matched_prefix][module] = value["values"][0]
-
-        self.add_log(
-            "Successfully opened e2e test results directory", "Directory opened and files successfully read", info_map
+        comparison_results = self.file_manager.read_e2e_comparison_files(
+            json_output_directory,
+            output_prefixes,
+            failed_e2e_groups,
         )
+
+        for prefix, comparison_files in comparison_results.items():
+            for data in comparison_files:
+                for key, value in data.items():
+                    if key == "DISCLAIMER":
+                        continue
+
+                    module = self.file_manager.normalize_module_header(key)
+                    e2e_results_summary[prefix][module] = value["values"][0]
+
         self._print_e2e_results_summary(e2e_results_summary, e2e_random_seeds)
 
     def _print_e2e_results_summary(
@@ -732,7 +720,9 @@ class OutputManager:
         )
         filter_mode = "exclusion" if filter_by_exclusion else "inclusion"
         self.add_log(
-            "filtering_log", f"Performing filtering by {filter_mode} per filter's contents. {filter_name=}", info_map
+            "Filtering variables pool",
+            f"Performing filtering by {filter_mode} per filter's contents. {filter_name=}",
+            info_map,
         )
 
         filtered_pool: dict[str, POOL_ELEMENT_TYPE] = Utility.filter_dictionary(
@@ -741,7 +731,7 @@ class OutputManager:
             filter_by_exclusion=filter_by_exclusion,
         )
         self.add_log(
-            "num_filter_pattern_matches",
+            "Num filter pattern matches",
             f"There were {len(filtered_pool)} matches for filter pattern(s) in {filter_name=}.",
             info_map,
         )
@@ -875,7 +865,7 @@ class OutputManager:
 
             if not isinstance(selected_variables, list):
                 self.add_error(
-                    "Unpacking Pool Error",
+                    "Unpacking pool error",
                     f"Unable to unpack {key=} in the data pool, need a valid `variables` entry for this entry."
                     f"{is_data_in_dict=}, {selected_variables=}, see Wiki for proper setup details.",
                     self._info_map(
@@ -917,7 +907,7 @@ class OutputManager:
             If ``dir_path`` is not a valid directory.
         """
         info_map = self._info_map(self._list_filter_files_in_dir.__name__)
-        self.add_log("search_path_for_filenames_try", f"Attempting to search in {dir_path}.", info_map)
+        self.add_log("Search path for filenames attempt", f"Attempting to search in {dir_path}.", info_map)
         if not dir_path.is_dir():
             raise NotADirectoryError(f"The specified path {dir_path} must be a valid directory")
 
@@ -928,12 +918,12 @@ class OutputManager:
                 continue
             if not filename.startswith(supported_prefixes):
                 self.add_warning(
-                    "invalid filter file prefix", f"{filename} prefix is not in {list(supported_prefixes)}", info_map
+                    "Invalid filter file prefix", f"{filename} prefix is not in {list(supported_prefixes)}", info_map
                 )
                 continue
             filter_files.append(filename)
         self.add_log(
-            "search_path_for_filenames_success",
+            "Search path for filenames success",
             f"Successfully searched in {dir_path} and found {len(filter_files)} filter files.",
             info_map,
         )
@@ -981,7 +971,7 @@ class OutputManager:
         info_map : dict[str, Any] | None
             Additional context associated with the message.
         """
-        self._logger.log(
+        logger.log(
             level,
             message,
             extra={

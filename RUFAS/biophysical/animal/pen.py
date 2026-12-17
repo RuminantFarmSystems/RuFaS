@@ -422,7 +422,7 @@ class Pen:
             bedding_name: str = str(manure_stream["bedding_name"])
             if bedding_name not in bedding_configs_by_name:
                 om.add_error(
-                    "Unknown Bedding Name",
+                    "Unknown bedding name",
                     f"The bedding name '{bedding_name}' for pen {self.id} is not found in the bedding configs.",
                     info_map={
                         "class": self.__class__.__name__,
@@ -790,12 +790,32 @@ class Pen:
         parlor_stream : ManureStream | None
             The resulting parlor stream, or None if not applicable.
 
+        Raises
+        ------
+        ValueError
+            If part of the pen's manure goes to the parlor but the parlor stream or its proportion is missing.
+
         """
         if parlor_stream_proportion is not None or general_stream_proportion < 1.0 or parlor_stream is not None:
-            assert parlor_stream is not None, "Parlor stream should not be None if parlor stream proportion is not None"
-            assert (
-                parlor_stream_proportion is not None
-            ), "Parlor stream proportion should not be None if parlor stream is not None"
+            info_map = {
+                "class": self.__class__.__name__,
+                "function": self._validate_parlor_stream_proportion.__name__,
+            }
+            if parlor_stream is None:
+                error_message = (
+                    f"Pen {self.id} sends part of its manure to the milking parlor ({general_stream_proportion=}, "
+                    f"{parlor_stream_proportion=}) but has no parlor manure stream. The parlor stream and its "
+                    "proportion must both be set, or both be left out."
+                )
+                self.om.add_error("Missing parlor stream", error_message, info_map)
+                raise ValueError(error_message)
+            if parlor_stream_proportion is None:
+                error_message = (
+                    f"Pen {self.id} has a parlor manure stream but no parlor stream proportion. The parlor stream "
+                    "and its proportion must both be set, or both be left out."
+                )
+                self.om.add_error("Missing parlor stream proportion", error_message, info_map)
+                raise ValueError(error_message)
 
     def _calculate_methane_production_potential(self) -> float:
         """
@@ -949,7 +969,7 @@ class Pen:
 
         if self.pen_type not in exposed_manure_surface_area_by_pen_type:
             self.om.add_error(
-                "Invalid PenType Error.",
+                "Invalid PenType error",
                 f"Invalid pen type: {self.pen_type}. "
                 "Cannot calculate manure surface area, pen_type must be in "
                 f"{exposed_manure_surface_area_by_pen_type.keys()}.",
@@ -1194,7 +1214,7 @@ class Pen:
                 return solution
             if num_attempts > RationManager.maximum_ration_reformulation_attempts:
                 om.add_log(
-                    "Maximum ration reformulation attempts exceeded.",
+                    "Maximum ration reformulation attempts exceeded",
                     f"See output variable failed_constraint_summary_for_pen_{self.id} for more information.",
                     info_map,
                 )
@@ -1262,21 +1282,21 @@ class Pen:
         if is_ration_defined_by_user:
             self._apply_user_defined_ration(pen_available_feeds)
             self.om.add_log(
-                "User defined ration used for non lactating cow pen after failed formulation attempt.",
+                "User defined ration used for non lactating cow pen after failed formulation attempt",
                 f"Check failed_constraint_summary_for_pen_{self.id} to see what caused formulation to fail. ",
                 info_map,
             )
             return
         if self.ration == {}:
             self.om.add_error(
-                "No previous ration available.",
+                "No previous ration available",
                 f"Check failed_constraint_summary_for_pen_{self.id} to see what caused formulation to fail. "
                 f"Possible solution is to provide additional feed ingredients to {self.animal_combination.name}.",
                 info_map,
             )
             raise ValueError("No previous ration available.")
         self.om.add_log(
-            "Previous ration used because automated ration formulation failed for non lactating cow pen.",
+            "Previous ration used because automated ration formulation failed for non lactating cow pen",
             f"Automated ration formulation for a {self.animal_combination.name} pen failed."
             "Used most recently formulated ration instead."
             f"If this was unexpected, check failed_constraint_summary_for_pen_{self.id} to see what "
@@ -1392,7 +1412,7 @@ class Pen:
 
         if not self.reduce_milk_production():
             self.om.add_error(
-                "Milk production reduction limit reached.",
+                "Milk production reduction limit reached",
                 f"Check failed_constraint_summary_for_pen_{self.id} and consider adjusting input.",
                 info_map,
             )
@@ -1424,7 +1444,7 @@ class Pen:
 
         if not self.reduce_milk_production():
             self.om.add_log(
-                "Milk production reduction limit reached.",
+                "Milk production reduction limit reached",
                 f"Check failed_constraint_summary_for_pen_{self.id} and consider adjusting input.",
                 info_map,
             )

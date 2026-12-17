@@ -208,7 +208,7 @@ def test_evaluate_nutrient_request(
     elif projected_manure_mass <= current_nutrient_values.total_manure_mass:
         patch_for_create_nutrient_request_results.assert_called_once_with(projected_manure_mass, manure_type)
         patch_for_add_log.assert_called_once_with(
-            "Request fulfilled",
+            "Manure request fulfilled",
             f"Projected manure mass: {projected_manure_mass} kg.",
             {"class": "ManureNutrientManager", "function": "_evaluate_nutrient_request"},
         )
@@ -217,7 +217,7 @@ def test_evaluate_nutrient_request(
             current_nutrient_values.total_manure_mass, manure_type
         )
         patch_for_add_warning.assert_called_once_with(
-            "Partial request fulfilled",
+            "Partial manure request fulfilled",
             f"Not adequate manure on farm to fulfill request. Projected manure mass: {projected_manure_mass} kg.",
             {"class": "ManureNutrientManager", "function": "_evaluate_nutrient_request"},
         )
@@ -494,6 +494,18 @@ def test_create_nutrient_request_results_exceptions(
     mock_add_error = mocker.patch.object(OutputManager, "add_error")
     with pytest.raises(expected_exception, match=expected_error_msg):
         manager._create_nutrient_request_results(projected_manure_mass, manure_type=ManureType.LIQUID)
+    mock_add_error.assert_called_once()
+
+
+def test_add_nutrients_without_nutrient_pool(mocker: MockerFixture) -> None:
+    """Tests that add_nutrients() raises an error when the manure type has no nutrient pool."""
+    manager = ManureNutrientManager()
+    del manager.nutrients_by_manure_category[ManureType.SOLID]
+    mock_add_error = mocker.patch.object(OutputManager, "add_error")
+
+    with pytest.raises(ValueError, match="There is no nutrient pool for manure type ManureType.SOLID"):
+        manager.add_nutrients(ManureNutrients(manure_type=ManureType.SOLID, nitrogen=10))
+
     mock_add_error.assert_called_once()
 
 

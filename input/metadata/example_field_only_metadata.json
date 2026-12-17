@@ -35,6 +35,13 @@
       "type": "csv",
       "properties": "animal_top_listing_semen_properties"
     },
+    "animal_national_average_breeding_value": {
+      "title": "National average breeding value data by birth year",
+      "description": "The national average breeding values of cows by birth year, on the same genetic base as the top listing semen data.",
+      "path": "input/data/animal_genetics/no_genetics.csv",
+      "type": "csv",
+      "properties": "animal_national_average_breeding_value_properties"
+    },
     "lactation": {
       "title": "Lactation curve adjustment values",
       "description": "Values for the adjustment of the three wood parameters based on farm specific data",
@@ -59,14 +66,14 @@
     "purchased_feeds_emissions": {
       "title": "Emissions from purchased feeds",
       "description": "Purchased feeds emission values used in the EEE module. Missing data interpolated following script in helpful_scripts/emissions_interpolation.",
-      "path": "input/data/EEE/full_feeds_emissions_July2024_interpolated_regional_average.csv",
+      "path": "input/data/EEE/feed_emissions_total_11112026_interpolated_regional_average.csv",
       "type": "csv",
       "properties": "feed_emissions_properties"
     },
     "purchased_feed_land_use_change_emissions": {
       "title": "Land Use Change emissions from purchased feeds",
       "description": "Purchased feeds land use change emission values used in the EEE module. Missing data interpolated following script in helpful_scripts/emissions_interpolation.",
-      "path": "input/data/EEE/full_feeds_land_use_change_emissions_July2024_interpolated_regional_average.csv",
+      "path": "input/data/EEE/feed_emissions_luc_11112026_interpolated_regional_average.csv",
       "type": "csv",
       "properties": "feed_emissions_properties"
     },

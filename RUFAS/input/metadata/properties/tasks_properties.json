@@ -22,6 +22,17 @@
       "description": "If user wish to compare the input data with previous runs, the user can pass in the previously saved input data CSV path. The result will be combined together for a side-by-side comparison.",
       "default": ""
     },
+    "use_dedicated_e2e_output_directory": {
+      "type": "bool",
+      "description": "Whether to save end-to-end testing results in a dedicated directory that is automatically emptied before each end-to-end testing or expected results update execution. This prevents results from previous executions from being included in averaging and comparisons.",
+      "default": true
+    },
+    "e2e_output_subdirectory": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]+$",
+      "description": "The name of the dedicated end-to-end testing results directory. This directory is automatically emptied before each end-to-end testing or expected results update execution when use_dedicated_e2e_output_directory is true.",
+      "default": "end_to_end_testing"
+    },
     "tasks": {
       "type": "array",
       "description": "The list of things that Task Manager should do in an unordered manner",
@@ -120,7 +131,7 @@
         "json_output_directory": {
           "type": "string",
           "pattern": "^([a-zA-Z]:)?[\\\\/]?(?:[a-zA-Z0-9_\\-\\. ]+[\\\\/])*[a-zA-Z0-9_\\-\\. ]*[\\\\/]?$",
-          "description": "The directory for the JSON output files to be saved.",
+          "description": "The directory for the JSON output files to be saved. For end-to-end testing and expected results update tasks, this directory is overridden when `use_dedicated_e2e_output_directory` is true.",
           "default": "output/JSONs/"
         },
         "report_directory": {

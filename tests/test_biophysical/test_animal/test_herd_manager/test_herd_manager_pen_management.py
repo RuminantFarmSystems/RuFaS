@@ -148,6 +148,18 @@ def test_plan_animal_allocation(
     assert result == expected_num_animals_in_pens
 
 
+def test_plan_animal_allocation_incomplete_allocation(herd_manager: HerdManager, mocker: MockerFixture) -> None:
+    """Unit test for _plan_animal_allocation() when the plan does not allocate every animal."""
+    # The last pen always receives the remaining animals, so the total is patched to simulate a mismatch.
+    mocker.patch("RUFAS.biophysical.animal.herd_manager.sum", create=True, return_value=100)
+    mock_add_error = mocker.patch.object(herd_manager.om, "add_error")
+
+    with pytest.raises(RuntimeError, match="Sanity check failed: allocated 100 animals across 3 pens, expected 90"):
+        herd_manager._plan_animal_allocation(90, [50, 30, 20])
+
+    mock_add_error.assert_called_once()
+
+
 @pytest.mark.parametrize(
     "allocation_plan, total_animals_to_allocate, total_number_of_pens, animal_type_to_allocate, value_error_expected",
     [
