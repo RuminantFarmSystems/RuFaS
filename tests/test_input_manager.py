@@ -573,7 +573,7 @@ def test_cross_validate_data(
         "function": mock_input_manager._cross_validate_data.__name__,
     }
     assert add_error.call_args_list == [
-        call("Cross Validation Failure", message, expected_info_map) for message in expected_fail_messages
+        call("Cross-validation failure", message, expected_info_map) for message in expected_fail_messages
     ]
 
 
@@ -611,7 +611,7 @@ def test_cross_validate_data_routes_cross_validator_logs(
         assert mock_input_manager._cross_validate_data(["dummy_path"], eager_termination=False) is False
     assert manager.mock_calls == [
         call.route_logs(cv_logs),
-        call.add_error("Cross Validation Failure", "cv1: Fix cv1.", info_map),
+        call.add_error("Cross-validation failure", "cv1: Fix cv1.", info_map),
     ]
 
 
@@ -1309,7 +1309,7 @@ def test_get_data_returns_none(
     # Assert
     assert result is None
     patch_for_add_error.assert_called_once_with(
-        "Validation: data not found",
+        "Validation: input data not found",
         mocker.ANY,
         mocker.ANY,
     )
@@ -3063,7 +3063,7 @@ def test_save_metadata_properties_errors(
 
     mock_parse.assert_called_once_with("test_properties")
     mock_add_error.assert_called_once_with(
-        "Metadata Properties Save CSV failure.",
+        "Save metadata properties to CSV failure",
         f"Unable to save to {expected_path} because of {error_message}.",
         ANY,
     )
@@ -3582,7 +3582,7 @@ def test_check_modifiability_error(
 
         mock_add_error.assert_called_once()
         mock_modifiable.assert_called_once_with(variable_name=variable_name, variable_properties=metadata_properties)
-        assert e.args[0] == f"IM Runtime Modification Error: {variable_name} is not modifiable during runtime."
+        assert e.args[0] == (f"InputManager runtime modification: {variable_name} is not modifiable during runtime.")
 
 
 @pytest.mark.parametrize(
@@ -3742,7 +3742,7 @@ def test_export_pool_to_csv(mock_input_manager: InputManager, mocker: MockerFixt
     mock_create_dir.assert_called_once_with(output_dir)
     mock_to_csv.assert_called_once_with(output_dir / "dummy_prefix.csv", index=False)
     mock_add_log.assert_called_once_with(
-        "Save input data CSV success.",
+        "Save input data CSV success",
         f"Successfully saved to {output_dir}.",
         {
             "class": mock_input_manager.__class__.__name__,
@@ -3779,7 +3779,7 @@ def test_export_pool_to_csv_errors(
     assert str(exc_info.value) == error_message
 
     mock_add_error.assert_called_once_with(
-        "Save CSV failure.", f"Unable to save to {output_dir} because of {error_message}.", ANY
+        "Save pool to CSV failure", f"Unable to save to {output_dir} because of {error_message}.", ANY
     )
 
 
@@ -4049,7 +4049,7 @@ def test_delete_data_with_invalid_data_address(
     assert "level1" in metadata["properties"][blob_key]["nested"]
     mock_add_error.assert_called_once()
     args, kwargs = mock_add_error.call_args
-    assert "Validation: data not found" in args[0]
+    assert "Validation: input data not found" in args[0]
 
 
 def test_delete_data_metadata_not_found(
@@ -4075,7 +4075,7 @@ def test_delete_data_metadata_not_found(
 
     mock_add_error.assert_called_once()
     args, kwargs = mock_add_error.call_args
-    assert args[0] == "Validation: metadata not found"
+    assert args[0] == "Validation: input metadata not found"
 
 
 def test_extract_target_and_save_block(mocker: MockerFixture) -> None:

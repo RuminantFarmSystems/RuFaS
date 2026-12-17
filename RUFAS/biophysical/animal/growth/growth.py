@@ -110,7 +110,7 @@ class Growth:
         if growth_inputs.animal_type not in supported_animal_types:
             om = OutputManager()
             om.add_error(
-                "Unexpected Animal Type",
+                "Unexpected AnimalType",
                 f"{growth_inputs.animal_type} is not a valid animal type.",
                 {
                     "class": Growth.__class__.__name__,
@@ -148,7 +148,7 @@ class Growth:
         else:
             om = OutputManager()
             om.add_error(
-                "Unexpected execution path in process_digestion evaluating animal type",
+                "Unexpected execution path in process_digestion evaluating AnimalType",
                 f"Supported animal types are {supported_animal_types}. Got {growth_inputs.animal_type}",
                 {
                     "class": Growth.__class__.__name__,
