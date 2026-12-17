@@ -1,0 +1,4 @@
+{
+    "description": "Tolerance-overrides by variable name, each with a 'tolerance' and a 'tolerance_type' (percent, absolute, or significant_digits). For significant_digits the tolerance must be a whole number of at least 1. A listed variable is compared with its own tolerance instead of the domain's.",
+    "variable_tolerances": {}
+}

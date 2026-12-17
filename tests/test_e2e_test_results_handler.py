@@ -15,6 +15,10 @@ from RUFAS.e2e_test_results_handler import (
     E2ETestResultsHandler,
     MUST_CHANGE_VARIABLES_KEY,
     ResultPathType,
+    TOLERANCE_KEY,
+    TOLERANCE_TYPE_KEY,
+    ToleranceType,
+    VARIABLE_TOLERANCES_KEY,
 )
 
 
@@ -63,7 +67,7 @@ def test_compare_simulation_outputs_to_expected_outputs(
     )
 
     E2ETestResultsHandler.compare_actual_and_expected_test_results(
-        json_dir_path, convert_variable_name if convert_variable_name else None, "dummy_prefix", set(), {}
+        json_dir_path, convert_variable_name if convert_variable_name else None, "dummy_prefix", set(), {}, {}
     )
 
     get_result_paths.assert_called_once()
@@ -1028,6 +1032,7 @@ def test_get_test_results_paths(mocker: MockerFixture) -> None:
                 "expected_results_path": "expected_1",
                 "actual_results_path": "actual_1",
                 "tolerance": 0.01,
+                "tolerance_type": "percent",
             },
             {
                 "domain": "two",
@@ -1036,12 +1041,16 @@ def test_get_test_results_paths(mocker: MockerFixture) -> None:
                 "tolerance": 0.01,
                 "must_change_variables_path": "must_change_2",
                 "accepted_ranges_path": "ranges_2",
+                "tolerance_type": "absolute",
+                "variable_tolerances_path": "tolerances_2",
             },
         ],
     )
     expected = [
-        ResultPathType("one", "expected_1", "actual_1", 0.01),
-        ResultPathType("two", "expected_2", "actual_2", 0.01, "must_change_2", "ranges_2"),
+        ResultPathType("one", "expected_1", "actual_1", 0.01, "", "", ToleranceType.PERCENT, ""),
+        ResultPathType(
+            "two", "expected_2", "actual_2", 0.01, "must_change_2", "ranges_2", ToleranceType.ABSOLUTE, "tolerances_2"
+        ),
     ]
 
     actual = E2ETestResultsHandler._get_test_result_paths("dummy_prefix")
@@ -1452,9 +1461,20 @@ def test_write_formatted_json(data: dict[str, Any], should_raise: bool, mocker: 
         assert written_data.count(expected_results_str) == 1
 
 
-def make_result_path_set(must_change_variables_path: str = "", accepted_ranges_path: str = "") -> ResultPathType:
-    """Returns a ResultPathType with dummy paths and the given must-change variables and accepted ranges paths."""
-    return ResultPathType("domain", "expected", "actual_", 0.1, must_change_variables_path, accepted_ranges_path)
+def make_result_path_set(
+    must_change_variables_path: str = "", accepted_ranges_path: str = "", variable_tolerances_path: str = ""
+) -> ResultPathType:
+    """Returns a ResultPathType with dummy paths and the given must-change, accepted ranges, and tolerances paths."""
+    return ResultPathType(
+        "domain",
+        "expected",
+        "actual_",
+        0.1,
+        must_change_variables_path,
+        accepted_ranges_path,
+        ToleranceType.PERCENT,
+        variable_tolerances_path,
+    )
 
 
 def test_load_must_change_variables(mocker: MockerFixture, tmp_path: Path) -> None:
@@ -1589,6 +1609,15 @@ def test_evaluate_must_change_variables_missing_from_actual() -> None:
             },
             ["B.z", "C.w"],
         ),
+        # DeepDiff double-quotes a key containing a single quote
+        (
+            {
+                "values_changed": {
+                    "root[\"harvest_yield.field='field_1'\"]['values'][0]": {"old_value": 1, "new_value": 2}
+                }
+            },
+            ["harvest_yield.field='field_1'"],
+        ),
         ({"end_to_end_testing_passing": True}, []),
     ],
 )
@@ -1642,7 +1671,7 @@ def test_compare_actual_and_expected_results_with_must_change(
     add_variable = mocker.patch("RUFAS.e2e_test_results_handler.OutputManager.add_variable")
 
     E2ETestResultsHandler.compare_actual_and_expected_test_results(
-        json_output_path, None, "dummy_prefix", set(must_change_names), {}
+        json_output_path, None, "dummy_prefix", set(must_change_names), {}, {}
     )
 
     reported = {call.args[0]: call.args[1] for call in add_variable.call_args_list}
@@ -1693,16 +1722,19 @@ def make_validation_path_sets(
     tmp_path: Path,
     must_change_names: list[str] | None = None,
     accepted_ranges: dict[str, dict[str, Any]] | None = None,
+    variable_tolerances: dict[str, dict[str, Any]] | None = None,
 ) -> list[ResultPathType]:
-    """Writes valid expected results, must-change and accepted ranges files under tmp_path and returns path sets."""
+    """Writes valid expected results, must-change, accepted ranges, and variable tolerances files under tmp_path."""
     animal_path = tmp_path / "e2e_json_animal_filter.json"
     feed_path = tmp_path / "e2e_json_feed_filter.json"
     must_change_path = tmp_path / "must_change_variables.json"
     accepted_ranges_path = tmp_path / "accepted_ranges.json"
+    variable_tolerances_path = tmp_path / "variable_tolerances.json"
     write_expected_results_file(animal_path, {"A.x": {"values": [1.0]}, "A.y": {"values": [2.0]}})
     write_expected_results_file(feed_path, {"F.z": {"values": [3.0]}})
     write_json_file(must_change_path, {MUST_CHANGE_VARIABLES_KEY: must_change_names or []})
     write_json_file(accepted_ranges_path, {ACCEPTED_RANGES_KEY: accepted_ranges or {}})
+    write_json_file(variable_tolerances_path, {VARIABLE_TOLERANCES_KEY: variable_tolerances or {}})
     return [
         ResultPathType(
             "Animal",
@@ -1711,6 +1743,8 @@ def make_validation_path_sets(
             0.1,
             str(must_change_path),
             str(accepted_ranges_path),
+            ToleranceType.PERCENT,
+            str(variable_tolerances_path),
         ),
         ResultPathType(
             "Feed",
@@ -1719,6 +1753,8 @@ def make_validation_path_sets(
             0.1,
             str(must_change_path),
             str(accepted_ranges_path),
+            ToleranceType.PERCENT,
+            str(variable_tolerances_path),
         ),
     ]
 
@@ -1736,12 +1772,15 @@ def test_validate_comparison_configuration(mocker: MockerFixture, tmp_path: Path
     path_sets = make_validation_path_sets(tmp_path, ["A.y", flagged_feed_name])
     mocker.patch.object(E2ETestResultsHandler, "_get_test_result_paths", return_value=path_sets)
 
-    must_change_variables, accepted_ranges, random_seeds = E2ETestResultsHandler.validate_comparison_configuration(
-        VALIDATION_OUTPUT_PREFIX, conversion_csv_path, tmp_path, True
+    must_change_variables, accepted_ranges, variable_tolerances, random_seeds = (
+        E2ETestResultsHandler.validate_comparison_configuration(
+            VALIDATION_OUTPUT_PREFIX, conversion_csv_path, tmp_path, True
+        )
     )
 
     assert must_change_variables == {"A.y", flagged_feed_name}
     assert accepted_ranges == {}
+    assert variable_tolerances == {}
     assert random_seeds == {"Animal": [42], "Feed": [42]}
     add_error.assert_not_called()
 
@@ -2220,7 +2259,7 @@ def test_compare_actual_and_expected_results_with_accepted_ranges(
     add_variable = mocker.patch("RUFAS.e2e_test_results_handler.OutputManager.add_variable")
 
     E2ETestResultsHandler.compare_actual_and_expected_test_results(
-        json_output_path, None, "dummy_prefix", set(must_change_names), accepted_ranges
+        json_output_path, None, "dummy_prefix", set(must_change_names), accepted_ranges, {}
     )
 
     reported = {call.args[0]: call.args[1] for call in add_variable.call_args_list}
@@ -2261,7 +2300,7 @@ def test_validate_comparison_configuration_with_accepted_ranges(mocker: MockerFi
 
     result = E2ETestResultsHandler.validate_comparison_configuration(VALIDATION_OUTPUT_PREFIX, None, tmp_path, True)
 
-    assert result == ({"A.x"}, accepted_ranges, {"Animal": [42], "Feed": [42]})
+    assert result == ({"A.x"}, accepted_ranges, {}, {"Animal": [42], "Feed": [42]})
     add_error.assert_not_called()
 
 
@@ -2274,7 +2313,7 @@ def test_validate_comparison_configuration_without_accepted_ranges(mocker: Mocke
 
     result = E2ETestResultsHandler.validate_comparison_configuration(VALIDATION_OUTPUT_PREFIX, None, tmp_path, False)
 
-    assert result == ({"A.x"}, {}, {"Animal": [42], "Feed": [42]})
+    assert result == ({"A.x"}, {}, {}, {"Animal": [42], "Feed": [42]})
     add_error.assert_not_called()
 
 
@@ -2314,3 +2353,491 @@ def test_validate_comparison_configuration_invalid_accepted_ranges_file(
     with pytest.raises(ValueError, match=expected_message):
         E2ETestResultsHandler.validate_comparison_configuration(VALIDATION_OUTPUT_PREFIX, None, tmp_path, True)
     add_error.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "value, significant_digits, expected",
+    [
+        (1234.5678, 2, 1200.0),
+        (1234.5678, 4, 1235.0),
+        (0.00123456, 3, 0.00123),
+        (-98765, 1, -100000),
+        (0.0, 3, 0.0),
+        (float("inf"), 3, float("inf")),
+    ],
+)
+def test_round_to_significant_digits(value: float, significant_digits: int, expected: float) -> None:
+    """Tests that _round_to_significant_digits keeps the requested number of leading digits."""
+    assert E2ETestResultsHandler._round_to_significant_digits(value, significant_digits) == expected
+
+
+def test_round_to_significant_digits_nan() -> None:
+    """Tests that _round_to_significant_digits returns NaN unchanged."""
+    assert math.isnan(E2ETestResultsHandler._round_to_significant_digits(float("nan"), 3))
+
+
+@pytest.mark.parametrize(
+    "tolerance, tolerance_type, expected",
+    [
+        (0.1, ToleranceType.PERCENT, True),
+        (0, ToleranceType.PERCENT, True),
+        (2.5, ToleranceType.ABSOLUTE, True),
+        (3, ToleranceType.SIGNIFICANT_DIGITS, True),
+        (3.0, ToleranceType.SIGNIFICANT_DIGITS, True),
+        (-0.1, ToleranceType.PERCENT, False),
+        (-1, ToleranceType.ABSOLUTE, False),
+        (0, ToleranceType.SIGNIFICANT_DIGITS, False),
+        (2.5, ToleranceType.SIGNIFICANT_DIGITS, False),
+        ("0.1", ToleranceType.PERCENT, False),
+        (True, ToleranceType.PERCENT, False),
+        (None, ToleranceType.PERCENT, False),
+    ],
+)
+def test_is_valid_tolerance(tolerance: Any, tolerance_type: ToleranceType, expected: bool) -> None:
+    """Tests _is_valid_tolerance for each tolerance type and for malformed inputs."""
+    assert E2ETestResultsHandler._is_valid_tolerance(tolerance, tolerance_type) is expected
+
+
+@pytest.mark.parametrize(
+    "old_value, new_value, tolerance, tolerance_type, expected",
+    [
+        # Percent: 1 percent of 100 is the boundary
+        (100.0, 101.0, 1, ToleranceType.PERCENT, False),
+        (100.0, 101.5, 1, ToleranceType.PERCENT, True),
+        # Percent falls back to a reference of 1 when the expected value is 0
+        (0.0, 0.005, 1, ToleranceType.PERCENT, False),
+        (0.0, 0.02, 1, ToleranceType.PERCENT, True),
+        # Absolute
+        (100.0, 100.5, 0.5, ToleranceType.ABSOLUTE, False),
+        (100.0, 100.51, 0.5, ToleranceType.ABSOLUTE, True),
+        (0.0, -0.3, 0.5, ToleranceType.ABSOLUTE, False),
+        # Significant digits
+        (1234.5, 1234.9, 3, ToleranceType.SIGNIFICANT_DIGITS, False),
+        (1234.5, 1236.0, 3, ToleranceType.SIGNIFICANT_DIGITS, True),
+        (1234.5, 1236.0, 2, ToleranceType.SIGNIFICANT_DIGITS, False),
+        (0.0012341, 0.0012344, 4, ToleranceType.SIGNIFICANT_DIGITS, False),
+        (0.0, 0.0001, 3, ToleranceType.SIGNIFICANT_DIGITS, True),
+        (12, 12.4, 2, ToleranceType.SIGNIFICANT_DIGITS, False),
+    ],
+)
+def test_exceeds_tolerance(
+    old_value: float, new_value: float, tolerance: float, tolerance_type: ToleranceType, expected: bool
+) -> None:
+    """Tests _exceeds_tolerance for each tolerance type, including the boundaries."""
+    assert E2ETestResultsHandler._exceeds_tolerance(old_value, new_value, tolerance, tolerance_type) is expected
+
+
+@pytest.mark.parametrize(
+    "changes, tolerance, tolerance_type, expected",
+    [
+        ({"old_value": 10.0, "new_value": 10.4}, 0.5, ToleranceType.ABSOLUTE, False),
+        ({"old_value": 10.0, "new_value": 10.6}, 0.5, ToleranceType.ABSOLUTE, True),
+        ({"old_value": 10.04, "new_value": 10.0}, 3, ToleranceType.SIGNIFICANT_DIGITS, False),
+        ({"old_value": 10.04, "new_value": 10.0}, 4, ToleranceType.SIGNIFICANT_DIGITS, True),
+        # The tolerance type is passed down to nested values
+        ({"old_value": {"a": 10.0}, "new_value": {"a": 10.4}}, 0.5, ToleranceType.ABSOLUTE, False),
+        ({"old_value": {"a": 10.0}, "new_value": {"a": 10.6}}, 0.5, ToleranceType.ABSOLUTE, True),
+        # Non-numerical changes stay significant for every tolerance type
+        ({"old_value": "a", "new_value": "b"}, 3, ToleranceType.SIGNIFICANT_DIGITS, True),
+    ],
+)
+def test_is_significant_tolerance_types(
+    changes: dict[str, Any], tolerance: float, tolerance_type: ToleranceType, expected: bool
+) -> None:
+    """Tests is_significant with the absolute and significant digits tolerance types."""
+    assert E2ETestResultsHandler.is_significant(changes, tolerance, tolerance_type) is expected
+
+
+@pytest.mark.parametrize(
+    "changed_path, expected_name",
+    [
+        ("root['A.x']['values'][0]", "A.x"),
+        ("root[\"harvest_yield.field='field_1'\"]['values'][0]", "harvest_yield.field='field_1'"),
+        ("root['A.x']", "A.x"),
+        ("root", None),
+        ("root[0]", None),
+    ],
+)
+def test_get_top_level_variable_name(changed_path: str, expected_name: str | None) -> None:
+    """Tests that _get_top_level_variable_name reads both DeepDiff quoting styles."""
+    assert E2ETestResultsHandler._get_top_level_variable_name(changed_path) == expected_name
+
+
+def test_filter_insignificant_changes_with_variable_tolerances() -> None:
+    """Tests that a variable's tolerance override replaces the domain tolerance for its changes only."""
+    diff_result: dict[str, dict[str, dict[str, float | str]]] = {
+        "values_changed": {
+            "root['A.x']['values'][0]": {"old_value": 100.0, "new_value": 104.0},
+            "root['A.y']['values'][0]": {"old_value": 100.0, "new_value": 104.0},
+            "root['A.z']['values'][0]": {"old_value": 100.0, "new_value": 100.004},
+            "root[\"A'w\"]['values'][0]": {"old_value": 100.0, "new_value": 104.0},
+        }
+    }
+    variable_tolerances = {
+        # Looser than the domain tolerance
+        "A.x": {TOLERANCE_KEY: 5, TOLERANCE_TYPE_KEY: ToleranceType.PERCENT},
+        # Tighter than the domain tolerance
+        "A.z": {TOLERANCE_KEY: 0.001, TOLERANCE_TYPE_KEY: ToleranceType.ABSOLUTE},
+        # Double-quoted DeepDiff path
+        "A'w": {TOLERANCE_KEY: 2, TOLERANCE_TYPE_KEY: ToleranceType.SIGNIFICANT_DIGITS},
+    }
+
+    filtered_result = E2ETestResultsHandler.filter_insignificant_changes(
+        diff_result, 1, ToleranceType.PERCENT, variable_tolerances
+    )
+
+    assert set(filtered_result["values_changed"]) == {"root['A.y']['values'][0]", "root['A.z']['values'][0]"}
+
+
+def test_filter_nested_passes_variable_tolerance_to_nested_sections() -> None:
+    """Tests that a nested values_changed section is graded with the tolerance resolved for its top-level path."""
+    values_changed: dict[str, Any] = {
+        "root['A.x']": {"nested": {"old_value": 100.0, "new_value": 104.0}},
+        "root['A.y']": {"nested": {"old_value": 100.0, "new_value": 104.0}},
+    }
+    variable_tolerances = {"A.x": {TOLERANCE_KEY: 5, TOLERANCE_TYPE_KEY: ToleranceType.PERCENT}}
+
+    E2ETestResultsHandler.filter_nested(values_changed, 1, ToleranceType.PERCENT, variable_tolerances)
+
+    assert list(values_changed) == ["root['A.y']"]
+
+
+def test_load_variable_tolerances(mocker: MockerFixture, tmp_path: Path) -> None:
+    """Tests that _load_variable_tolerances reads the overrides, converts their type, and keeps extra keys."""
+    _, add_error = patch_output_manager(mocker)
+    file_path = tmp_path / "variable_tolerances.json"
+    write_json_file(
+        file_path,
+        {
+            "description": "ignored",
+            VARIABLE_TOLERANCES_KEY: {
+                "A.x": {TOLERANCE_KEY: 5, TOLERANCE_TYPE_KEY: "percent", "reason": "noisy"},
+                "A.y": {TOLERANCE_KEY: 2, TOLERANCE_TYPE_KEY: "significant_digits"},
+            },
+        },
+    )
+
+    result = E2ETestResultsHandler._load_variable_tolerances(file_path)
+
+    assert result == {
+        "A.x": {TOLERANCE_KEY: 5, TOLERANCE_TYPE_KEY: ToleranceType.PERCENT, "reason": "noisy"},
+        "A.y": {TOLERANCE_KEY: 2, TOLERANCE_TYPE_KEY: ToleranceType.SIGNIFICANT_DIGITS},
+    }
+    add_error.assert_not_called()
+
+
+def test_load_variable_tolerances_missing_file(mocker: MockerFixture, tmp_path: Path) -> None:
+    """Tests that _load_variable_tolerances raises when the file does not exist."""
+    _, add_error = patch_output_manager(mocker)
+
+    with pytest.raises(FileNotFoundError):
+        E2ETestResultsHandler._load_variable_tolerances(tmp_path / "no_such_file.json")
+    add_error.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "second_tolerance, expected_errors",
+    [
+        # The same override in both files is not a conflict, whatever the extra keys say
+        ({TOLERANCE_KEY: 5, TOLERANCE_TYPE_KEY: "percent", "reason": "noisy"}, 0),
+        # A different tolerance
+        ({TOLERANCE_KEY: 50, TOLERANCE_TYPE_KEY: "percent"}, 1),
+        # A different tolerance type
+        ({TOLERANCE_KEY: 5, TOLERANCE_TYPE_KEY: "absolute"}, 1),
+    ],
+)
+def test_collect_variable_tolerances(
+    mocker: MockerFixture, tmp_path: Path, second_tolerance: dict[str, Any], expected_errors: int
+) -> None:
+    """Tests that files are merged and that a variable with different overrides in two files is reported."""
+    _, add_error = patch_output_manager(mocker)
+    file_one = tmp_path / "variable_tolerances_one.json"
+    file_two = tmp_path / "variable_tolerances_two.json"
+    write_json_file(file_one, {VARIABLE_TOLERANCES_KEY: {"A.x": {TOLERANCE_KEY: 5, TOLERANCE_TYPE_KEY: "percent"}}})
+    write_json_file(
+        file_two,
+        {VARIABLE_TOLERANCES_KEY: {"A.x": second_tolerance, "B.z": {TOLERANCE_KEY: 1, TOLERANCE_TYPE_KEY: "absolute"}}},
+    )
+    path_sets = [
+        make_result_path_set(variable_tolerances_path=str(file_one)),
+        make_result_path_set(variable_tolerances_path=str(file_one)),
+        make_result_path_set(variable_tolerances_path=str(file_two)),
+        make_result_path_set(),
+    ]
+    errors: list[str] = []
+
+    result = E2ETestResultsHandler._collect_variable_tolerances(path_sets, errors)
+
+    assert result == {
+        "A.x": {TOLERANCE_KEY: 5, TOLERANCE_TYPE_KEY: ToleranceType.PERCENT},
+        "B.z": {TOLERANCE_KEY: 1, TOLERANCE_TYPE_KEY: ToleranceType.ABSOLUTE},
+    }
+    assert len(errors) == expected_errors
+    assert add_error.call_count == expected_errors
+    for error in errors:
+        assert "['A.x']" in error
+        assert str(file_one) in error and str(file_two) in error
+
+
+@pytest.mark.parametrize(
+    "file_contents",
+    [
+        "{not valid json",
+        [{"A.x": {TOLERANCE_KEY: 1}}],
+        {"wrong_key": {"A.x": {TOLERANCE_KEY: 1}}},
+        {VARIABLE_TOLERANCES_KEY: [{TOLERANCE_KEY: 1}]},
+        {VARIABLE_TOLERANCES_KEY: {"A.x": 1}},
+        {VARIABLE_TOLERANCES_KEY: {"A.x": {}}},
+        # The tolerance type is required
+        {VARIABLE_TOLERANCES_KEY: {"A.x": {TOLERANCE_KEY: 1}}},
+        {VARIABLE_TOLERANCES_KEY: {"A.x": {TOLERANCE_TYPE_KEY: "percent"}}},
+        {VARIABLE_TOLERANCES_KEY: {"A.x": {TOLERANCE_KEY: "1", TOLERANCE_TYPE_KEY: "percent"}}},
+        {VARIABLE_TOLERANCES_KEY: {"A.x": {TOLERANCE_KEY: -1, TOLERANCE_TYPE_KEY: "percent"}}},
+        {VARIABLE_TOLERANCES_KEY: {"A.x": {TOLERANCE_KEY: 1, TOLERANCE_TYPE_KEY: "percentage"}}},
+        {VARIABLE_TOLERANCES_KEY: {"A.x": {TOLERANCE_KEY: 2.5, TOLERANCE_TYPE_KEY: "significant_digits"}}},
+        {
+            VARIABLE_TOLERANCES_KEY: {
+                "A.x": {TOLERANCE_KEY: 1, TOLERANCE_TYPE_KEY: "percent"},
+                "A.y": {TOLERANCE_KEY: 0, TOLERANCE_TYPE_KEY: "significant_digits"},
+            }
+        },
+    ],
+)
+def test_load_variable_tolerances_invalid_contents(mocker: MockerFixture, tmp_path: Path, file_contents: Any) -> None:
+    """Tests that _load_variable_tolerances raises for unparsable or malformed files."""
+    mocker.patch("RUFAS.e2e_test_results_handler.OutputManager.__init__", return_value=None)
+    add_error = mocker.patch("RUFAS.e2e_test_results_handler.OutputManager.add_error")
+    file_path = tmp_path / "variable_tolerances.json"
+    write_json_file(file_path, file_contents)
+
+    with pytest.raises(ValueError):
+        E2ETestResultsHandler._load_variable_tolerances(file_path)
+    add_error.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "variable_tolerance, expect_satisfied",
+    [
+        # The domain tolerance of 0.1 percent counts a 1 percent change as a change
+        (None, True),
+        # A looser override on the flagged variable makes the same change count as no change
+        ({TOLERANCE_KEY: 5, TOLERANCE_TYPE_KEY: ToleranceType.PERCENT}, False),
+        ({TOLERANCE_KEY: 2, TOLERANCE_TYPE_KEY: ToleranceType.SIGNIFICANT_DIGITS}, False),
+        ({TOLERANCE_KEY: 0.5, TOLERANCE_TYPE_KEY: ToleranceType.ABSOLUTE}, True),
+    ],
+)
+def test_evaluate_must_change_variables_with_variable_tolerance(
+    variable_tolerance: dict[str, Any] | None, expect_satisfied: bool
+) -> None:
+    """Tests that a must-change variable is graded with its tolerance override."""
+    expected_results = {"A.x": {"values": [100.0]}}
+    actual_results = {"A.x": {"values": [101.0]}}
+    variable_tolerances = {} if variable_tolerance is None else {"A.x": variable_tolerance}
+
+    satisfied, violations = E2ETestResultsHandler._evaluate_must_change_variables(
+        expected_results, actual_results, ["A.x"], 0.1, ToleranceType.PERCENT, variable_tolerances
+    )
+
+    if expect_satisfied:
+        assert satisfied == ["A.x"]
+        assert violations == {}
+    else:
+        assert satisfied == []
+        assert "within the tolerance" in violations["A.x"]
+
+
+@pytest.mark.parametrize(
+    "actual_value, variable_tolerances, expect_passing, expect_changed",
+    [
+        # Within the domain tolerance of 0.1 percent
+        (1.0008, {}, True, None),
+        # Beyond the domain tolerance: the run fails
+        (1.04, {}, False, ["A.x"]),
+        # A looser percent override on the variable makes the run pass
+        (1.04, {"A.x": {TOLERANCE_KEY: 5, TOLERANCE_TYPE_KEY: ToleranceType.PERCENT}}, True, None),
+        # Significant digits overrides
+        (1.04, {"A.x": {TOLERANCE_KEY: 1, TOLERANCE_TYPE_KEY: ToleranceType.SIGNIFICANT_DIGITS}}, True, None),
+        (1.04, {"A.x": {TOLERANCE_KEY: 3, TOLERANCE_TYPE_KEY: ToleranceType.SIGNIFICANT_DIGITS}}, False, ["A.x"]),
+        # An absolute override tighter than the domain tolerance fails a change the domain tolerance accepts
+        (1.0008, {"A.x": {TOLERANCE_KEY: 0.0001, TOLERANCE_TYPE_KEY: ToleranceType.ABSOLUTE}}, False, ["A.x"]),
+        # An override on another variable does not affect this one
+        (1.04, {"A.y": {TOLERANCE_KEY: 5, TOLERANCE_TYPE_KEY: ToleranceType.PERCENT}}, False, ["A.x"]),
+        # An override on a variable that does not exist in the expected results is ignored by the comparison, which
+        # relies on validate_comparison_configuration having rejected it before the simulation
+        (1.04, {"A.z": {TOLERANCE_KEY: 5, TOLERANCE_TYPE_KEY: ToleranceType.PERCENT}}, False, ["A.x"]),
+    ],
+)
+def test_compare_actual_and_expected_results_with_variable_tolerances(
+    mocker: MockerFixture,
+    tmp_path: Path,
+    actual_value: float,
+    variable_tolerances: dict[str, dict[str, Any]],
+    expect_passing: bool,
+    expect_changed: list[str] | None,
+) -> None:
+    """End-to-end tests of compare_actual_and_expected_test_results with tolerance overrides, on real files."""
+    expected_results = {"A.x": {"values": [1.0]}, "A.y": {"values": [2.0]}}
+    actual_results = {"A.x": {"values": [actual_value]}, "A.y": {"values": [2.0]}}
+    json_output_path = tmp_path / "output"
+    json_output_path.mkdir()
+    with open(json_output_path / "actual_prefix_results.json", "w", encoding="utf-8") as file:
+        json.dump(actual_results, file)
+    expected_results_path = tmp_path / "e2e_json_test_filter.json"
+    with open(expected_results_path, "w", encoding="utf-8") as file:
+        json.dump({"name": "test", "filters": ["A.*"], "expected_results": expected_results}, file)
+    path_set = ResultPathType("Animal", str(expected_results_path), "actual_prefix_", 0.1)
+    mocker.patch.object(E2ETestResultsHandler, "_get_test_result_paths", return_value=[path_set])
+    mocker.patch("RUFAS.e2e_test_results_handler.OutputManager.__init__", return_value=None)
+    mocker.patch("RUFAS.e2e_test_results_handler.OutputManager.add_log")
+    add_error = mocker.patch("RUFAS.e2e_test_results_handler.OutputManager.add_error")
+    add_variable = mocker.patch("RUFAS.e2e_test_results_handler.OutputManager.add_variable")
+
+    E2ETestResultsHandler.compare_actual_and_expected_test_results(
+        json_output_path, None, "dummy_prefix", set(), {}, variable_tolerances
+    )
+
+    reported = {call.args[0]: call.args[1] for call in add_variable.call_args_list}
+    assert reported["end_to_end_testing_passing"] is expect_passing
+    assert add_error.call_count == (0 if expect_passing else 1)
+    if expect_changed is None:
+        assert "changed_variables" not in reported
+    else:
+        assert reported["changed_variables"] == expect_changed
+
+
+@pytest.mark.parametrize(
+    "tolerance, tolerance_type, expect_passing",
+    [
+        (0.1, ToleranceType.PERCENT, False),
+        (0.05, ToleranceType.ABSOLUTE, True),
+        (0.03, ToleranceType.ABSOLUTE, False),
+        (2, ToleranceType.SIGNIFICANT_DIGITS, True),
+        (3, ToleranceType.SIGNIFICANT_DIGITS, False),
+    ],
+)
+def test_compare_actual_and_expected_results_with_domain_tolerance_type(
+    mocker: MockerFixture, tmp_path: Path, tolerance: float, tolerance_type: ToleranceType, expect_passing: bool
+) -> None:
+    """Tests that a domain's tolerance type is applied to the regular comparison."""
+    json_output_path = tmp_path / "output"
+    json_output_path.mkdir()
+    with open(json_output_path / "actual_prefix_results.json", "w", encoding="utf-8") as file:
+        json.dump({"A.x": {"values": [1.04]}}, file)
+    expected_results_path = tmp_path / "e2e_json_test_filter.json"
+    with open(expected_results_path, "w", encoding="utf-8") as file:
+        json.dump({"name": "test", "filters": ["A.*"], "expected_results": {"A.x": {"values": [1.0]}}}, file)
+    path_set = ResultPathType("Animal", str(expected_results_path), "actual_prefix_", tolerance, "", "", tolerance_type)
+    mocker.patch.object(E2ETestResultsHandler, "_get_test_result_paths", return_value=[path_set])
+    mocker.patch("RUFAS.e2e_test_results_handler.OutputManager.__init__", return_value=None)
+    mocker.patch("RUFAS.e2e_test_results_handler.OutputManager.add_log")
+    mocker.patch("RUFAS.e2e_test_results_handler.OutputManager.add_error")
+    add_variable = mocker.patch("RUFAS.e2e_test_results_handler.OutputManager.add_variable")
+
+    E2ETestResultsHandler.compare_actual_and_expected_test_results(
+        json_output_path, None, "dummy_prefix", set(), {}, {}
+    )
+
+    reported = {call.args[0]: call.args[1] for call in add_variable.call_args_list}
+    assert reported["end_to_end_testing_passing"] is expect_passing
+
+
+def test_validate_comparison_configuration_with_variable_tolerances(mocker: MockerFixture, tmp_path: Path) -> None:
+    """Tests that the tolerance overrides of a valid configuration are loaded and returned."""
+    _, add_error = patch_output_manager(mocker)
+    variable_tolerances: dict[str, dict[str, Any]] = {
+        "A.y": {TOLERANCE_KEY: 5, TOLERANCE_TYPE_KEY: "percent"},
+        "F.z": {TOLERANCE_KEY: 2, TOLERANCE_TYPE_KEY: "significant_digits", "reason": "noisy"},
+    }
+    path_sets = make_validation_path_sets(tmp_path, ["A.x"], None, variable_tolerances)
+    mocker.patch.object(E2ETestResultsHandler, "_get_test_result_paths", return_value=path_sets)
+
+    result = E2ETestResultsHandler.validate_comparison_configuration(VALIDATION_OUTPUT_PREFIX, None, tmp_path, True)
+
+    assert result == (
+        {"A.x"},
+        {},
+        {
+            "A.y": {TOLERANCE_KEY: 5, TOLERANCE_TYPE_KEY: ToleranceType.PERCENT},
+            "F.z": {TOLERANCE_KEY: 2, TOLERANCE_TYPE_KEY: ToleranceType.SIGNIFICANT_DIGITS, "reason": "noisy"},
+        },
+        {"Animal": [42], "Feed": [42]},
+    )
+    add_error.assert_not_called()
+
+
+def test_validate_comparison_configuration_unknown_overridden_variable(mocker: MockerFixture, tmp_path: Path) -> None:
+    """Tests that an overridden variable absent from every domain's expected results fails the validation."""
+    _, add_error = patch_output_manager(mocker)
+    path_sets = make_validation_path_sets(
+        tmp_path,
+        None,
+        None,
+        {
+            "A.y": {TOLERANCE_KEY: 5, TOLERANCE_TYPE_KEY: "percent"},
+            "A.typo": {TOLERANCE_KEY: 5, TOLERANCE_TYPE_KEY: "percent"},
+        },
+    )
+    mocker.patch.object(E2ETestResultsHandler, "_get_test_result_paths", return_value=path_sets)
+
+    with pytest.raises(ValueError, match=r"tolerance override not found in the expected results.*\['A\.typo'\]"):
+        E2ETestResultsHandler.validate_comparison_configuration(VALIDATION_OUTPUT_PREFIX, None, tmp_path, True)
+    add_error.assert_called_once()
+    assert "A.typo" in add_error.call_args.args[1]
+    assert "A.y" not in add_error.call_args.args[1]
+
+
+@pytest.mark.parametrize(
+    "mistake, expected_message",
+    [
+        ("missing_file", "Variable tolerances file not found"),
+        ("negative_tolerance", "invalid tolerance overrides"),
+    ],
+)
+def test_validate_comparison_configuration_invalid_variable_tolerances_file(
+    mocker: MockerFixture, tmp_path: Path, mistake: str, expected_message: str
+) -> None:
+    """Tests that a missing or malformed variable tolerances file fails the validation."""
+    _, add_error = patch_output_manager(mocker)
+    path_sets = make_validation_path_sets(tmp_path)
+    variable_tolerances_path = tmp_path / "variable_tolerances.json"
+    if mistake == "missing_file":
+        variable_tolerances_path.unlink()
+    else:
+        write_json_file(variable_tolerances_path, {VARIABLE_TOLERANCES_KEY: {"A.y": {TOLERANCE_KEY: -1}}})
+    mocker.patch.object(E2ETestResultsHandler, "_get_test_result_paths", return_value=path_sets)
+
+    with pytest.raises(ValueError, match=expected_message):
+        E2ETestResultsHandler.validate_comparison_configuration(VALIDATION_OUTPUT_PREFIX, None, tmp_path, True)
+    add_error.assert_called_once()
+
+
+def test_validate_comparison_configuration_invalid_domain_tolerance(mocker: MockerFixture, tmp_path: Path) -> None:
+    """Tests that a domain tolerance that is not valid for its tolerance type fails the validation."""
+    _, add_error = patch_output_manager(mocker)
+    path_sets = make_validation_path_sets(tmp_path)
+    path_sets[0] = path_sets[0]._replace(tolerance=2.5, tolerance_type=ToleranceType.SIGNIFICANT_DIGITS)
+    mocker.patch.object(E2ETestResultsHandler, "_get_test_result_paths", return_value=path_sets)
+
+    with pytest.raises(
+        ValueError, match=r"tolerance '2.5' with tolerance_type 'significant_digits' for Animal is not valid"
+    ):
+        E2ETestResultsHandler.validate_comparison_configuration(VALIDATION_OUTPUT_PREFIX, None, tmp_path, True)
+    add_error.assert_called_once()
+
+
+def test_validate_comparison_configuration_reports_skipped_variable_names(
+    mocker: MockerFixture, tmp_path: Path
+) -> None:
+    """Tests that a warning says the variable names were not checked when an expected results file cannot be loaded."""
+    patch_output_manager(mocker)
+    add_warning = mocker.patch("RUFAS.e2e_test_results_handler.OutputManager.add_warning")
+    path_sets = make_validation_path_sets(tmp_path, ["A.typo"])
+    (tmp_path / "e2e_json_feed_filter.json").unlink()
+    mocker.patch.object(E2ETestResultsHandler, "_get_test_result_paths", return_value=path_sets)
+
+    with pytest.raises(ValueError, match="could not be loaded") as error:
+        E2ETestResultsHandler.validate_comparison_configuration(VALIDATION_OUTPUT_PREFIX, None, tmp_path, True)
+
+    assert "A.typo" not in str(error.value)
+    add_warning.assert_called_once()
+    assert "were not checked" in add_warning.call_args.args[1]
