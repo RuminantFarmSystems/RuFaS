@@ -345,7 +345,7 @@ def test_save_results_routes_filtered_pools(
         [
             (
                 logging.INFO,
-                "exclude_info_maps",
+                "Exclude info-maps flag set",
                 f"exclude_info_maps flag set to {exclude_info_maps}",
                 expected_info_map("save_results"),
             )
@@ -388,19 +388,19 @@ def test_save_results_skips_invalid_filters(
         [
             (
                 logging.INFO,
-                "exclude_info_maps",
+                "Exclude info-maps flag set",
                 "exclude_info_maps flag set to False",
                 expected_info_map("save_results"),
             ),
             (
                 logging.ERROR,
-                "Parsing error",
+                "Filter parsing error",
                 parsing_error_message.format(filter_name="'invalid'"),
                 expected_info_map("_is_valid_filter_content", filter_file="csv_file.json"),
             ),
             (
                 logging.ERROR,
-                "Parsing error",
+                "Filter parsing error",
                 parsing_error_message.format(filter_name="None"),
                 expected_info_map("_is_valid_filter_content", filter_file="csv_file.json"),
             ),
@@ -467,19 +467,19 @@ def test_save_results_generates_and_saves_reports(
         [
             (
                 logging.INFO,
-                "exclude_info_maps",
+                "Exclude info-maps flag set",
                 "exclude_info_maps flag set to True",
                 expected_info_map("save_results"),
             ),
             (
                 logging.INFO,
-                "init_report_generation",
+                "Init report generation",
                 "Generating report for file: report_first.json",
                 expected_info_map("save_results", **{"filter file": "report_first.json"}),
             ),
             (
                 logging.INFO,
-                "init_report_generation",
+                "Init report generation",
                 "Generating report for file: report_second.txt",
                 expected_info_map("save_results", **{"filter file": "report_second.txt"}),
             ),
@@ -540,7 +540,7 @@ def test_is_valid_filter_content_invalid(
         [
             (
                 logging.ERROR,
-                "Parsing error",
+                "Filter parsing error",
                 f"Could not parse filter_name={expected_filter_name} in filter_file='csv_file.json', it has to have "
                 "JSON blobs and have `filters` entry. The `filters` can only be skipped if `cross_references` entry "
                 "is present and the purpose is to generate a derived report.",
@@ -678,7 +678,7 @@ def test_save_reports(
         else [
             (
                 logging.WARNING,
-                "Report Generation Warning",
+                "Report generation warning",
                 expected_warning,
                 expected_info_map("_save_reports", filter_file="report_file.json"),
             )
@@ -787,7 +787,7 @@ def test_route_save_functions_rounds_values(
         [
             (
                 logging.INFO,
-                "Rounding Values",
+                "Rounding values",
                 "Rounded values to 2 significant digits",
                 expected_info_map("_route_save_functions", filter_file="json_file.json"),
             )
@@ -828,7 +828,7 @@ def test_generate_graph_graphics_disabled(
         [
             (
                 logging.WARNING,
-                "No Graphics",
+                "No graphics warning",
                 "Graphic generation is disabled, skipping filter_file='graph_file.json'",
                 expected_info_map("_generate_graph", filter_file="graph_file.json"),
             )
@@ -852,7 +852,7 @@ def test_generate_graph_logs_exception(
         [
             (
                 logging.ERROR,
-                "graph generation exception",
+                "Graph generation exception",
                 "dummy error",
                 expected_info_map("_generate_graph", filter_file="graph_file.json"),
             )
@@ -1174,13 +1174,13 @@ def test_filter_variables_pool_logs(
         [
             (
                 logging.INFO,
-                "filtering_log",
+                "Filtering variables pool",
                 f"Performing filtering by {expected_mode} per filter's contents. filter_name='{expected_filter_name}'",
                 info_map,
             ),
             (
                 logging.INFO,
-                "num_filter_pattern_matches",
+                "Num filter pattern matches",
                 f"There were {expected_matches} matches for filter pattern(s) in filter_name='{expected_filter_name}'.",
                 info_map,
             ),
@@ -1491,7 +1491,7 @@ def test_parse_filtered_variables_invalid_selected_variables(
         [
             (
                 logging.ERROR,
-                "Unpacking Pool Error",
+                "Unpacking pool error",
                 "Unable to unpack key='A.dicts' in the data pool, need a valid `variables` entry for this entry."
                 f"is_data_in_dict=True, selected_variables={selected_variables!r}, see Wiki for proper setup details.",
                 expected_info_map("_parse_filtered_variables", filter_name="dummy_filter", filter_by_exclusion=False),
@@ -1514,16 +1514,16 @@ def test_list_filter_files_in_dir(output_manager: OutputManager, mock_logger: Ma
     assert_logged(
         mock_logger,
         [
-            (logging.INFO, "search_path_for_filenames_try", f"Attempting to search in {tmp_path}.", info_map),
+            (logging.INFO, "Search path for filenames attempt", f"Attempting to search in {tmp_path}.", info_map),
             (
                 logging.WARNING,
-                "invalid filter file prefix",
+                "Invalid filter file prefix",
                 "e2e_json_file.json prefix is not in ['csv_', 'graph_', 'json_', 'report_']",
                 info_map,
             ),
             (
                 logging.INFO,
-                "search_path_for_filenames_success",
+                "Search path for filenames success",
                 f"Successfully searched in {tmp_path} and found 4 filter files.",
                 info_map,
             ),
@@ -1546,16 +1546,16 @@ def test_list_filter_files_in_dir_end_to_end_testing_run(
     assert_logged(
         mock_logger,
         [
-            (logging.INFO, "search_path_for_filenames_try", f"Attempting to search in {tmp_path}.", info_map),
+            (logging.INFO, "Search path for filenames attempt", f"Attempting to search in {tmp_path}.", info_map),
             (
                 logging.WARNING,
-                "invalid filter file prefix",
+                "Invalid filter file prefix",
                 "json_file.json prefix is not in ['e2e_json_', 'e2e_comparison_']",
                 info_map,
             ),
             (
                 logging.INFO,
-                "search_path_for_filenames_success",
+                "Search path for filenames success",
                 f"Successfully searched in {tmp_path} and found 2 filter files.",
                 info_map,
             ),
@@ -1577,7 +1577,7 @@ def test_list_filter_files_in_dir_skips_e2e_configuration_files(
         logging.INFO,
         f"Successfully searched in {tmp_path} and found 1 filter files.",
         extra={
-            "rufas_log_name": "search_path_for_filenames_success",
+            "rufas_log_name": "Search path for filenames success",
             "rufas_info_map": expected_info_map("_list_filter_files_in_dir"),
             "rufas_metadata_prefix": "",
         },
