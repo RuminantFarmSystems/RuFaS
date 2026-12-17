@@ -252,7 +252,7 @@ class TaskManager:
         parsed_single_run_args, parsed_multi_run_args = self._parse_input_tasks()
 
         self.output_manager.add_log(
-            "Task Manager parsed tasks",
+            "TaskManager parsed tasks",
             f"Parsed {len(parsed_single_run_args) + len(parsed_multi_run_args)} tasks args.",
             info_map,
         )

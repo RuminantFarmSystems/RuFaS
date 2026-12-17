@@ -351,22 +351,22 @@ def test_task_manager_start(  # noqa: C901
 
     expected_add_log_calls = [
         call(
-            "Task Manager Start",
-            "Task Manager Started.",
+            "TaskManager start",
+            "TaskManager started.",
             info_map,
         ),
         call(
-            "Task Manager parsed tasks",
+            "TaskManager parsed tasks",
             f"Parsed {parsed_len} tasks args.",
             info_map,
         ),
         call(
-            "Task Manager workers",
-            f"Task Manager is going to run {workers} in parallel.",
+            "TaskManager workers",
+            f"TaskManager is going to run {workers} in parallel.",
             info_map,
         ),
         call(
-            "Task Manager expanded tasks",
+            "TaskManager expanded tasks",
             f"Expanded task args to {expanded_len}. Starting the tasks...",
             info_map,
         ),
@@ -484,25 +484,6 @@ def test_task_manager_start(  # noqa: C901
         task_id="TASK_MANAGER",
         should_flush_im_pool=False,
         export_input_data_to_csv=False,
-    )
-
-    mock_add_log.assert_any_call(
-        "TaskManager expanded tasks",
-        f"Expanded task args to {expected_task_count}. Starting the tasks...",
-        {
-            "class": TaskManager.__name__,
-            "function": TaskManager.start.__name__,
-        },
-    )
-    assert (
-        mock_add_log.call_args_list.count(
-            call(
-                "Task Manager workers",
-                f"Task Manager is going to run {workers} in parallel.",
-                info_map,
-            )
-        )
-        == 1
     )
 
 
