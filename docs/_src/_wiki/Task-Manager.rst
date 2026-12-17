@@ -108,6 +108,7 @@ specific purposes:
    directory to use the new input schema.
 10. **UPDATE_E2E_TEST_RESULTS**: Updates the expected end to end testing
     results with the new actual results.
+11. **RUFAS_SETUP**
 
 Detailed Sensitivity Analysis Settings
 --------------------------------------
