@@ -5739,7 +5739,7 @@
         },
         "emptying_fraction": {
           "type": "number",
-          "description": "Fraction of the stored manure that is removed at each emptying event (unitless). If omitted, the storage is fully emptied, except anaerobic lagoons which retain a default sludge fraction. Not applicable to the daily spread storage type.",
+          "description": "Fraction of the stored manure that is removed at each emptying event (unitless). If omitted, the storage is fully emptied, except anaerobic lagoons which retain a default sludge fraction. Must not be set for the daily spread storage type, which does not support partial emptying.",
           "minimum": 0.0,
           "maximum": 1.0,
           "nullable": true
