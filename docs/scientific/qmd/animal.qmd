@@ -3605,7 +3605,7 @@ The phenotype of animal i for trait t is obtained [AN.GEN.1](#eq-an-gen-1), with
 ::: {#eq-an-gen-17}
 [[**AN.GEN.17**]]{.aside .content-visible when-format="html"}
 $$
-\text{P}_\text{i,t} = \mu(\text{y}_\text{i}) + \text{TBV}_\text{i,t} + \text{PE}_\text{i,t} + \text{TE}_\text{i,t}
+\text{P}_\text{i,t} = \mu(\text{y}_\text{i}) + (\text{TBV}_\text{i,t} - \overline{\text{BV}}_\text{t} (\text{y}_\text{i})) + \text{PE}_\text{i,t} + \text{TE}_\text{i,t}
 $$
 :::
 
