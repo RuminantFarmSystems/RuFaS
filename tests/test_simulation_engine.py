@@ -275,7 +275,7 @@ def test_post_loop_logging(
 
     assert mock_om_add_log.call_args_list == [
         call("Simulation complete", "Simulation Completed.", info_map),
-        call("total_simulation_time", f"Total simulation time is: {total_simulation_time}", info_map),
+        call("Total simulation time", f"Total simulation time is: {total_simulation_time}", info_map),
     ]
 
 
@@ -1741,7 +1741,7 @@ def test_gather_field_data_no_fields(mocker: MockerFixture) -> None:
     assert result == {}
     mock_input_manager.get_data.assert_not_called()
     mock_output_manager.add_warning.assert_called_once_with(
-        "No field input files.",
+        "No field input files",
         "No fields will be simulated.",
         {"class": "SimulationEngine", "function": "_gather_field_data"},
     )
@@ -1805,7 +1805,7 @@ def test_gather_daily_manure_supply_no_supply_inputs(mocker: MockerFixture) -> N
 
     mock_input_manager.get_data.assert_not_called()
     mock_output_manager.add_error.assert_called_once_with(
-        "No daily manure supply input files.",
+        "No daily manure supply input files",
         "There are no animals to produce manure, so a daily manure supply input is required for manure to "
         "enter the manure system.",
         {"class": "SimulationEngine", "function": "_gather_daily_manure_supply"},

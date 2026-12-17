@@ -120,7 +120,7 @@ def test_add_units_to_constants(
     assert mock_logger.mock_calls == [
         mocker.call.warning(
             f"No matching GeneralConstant found for filter constant {name}.",
-            extra={"rufas_log_name": "Report Generation Warning"},
+            extra={"rufas_log_name": "Report generation warning"},
         )
         for name in expected_warnings
     ]
@@ -204,7 +204,7 @@ def test_aggregate_units_no_report_data(unit_handler: UnitHandler, mocker: Mocke
     assert mock_logger.mock_calls == [
         mocker.call.error(
             "Report Generator error: No report data available to aggregate units from.",
-            extra={"rufas_log_name": "Report Generator Units Error"},
+            extra={"rufas_log_name": "Report generator units error"},
         )
     ]
 
@@ -253,7 +253,7 @@ def test_combine_units(
         assert mock_logger.mock_calls == [
             mocker.call.warning(
                 f"Report units do not match for operation {operation}.",
-                extra={"rufas_log_name": "Report Generator Units Warning"},
+                extra={"rufas_log_name": "Report generator units warning"},
             )
         ]
     else:

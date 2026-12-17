@@ -93,7 +93,7 @@ class FileManager:
         """
         logger.info(
             f"Attempting to save to {path}.",
-            extra={"rufas_log_name": "Save Dict To JSON Try"},
+            extra={"rufas_log_name": "Save dict to JSON try"},
         )
         data_dict = {**{"DISCLAIMER": DISCLAIMER_MESSAGE}, **data_dict}
         try:
@@ -115,7 +115,7 @@ class FileManager:
                     )
                 logger.info(
                     f"Successfully saved to {path}.",
-                    extra={"rufas_log_name": "Save Dict To JSON Success"},
+                    extra={"rufas_log_name": "Save dict to JSON success"},
                 )
         except Exception as e:
             raise type(e)(f"An error occurred while saving to {path}: {str(e)}") from e
@@ -433,7 +433,7 @@ class FileManager:
             logger.error(
                 f"Variable {variable_name} has a dictionary for its 'units' property, "
                 f"but the 'values' associated with this variable are not dictionaries themselves.",
-                extra={"rufas_log_name": "Units Subkey Missing"},
+                extra={"rufas_log_name": "Units subkey missing"},
             )
             return ""
 
@@ -442,7 +442,7 @@ class FileManager:
 
         logger.error(
             f"Key '{subkey}' not found in the units dictionary for variable '{variable_name}'.",
-            extra={"rufas_log_name": "Units Key Error"},
+            extra={"rufas_log_name": "Units key error"},
         )
 
         return ""
@@ -463,13 +463,13 @@ class FileManager:
         """
         logger.info(
             f"Attempting to save to {path}.",
-            extra={"rufas_log_name": "Save Dict To CSV Try"},
+            extra={"rufas_log_name": "Save dict to CSV try"},
         )
 
         if len(data_dict) == 0:
             logger.warning(
                 f"Nothing to save to {path}. Data dictionary is empty.",
-                extra={"rufas_log_name": "Dict To CSV Save Failure"},
+                extra={"rufas_log_name": "Dict to CSV save failure"},
             )
             return
 
@@ -491,13 +491,13 @@ class FileManager:
             logger.error(
                 f"The provided direction '{direction}' is not recognized. "
                 f"Saving the output in portrait direction as default.",
-                extra={"rufas_log_name": "Unknown Direction for CSV Output"},
+                extra={"rufas_log_name": "Unknown direction for CSV output"},
             )
             df.to_csv(path, index=False, encoding="utf-8")
 
         logger.info(
             f"Successfully saved to {path}.",
-            extra={"rufas_log_name": "Save Dict To CSV Success"},
+            extra={"rufas_log_name": "Save dict to CSV success"},
         )
 
     def list_to_file_txt(self, data_list: list[str], path: Path) -> None:
@@ -518,7 +518,7 @@ class FileManager:
         """
         logger.info(
             f"Attempting to save to {path}.",
-            extra={"rufas_log_name": "Save Text File Try"},
+            extra={"rufas_log_name": "Save text file try"},
         )
 
         try:
@@ -527,7 +527,7 @@ class FileManager:
                 var_names_file.writelines(data_list)
                 logger.info(
                     f"Successfully saved to {path}.",
-                    extra={"rufas_log_name": "Save Text File Success"},
+                    extra={"rufas_log_name": "Save text file success"},
                 )
         except Exception as e:
             raise type(e)(f"An error occurred while saving to {path}: {str(e)}") from e
@@ -619,53 +619,47 @@ class FileManager:
         """
         logger.info(
             f"Attempting to open {path}.",
-            extra={"rufas_log_name": "Opening Filter File Attempt"},
+            extra={"rufas_log_name": "Opening filter file attempt"},
         )
+        json_content: Any = self._read_json_file(path) if path.suffix == ".json" else None
         try:
-            with open(path) as filter_file:
-                direction: str | None = None
-                if path.suffix == ".json":
-                    json_content = json.load(filter_file)
-                    direction = json_content.get("direction", None)
-                    if "multiple" in json_content.keys():
-                        result = json_content["multiple"]
-                    else:
-                        result = [json_content]
-                elif path.suffix == ".txt":
-                    list_of_elements = [element for element in filter_file.read().splitlines() if element]
-                    filter_by_exclusion = list_of_elements[0] == "exclude"
-                    if filter_by_exclusion:
-                        list_of_elements.pop(0)
-                    result = [{"filters": list_of_elements, "filter_by_exclusion": filter_by_exclusion}]
+            direction: str | None = None
+            if path.suffix == ".json":
+                direction = json_content.get("direction", None)
+                if "multiple" in json_content.keys():
+                    result = json_content["multiple"]
                 else:
-                    raise Exception(f"Unsupported file format {path.suffix}; only json and txt are supported.")
+                    result = [json_content]
+            elif path.suffix == ".txt":
+                with open(path) as filter_file:
+                    list_of_elements = [element for element in filter_file.read().splitlines() if element]
+                filter_by_exclusion = list_of_elements[0] == "exclude"
+                if filter_by_exclusion:
+                    list_of_elements.pop(0)
+                result = [{"filters": list_of_elements, "filter_by_exclusion": filter_by_exclusion}]
+            else:
+                raise Exception(f"Unsupported file format {path.suffix}; only json and txt are supported.")
             logger.info(
                 f"Successfully opened {path}.",
-                extra={"rufas_log_name": "Filter File Opening Successful"},
+                extra={"rufas_log_name": "Filter file opening successful"},
             )
             return result, direction
         except FileNotFoundError:
             logger.error(
                 f"The file '{path}' does not exist.",
-                extra={"rufas_log_name": "Filter File Not Found Error"},
-            )
-            raise
-        except json.JSONDecodeError as e:
-            logger.error(
-                str(e),
-                extra={"rufas_log_name": "Filter File JSON Parsing Error"},
+                extra={"rufas_log_name": "Filter file not found error"},
             )
             raise
         except UnicodeDecodeError as e:
             logger.error(
                 str(e),
-                extra={"rufas_log_name": "Filter File Text Decoding Error"},
+                extra={"rufas_log_name": "Filter file text decoding error"},
             )
             raise
         except Exception as e:
             logger.error(
                 str(e),
-                extra={"rufas_log_name": "Filter File Unexpected Error"},
+                extra={"rufas_log_name": "Filter file unexpected error"},
             )
             raise
 
@@ -702,6 +696,48 @@ class FileManager:
         file_path = save_path / file_name
         self.dict_to_file_json(filtered_pool, file_path, origin_label=origin_label)
 
+    @staticmethod
+    def _read_json_file(file_path: Path) -> Any:
+        """
+        Reads a JSON file and returns its contents.
+
+        Parameters
+        ----------
+        file_path : Path
+            The path to the JSON file.
+
+        Returns
+        -------
+        Any
+            The contents of the JSON file.
+
+        Raises
+        ------
+        FileNotFoundError
+            If the specified file does not exist.
+
+        PermissionError
+            If the file cannot be opened because of missing permissions.
+
+        IsADirectoryError
+            If the specified path is a directory.
+
+        json.JSONDecodeError
+            If there is an issue with parsing the JSON file.
+
+        UnicodeDecodeError
+            If the file is not UTF-8 encoded.
+        """
+        try:
+            with file_path.open("r", encoding="utf-8") as file:
+                return json.load(file)
+        except (OSError, ValueError) as exc:
+            logger.error(
+                f"Failed to read JSON file '{file_path}': {exc}",
+                extra={"rufas_log_name": "JSON file read error"},
+            )
+            raise
+
     def read_variables_pool_file(
         self,
         file_path: Path,
@@ -709,25 +745,15 @@ class FileManager:
         """Reads a ``variables_pool`` JSON file and returns its contents."""
         logger.info(
             f"Attempting to open {str(file_path)}.",
-            extra={"rufas_log_name": "Reading JSON File Attempt"},
+            extra={"rufas_log_name": "Reading JSON file attempt"},
         )
-        try:
-            with open(file_path) as file:
-                loaded_pool: dict[str, list[POOL_ELEMENT_TYPE]] = json.load(file)
-                loaded_pool.pop("DISCLAIMER", None)
-                logger.info(
-                    f"Successfully loaded pool data from {str(file_path)}.",
-                    extra={"rufas_log_name": "Pool Load Successful"},
-                )
-                return loaded_pool
-        except FileNotFoundError:
-            logger.error(
-                f"The file '{str(file_path)}' does not exist.", extra={"rufas_log_name": "Pool File Not Found Error"}
-            )
-            raise
-        except json.JSONDecodeError as e:
-            logger.error(str(e), extra={"rufas_log_name": "JSON Pool File Parsing Error"})
-            raise
+        loaded_pool: dict[str, list[POOL_ELEMENT_TYPE]] = self._read_json_file(file_path)
+        loaded_pool.pop("DISCLAIMER", None)
+        logger.info(
+            f"Successfully loaded pool data from {str(file_path)}.",
+            extra={"rufas_log_name": "Pool load successful"},
+        )
+        return loaded_pool
 
     def clear_output_dir(self, vars_file_path: Path, output_dir: Path) -> None:
         """
@@ -792,18 +818,18 @@ class FileManager:
         try:
             path.mkdir(parents=True, exist_ok=True)
             logger.info(
-                f"Created a new directory at {path}.",
+                f"Created a new directory at {path}",
                 extra={"rufas_log_name": "Directory successfully created."},
             )
         except PermissionError as e:
             logger.error(
                 f"{path=}; Exception: {str(e)}",
-                extra={"rufas_log_name": "Directory Creation Permissions Error"},
+                extra={"rufas_log_name": "Directory creation permissions error"},
             )
         except Exception as e:
             logger.error(
                 f"{path=}; Exception: {str(e)}",
-                extra={"rufas_log_name": "Directory Creation mkdir Error"},
+                extra={"rufas_log_name": "Directory creation mkdir error"},
             )
 
     def _get_origin_label(self, filter_content: dict[str, str | int]) -> OriginLabel:
@@ -837,14 +863,14 @@ class FileManager:
         if not isinstance(origin_label_value, str):
             logger.error(
                 f"Origin label must be a string. Received '{origin_label_value}' of type {type(origin_label_value)}.",
-                extra={"rufas_log_name": "Origin Label Error"},
+                extra={"rufas_log_name": "Origin label error"},
             )
             return OriginLabel.NONE
 
         if origin_label_value not in supported_options:
             logger.error(
                 f"Origin label must be one of {supported_options}. Received '{origin_label_value}'.",
-                extra={"rufas_log_name": "Origin Label Error"},
+                extra={"rufas_log_name": "Origin label error"},
             )
             return OriginLabel.NONE
 
@@ -892,7 +918,7 @@ class FileManager:
 
         logger.info(
             f"Attempting to read E2E comparison files from {json_output_directory}.",
-            extra={"rufas_log_name": "Reading E2E Comparison Files Attempt"},
+            extra={"rufas_log_name": "Reading E2E comparison files attempt"},
         )
 
         for filename in os.listdir(json_output_directory):
@@ -907,7 +933,7 @@ class FileManager:
             if matched_prefix is None:
                 logger.error(
                     f"No matching output prefix found in filename: {filename}",
-                    extra={"rufas_log_name": "Invalid E2E Output Prefix"},
+                    extra={"rufas_log_name": "Invalid E2E output prefix"},
                 )
                 continue
 
@@ -917,13 +943,8 @@ class FileManager:
             file_path = json_output_directory / filename
 
             try:
-                with open(file_path, "r", encoding="utf-8") as file:
-                    data: dict[str, Any] = json.load(file)
-            except (OSError, ValueError) as exc:
-                logger.error(
-                    f"Failed to read {file_path}: {exc}",
-                    extra={"rufas_log_name": "E2E Comparison File Reading Error"},
-                )
+                data: dict[str, Any] = self._read_json_file(file_path)
+            except (OSError, ValueError):
                 continue
 
             comparison_results.setdefault(matched_prefix, []).append(data)
@@ -931,7 +952,7 @@ class FileManager:
         logger.info(
             f"Finished reading E2E comparison files from {json_output_directory}. "
             f"Successfully read {sum(len(files) for files in comparison_results.values())} files.",
-            extra={"rufas_log_name": "E2E Comparison File Reading Complete"},
+            extra={"rufas_log_name": "E2E comparison file reading complete"},
         )
 
         return comparison_results
