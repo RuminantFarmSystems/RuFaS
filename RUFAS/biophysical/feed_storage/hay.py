@@ -281,8 +281,8 @@ class Hay(Storage):
         return additional_loss * constant_factor
 
 
-class ProtectedIndoors(Hay):
-    """Represents protected indoors hay storage, a subclass of ``Hay``."""
+class ProtectedIndoor(Hay):
+    """Represents protected indoor hay storage, a subclass of ``Hay``."""
 
     def __init__(self, config: dict[str, str | float | list[str]]) -> None:
         super().__init__(config)
