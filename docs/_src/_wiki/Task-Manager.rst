@@ -108,7 +108,8 @@ specific purposes:
    directory to use the new input schema.
 10. **UPDATE_E2E_TEST_RESULTS**: Updates the expected end to end testing
     results with the new actual results.
-11. **RUFAS_SETUP**
+11. **RUFAS_SETUP** Verifies the RuFaS installation and execution environment
+    without validating any simulation input data or running a simulation.
 
 Detailed Sensitivity Analysis Settings
 --------------------------------------
