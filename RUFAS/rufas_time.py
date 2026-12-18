@@ -40,7 +40,14 @@ class RufasTime:
     """
 
     def __init__(self, start_date: datetime = None, end_date: datetime = None, current_date: datetime = None) -> None:
-        """Initializes the ``RufasTime`` object."""
+        """
+        Initializes the ``RufasTime`` object.
+
+        Raises
+        ------
+        ValueError
+            If the end date is before the start date.
+        """
         self.om = OutputManager()
         self.im = InputManager()
 
@@ -50,6 +57,17 @@ class RufasTime:
 
         self.start_date: datetime = start_date or datetime.strptime(str(config_data["start_date"]), "%Y:%j")
         self.end_date: datetime = end_date or datetime.strptime(str(config_data["end_date"]), "%Y:%j")
+
+        if self.end_date < self.start_date:
+            start_date_text = self.start_date.strftime("%Y:%j")
+            end_date_text = self.end_date.strftime("%Y:%j")
+            error_message = (
+                f"The simulation end date ({end_date_text}) is before the start date ({start_date_text}). "
+                "The end date must be the same as or after the start date."
+            )
+            info_map = {"class": self.__class__.__name__, "function": "__init__"}
+            self.om.add_error("End date before start date", error_message, info_map)
+            raise ValueError(error_message)
 
         self.current_date: datetime = current_date or self.start_date
         self.simulation_length_days: int = (self.end_date - self.start_date).days + 1
