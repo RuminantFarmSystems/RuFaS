@@ -651,7 +651,7 @@ expected results:
        "filters": [
            "Weather.*",
            "Time.*",
-           "ProtectedIndoors.*",
+           "ProtectedIndoor.*",
            "ProtectedWrapped.*",
            "ProtectedTarped.*",
            "Unprotected.*",
