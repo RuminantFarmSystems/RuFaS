@@ -1800,9 +1800,7 @@ def test_setup_soil(
     mocker: MockerFixture,
 ) -> None:
     """Tests that Soil profiles are set up correctly with data from the InputManager."""
-    mock_get_data = mocker.patch.object(
-        mock_input_manager, "get_data", return_value=soil_configuration
-    )
+    mock_get_data = mocker.patch.object(mock_input_manager, "get_data", return_value=soil_configuration)
 
     actual_soil = FieldManager._setup_soil("test_soil_setup", 1.0)
 

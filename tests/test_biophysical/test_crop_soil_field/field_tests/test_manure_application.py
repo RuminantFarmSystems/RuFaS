@@ -497,8 +497,7 @@ def test_apply_subsurface_manure(
 
 
 @pytest.mark.parametrize(
-    "index,mass,inorganic_frac,ammonium_frac,organic_frac,"
-    "field_size,fresh_fraction_of_organic_nitrogen,expected",
+    "index,mass,inorganic_frac,ammonium_frac,organic_frac," "field_size,fresh_fraction_of_organic_nitrogen,expected",
     [
         (0, 100, 0.3, 0.5, 0.08, 1.6, 0.9286, [15, 15, 8.0]),
         (0, 100, 0.3, 0.5, 0.08, 1.6, 0.5, [15, 15, 8.0]),
@@ -528,21 +527,15 @@ def test_add_nitrogen_to_soil_layer(
     man_app.data.soil_layers[index].stable_organic_nitrogen_content = 5
     man_app.data.soil_layers[index].active_organic_nitrogen_content = 5
 
-    man_app._add_nitrogen_to_soil_layer(
-        index, mass, inorganic_frac, ammonium_frac, organic_frac, field_size
-    )
+    man_app._add_nitrogen_to_soil_layer(index, mass, inorganic_frac, ammonium_frac, organic_frac, field_size)
 
     expected_nitrates = 5 + (expected[0] / field_size)
     expected_ammonium = 5 + (expected[1] / field_size)
-    expected_organic_stable = (
-        5 + expected[2] * (1 - fresh_fraction_of_organic_nitrogen) / field_size
-    )
+    expected_organic_stable = 5 + expected[2] * (1 - fresh_fraction_of_organic_nitrogen) / field_size
 
     assert man_app.data.soil_layers[index].nitrate_content == pytest.approx(expected_nitrates)
     assert man_app.data.soil_layers[index].ammonium_content == pytest.approx(expected_ammonium)
-    assert man_app.data.soil_layers[index].stable_organic_nitrogen_content == pytest.approx(
-        expected_organic_stable
-    )
+    assert man_app.data.soil_layers[index].stable_organic_nitrogen_content == pytest.approx(expected_organic_stable)
     assert man_app.data.soil_layers[index].active_organic_nitrogen_content == 5
 
 
