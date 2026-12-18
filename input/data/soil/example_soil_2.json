@@ -11,6 +11,7 @@
     "denitrification_rate_coefficient": 1.4,
     "denitrification_threshold_water_content": 1.0,
     "residue_fresh_organic_mineralization_rate": 0.05,
+    "fresh_fraction_of_organic_nitrogen": 0.9286,
     "soil_layers":
     [
         {
