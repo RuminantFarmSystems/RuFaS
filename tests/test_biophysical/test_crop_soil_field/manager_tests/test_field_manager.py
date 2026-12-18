@@ -1599,6 +1599,7 @@ def test_setup_soil_layer_error(config: dict[str, float | int], mocker: MockerFi
             "denitrification_rate_coefficient": 0.01,
             "denitrification_threshold_water_content": 1.3,
             "residue_fresh_organic_mineralization_rate": 0.05,
+            "fresh_fraction_of_organic_nitrogen": 0.9286,
             "soil_layers": [
                 {
                     "bottom_depth": 279.4,
@@ -1715,6 +1716,7 @@ def test_setup_soil_layer_error(config: dict[str, float | int], mocker: MockerFi
             "denitrification_rate_coefficient": 0.01,
             "denitrification_threshold_water_content": 1.3,
             "residue_fresh_organic_mineralization_rate": 0.05,
+            "fresh_fraction_of_organic_nitrogen": 0.5,
             "soil_layers": [
                 {
                     "bottom_depth": 150,
@@ -1795,12 +1797,13 @@ def test_setup_soil_layer_error(config: dict[str, float | int], mocker: MockerFi
 def test_setup_soil(
     soil_configuration: dict[str, float | int | list[dict[str, Any]]],
     mock_input_manager: InputManager,
-    input_manager_original_method_states: Dict[str, Callable[..., Any]],
     mocker: MockerFixture,
 ) -> None:
     """Tests that Soil profiles are set up correctly with data from the InputManager."""
     mock_get_data = mocker.patch.object(mock_input_manager, "get_data", return_value=soil_configuration)
+
     actual_soil = FieldManager._setup_soil("test_soil_setup", 1.0)
+
     assert actual_soil.data.second_moisture_condition_parameter == soil_configuration.get(
         "second_moisture_condition_parameter"
     )
@@ -1811,10 +1814,24 @@ def test_setup_soil(
     assert actual_soil.data.denitrification_threshold_water_content == soil_configuration.get(
         "denitrification_threshold_water_content"
     )
+    assert actual_soil.data.humus_mineralization_rate_factor == soil_configuration.get(
+        "humus_mineralization_rate_factor"
+    )
+    assert actual_soil.data.denitrification_rate_coefficient == soil_configuration.get(
+        "denitrification_rate_coefficient"
+    )
+    assert actual_soil.data.residue_fresh_organic_mineralization_rate == soil_configuration.get(
+        "residue_fresh_organic_mineralization_rate"
+    )
+    assert actual_soil.data.fresh_fraction_of_organic_nitrogen == soil_configuration.get(
+        "fresh_fraction_of_organic_nitrogen"
+    )
+
     assert actual_soil.data.soil_layers
     soil_layers = soil_configuration.get("soil_layers")
     assert isinstance(soil_layers, list)
     assert len(actual_soil.data.soil_layers) == len(soil_layers) + 1
+
     mock_get_data.assert_called_once_with("test_soil_setup")
 
 

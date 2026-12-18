@@ -133,6 +133,10 @@ class SoilData:
         Amount of stable organic nitrogen removed from the soil surface by eroded sediment (kg / ha).
     eroded_active_organic_nitrogen : float, default 0.0
         Amount of active organic nitrogen removed from the soil surface by eroded sediment (kg / ha).
+    fresh_fraction_of_organic_nitrogen : float, default 0.9286
+        Fraction used to calculate fresh organic nitrogen added to soil layers when manure is applied.
+        The default value is derived from unpublished empirical data, collected during the development
+        of the SurPhos model by external collaborators.
     humus_mineralization_rate_factor : float, default 0.0003
         Rate factor for humus mineralization of active organic nutrients (nitrogen and phosphorus) (unitless).
         Reference: SWAT Input .BSN file, see "CMN" on page 101.
@@ -265,6 +269,7 @@ class SoilData:
     eroded_stable_organic_nitrogen: float = 0.0
     eroded_active_organic_nitrogen: float = 0.0
     humus_mineralization_rate_factor: float = 0.0003
+    fresh_fraction_of_organic_nitrogen: float = 0.9286
     denitrification_rate_coefficient: float = 1.4
     denitrification_threshold_water_content: float = 1.10
     residue_fresh_organic_mineralization_rate: float = 0.05
