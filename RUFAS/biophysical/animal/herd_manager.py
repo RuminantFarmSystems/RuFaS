@@ -2378,7 +2378,7 @@ class HerdManager:
             else 0
         )
 
-    def _update_sold_and_died_cow_statistics(self, sold_and_died_cows: list[Animal]) -> None:  # noqa: C901
+    def _update_sold_and_died_cow_statistics(self, sold_and_died_cows: list[Animal]) -> None:
         """
         Updates the herd statistics with details of cows that are sold or have died.
 
@@ -2389,8 +2389,61 @@ class HerdManager:
 
         Notes
         -----
-        This method records the culling age, updates statistics related to culled cows, and categorizes
-        the cows based on specific attributes such as cull reason and parity.
+        This method delegates to helper methods that record the culling age, per-cow removal information, cull
+        reason counts, and the parity and lactation stage breakdowns for low production culls, acute sales, deaths,
+        and total removals.
+
+        """
+        low_production_cows = [
+            cow for cow in sold_and_died_cows if cow.cull_reason == animal_constants.LOW_PRODUCTION_CULL
+        ]
+        sold_cows = [cow for cow in sold_and_died_cows if cow.cull_reason != animal_constants.DEATH_CULL]
+        acute_sale_cows = [cow for cow in sold_and_died_cows if cow.cull_reason == animal_constants.ACUTE_SALE_CULL]
+        dead_cows = [cow for cow in sold_and_died_cows if cow.cull_reason == animal_constants.DEATH_CULL]
+
+        self._update_cow_culling_age_statistics(sold_and_died_cows)
+        self._record_sold_and_died_cows_info(sold_and_died_cows)
+        self._update_cull_reason_counts(sold_and_died_cows)
+        self._update_low_production_sale_statistics(low_production_cows)
+        self._update_sold_cow_statistics(sold_cows)
+        self._update_acute_sale_statistics(acute_sale_cows)
+        self._update_total_removal_parity_statistics(sold_and_died_cows)
+        self._update_death_statistics(dead_cows)
+        self._update_removal_by_lactation_stage_statistics(acute_sale_cows + dead_cows)
+        self._update_removal_production_statistics(sold_and_died_cows)
+        self._update_parity_culling_stats_range(sold_and_died_cows)
+        self._calculate_cull_reason_percentages()
+
+    @staticmethod
+    def _get_parity_suffix(parity: int) -> str:
+        """
+        Maps a parity number to the suffix used in the parity-specific herd statistics attribute names.
+
+        Parameters
+        ----------
+        parity : int
+            Number of calves the cow has had.
+
+        Returns
+        -------
+        str
+            "1" for parity 1, "2" for parity 2, and "3_plus" otherwise.
+
+        """
+        if parity == 1:
+            return "1"
+        if parity == 2:
+            return "2"
+        return "3_plus"
+
+    def _update_cow_culling_age_statistics(self, sold_and_died_cows: list[Animal]) -> None:
+        """
+        Updates the cow count, herd exit count, and running average culling age for cows leaving the herd.
+
+        Parameters
+        ----------
+        sold_and_died_cows : list[Animal]
+            A list of cows that were either sold or died.
 
         """
         sum_cow_culling_age = self.herd_statistics.avg_cow_culling_age * self.herd_statistics.cow_herd_exit_num + sum(
@@ -2404,6 +2457,16 @@ class HerdManager:
             else 0
         )
 
+    def _record_sold_and_died_cows_info(self, sold_and_died_cows: list[Animal]) -> None:
+        """
+        Appends a record for each sold or dead cow to the herd statistics.
+
+        Parameters
+        ----------
+        sold_and_died_cows : list[Animal]
+            A list of cows that were either sold or died.
+
+        """
         self.herd_statistics.sold_and_died_cows_info += [
             SoldAnimalTypedDict(
                 id=cow.id,
@@ -2417,15 +2480,32 @@ class HerdManager:
             )
             for cow in sold_and_died_cows
         ]
+
+    def _update_cull_reason_counts(self, sold_and_died_cows: list[Animal]) -> None:
+        """
+        Increments the count of each tracked cull reason by the number of removed cows with that reason.
+
+        Parameters
+        ----------
+        sold_and_died_cows : list[Animal]
+            A list of cows that were either sold or died.
+
+        """
         for cull_reason in self.herd_statistics.cull_reason_stats.keys():
             self.herd_statistics.cull_reason_stats[cull_reason] += len(
                 [cow for cow in sold_and_died_cows if cow.cull_reason == cull_reason]
             )
 
-        low_production_cows = [
-            cow for cow in sold_and_died_cows if cow.cull_reason == animal_constants.LOW_PRODUCTION_CULL
-        ]
+    def _update_low_production_sale_statistics(self, low_production_cows: list[Animal]) -> None:
+        """
+        Updates the counts, running averages, and parity breakdown for cows culled due to low production.
 
+        Parameters
+        ----------
+        low_production_cows : list[Animal]
+            A list of cows that were culled due to low production.
+
+        """
         low_production_cow_count = len(low_production_cows)
         previous_count = self.herd_statistics.sold_cow_low_production_num
         total_low_production_cow_count = previous_count + low_production_cow_count
@@ -2468,7 +2548,16 @@ class HerdManager:
             cow.reproduction.calves >= 3 for cow in low_production_cows
         )
 
-        sold_cows: list[Animal] = [cow for cow in sold_and_died_cows if cow.cull_reason != animal_constants.DEATH_CULL]
+    def _update_sold_cow_statistics(self, sold_cows: list[Animal]) -> None:
+        """
+        Appends a record for each sold cow and updates the sold cow count.
+
+        Parameters
+        ----------
+        sold_cows : list[Animal]
+            A list of cows that were sold (excluding cows that died).
+
+        """
         self.herd_statistics.sold_cows_info += [
             SoldAnimalTypedDict(
                 id=cow.id,
@@ -2484,8 +2573,16 @@ class HerdManager:
         ]
         self.herd_statistics.sold_cow_num += len(sold_cows)
 
-        acute_sale_cows = [cow for cow in sold_and_died_cows if cow.cull_reason == animal_constants.ACUTE_SALE_CULL]
+    def _update_acute_sale_statistics(self, acute_sale_cows: list[Animal]) -> None:
+        """
+        Updates the parity and lactation stage counts for cows removed through acute sales.
 
+        Parameters
+        ----------
+        acute_sale_cows : list[Animal]
+            A list of cows that were removed through acute sales.
+
+        """
         self.herd_statistics.acute_sale_cows_parity_1 += sum(cow.reproduction.calves == 1 for cow in acute_sale_cows)
         self.herd_statistics.acute_sale_cows_parity_2 += sum(cow.reproduction.calves == 2 for cow in acute_sale_cows)
         self.herd_statistics.acute_sale_cows_parity_3_plus += sum(
@@ -2494,6 +2591,16 @@ class HerdManager:
         self.herd_statistics.fresh_cow_acute_sales += sum(0 < cow.days_in_milk < 50 for cow in acute_sale_cows)
         self.herd_statistics.other_cow_acute_sales += sum(50 <= cow.days_in_milk for cow in acute_sale_cows)
 
+    def _update_total_removal_parity_statistics(self, sold_and_died_cows: list[Animal]) -> None:
+        """
+        Updates the parity counts for all cows removed from the herd.
+
+        Parameters
+        ----------
+        sold_and_died_cows : list[Animal]
+            A list of cows that were either sold or died.
+
+        """
         self.herd_statistics.total_cow_removals_parity_1 += sum(
             cow.reproduction.calves == 1 for cow in sold_and_died_cows
         )
@@ -2504,8 +2611,16 @@ class HerdManager:
             cow.reproduction.calves >= 3 for cow in sold_and_died_cows
         )
 
-        dead_cows = [cow for cow in sold_and_died_cows if cow.cull_reason == animal_constants.DEATH_CULL]
+    def _update_death_statistics(self, dead_cows: list[Animal]) -> None:
+        """
+        Updates the parity and lactation stage counts for cows that died.
 
+        Parameters
+        ----------
+        dead_cows : list[Animal]
+            A list of cows that died.
+
+        """
         self.herd_statistics.cow_deaths_parity_1 += sum(cow.reproduction.calves == 1 for cow in dead_cows)
         self.herd_statistics.cow_deaths_parity_2 += sum(cow.reproduction.calves == 2 for cow in dead_cows)
         self.herd_statistics.cow_deaths_parity_3_plus += sum(cow.reproduction.calves >= 3 for cow in dead_cows)
@@ -2517,15 +2632,8 @@ class HerdManager:
                 continue
 
             removal_category = "fresh" if cow.days_in_milk < 50 else "other"
-
-            if cow.reproduction.calves == 1:
-                parity = "1"
-            elif cow.reproduction.calves == 2:
-                parity = "2"
-            else:
-                parity = "3_plus"
-
-            attribute = f"{removal_category}_cow_deaths_parity_{parity}"
+            parity_suffix = self._get_parity_suffix(cow.reproduction.calves)
+            attribute = f"{removal_category}_cow_deaths_parity_{parity_suffix}"
 
             setattr(
                 self.herd_statistics,
@@ -2533,18 +2641,20 @@ class HerdManager:
                 getattr(self.herd_statistics, attribute) + 1,
             )
 
-        removed_cows = [cow for cow in acute_sale_cows + dead_cows if cow.days_in_milk > 0]
+    def _update_removal_by_lactation_stage_statistics(self, acute_sale_and_dead_cows: list[Animal]) -> None:
+        """
+        Updates the fresh/other removal counts by parity for acute sale and dead cows that were in milk.
+
+        Parameters
+        ----------
+        acute_sale_and_dead_cows : list[Animal]
+            A list of cows that were removed through acute sales or died.
+
+        """
+        removed_cows = [cow for cow in acute_sale_and_dead_cows if cow.days_in_milk > 0]
 
         for cow in removed_cows:
-            removed_parity = cow.reproduction.calves
-
-            if removed_parity == 1:
-                parity_suffix = "1"
-            elif removed_parity == 2:
-                parity_suffix = "2"
-            else:
-                parity_suffix = "3_plus"
-
+            parity_suffix = self._get_parity_suffix(cow.reproduction.calves)
             removal_category = "fresh" if 0 < cow.days_in_milk < 50 else "other"
 
             attribute = f"{removal_category}_cow_removals_parity_{parity_suffix}"
@@ -2554,6 +2664,16 @@ class HerdManager:
                 getattr(self.herd_statistics, attribute) + 1,
             )
 
+    def _update_removal_production_statistics(self, sold_and_died_cows: list[Animal]) -> None:
+        """
+        Updates milk production and days carrying calf (DCC) totals and averages at removal.
+
+        Parameters
+        ----------
+        sold_and_died_cows : list[Animal]
+            A list of cows that were either sold or died.
+
+        """
         for cow in sold_and_died_cows:
             self.herd_statistics.milk_production_at_removal_sum += cow.milk_production.daily_milk_produced
             self.herd_statistics.milk_production_at_removal_count += 1
@@ -2565,6 +2685,16 @@ class HerdManager:
                 self.herd_statistics.dcc_at_removal_sum / self.herd_statistics.dcc_at_removal_count
             )
 
+    def _update_parity_culling_stats_range(self, sold_and_died_cows: list[Animal]) -> None:
+        """
+        Updates the culling counts for each parity bucket.
+
+        Parameters
+        ----------
+        sold_and_died_cows : list[Animal]
+            A list of cows that were either sold or died.
+
+        """
         for parity in self.herd_statistics.parity_culling_stats_range.keys():
             if parity == "greater_than_5":
                 culled_cows_with_current_parity = [cow for cow in sold_and_died_cows if cow.reproduction.calves > 5]
@@ -2574,7 +2704,6 @@ class HerdManager:
                     cow for cow in sold_and_died_cows if cow.reproduction.calves == current_parity
                 ]
             self.herd_statistics.parity_culling_stats_range[parity] += len(culled_cows_with_current_parity)
-        self._calculate_cull_reason_percentages()
 
     def _update_sold_heiferII_statistics(self, sold_heiferIIs: list[Animal]) -> None:
         """
