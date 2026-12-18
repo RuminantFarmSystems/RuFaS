@@ -621,6 +621,348 @@ def test_update_sold_and_died_cow_statistics(
     assert herd_manager.herd_statistics.parity_culling_stats_range == expected_parity_culling_stats_range
 
 
+def _removal_test_cows() -> dict[str, Animal]:
+    """Build deterministic cows covering each cull reason, parity bucket, and lactation stage."""
+    return {
+        "low_prod": mock_animal(
+            AnimalType.LAC_COW,
+            id=1,
+            days_born=1000,
+            sold_at_day=10,
+            cull_reason=animal_constants.LOW_PRODUCTION_CULL,
+            days_in_milk=20,
+            days_in_pregnancy=30,
+            calves=1,
+            daily_milk_produced=10.0,
+        ),
+        "acute": mock_animal(
+            AnimalType.LAC_COW,
+            id=2,
+            days_born=2000,
+            sold_at_day=11,
+            cull_reason=animal_constants.ACUTE_SALE_CULL,
+            days_in_milk=100,
+            days_in_pregnancy=50,
+            calves=2,
+            daily_milk_produced=20.0,
+        ),
+        "dead_fresh": mock_animal(
+            AnimalType.LAC_COW,
+            id=3,
+            days_born=3000,
+            dead_at_day=12,
+            cull_reason=animal_constants.DEATH_CULL,
+            days_in_milk=10,
+            days_in_pregnancy=0,
+            calves=3,
+            daily_milk_produced=30.0,
+        ),
+        "dead_dry": mock_animal(
+            AnimalType.DRY_COW,
+            id=4,
+            days_born=4000,
+            dead_at_day=13,
+            cull_reason=animal_constants.DEATH_CULL,
+            days_in_milk=0,
+            days_in_pregnancy=100,
+            calves=6,
+            daily_milk_produced=0.0,
+        ),
+    }
+
+
+def test_get_parity_suffix() -> None:
+    """Unit test for _get_parity_suffix()"""
+    assert HerdManager._get_parity_suffix(1) == "1"
+    assert HerdManager._get_parity_suffix(2) == "2"
+    assert HerdManager._get_parity_suffix(3) == "3_plus"
+    assert HerdManager._get_parity_suffix(8) == "3_plus"
+
+
+def test_update_sold_and_died_cow_statistics_calls_helpers(herd_manager: HerdManager, mocker: MockerFixture) -> None:
+    """Unit test that _update_sold_and_died_cow_statistics() delegates to each helper with the right cows"""
+    cows = _removal_test_cows()
+    all_cows = list(cows.values())
+    names = [
+        "_update_cow_culling_age_statistics",
+        "_record_sold_and_died_cows_info",
+        "_update_cull_reason_counts",
+        "_update_low_production_sale_statistics",
+        "_update_sold_cow_statistics",
+        "_update_acute_sale_statistics",
+        "_update_total_removal_parity_statistics",
+        "_update_death_statistics",
+        "_update_removal_by_lactation_stage_statistics",
+        "_update_removal_production_statistics",
+        "_update_parity_culling_stats_range",
+        "_calculate_cull_reason_percentages",
+    ]
+    mocks = {name: mocker.patch.object(herd_manager, name) for name in names}
+
+    herd_manager._update_sold_and_died_cow_statistics(all_cows)
+
+    for name in (
+        "_update_cow_culling_age_statistics",
+        "_record_sold_and_died_cows_info",
+        "_update_cull_reason_counts",
+        "_update_total_removal_parity_statistics",
+        "_update_removal_production_statistics",
+        "_update_parity_culling_stats_range",
+    ):
+        mocks[name].assert_called_once_with(all_cows)
+    mocks["_update_low_production_sale_statistics"].assert_called_once_with([cows["low_prod"]])
+    mocks["_update_sold_cow_statistics"].assert_called_once_with([cows["low_prod"], cows["acute"]])
+    mocks["_update_acute_sale_statistics"].assert_called_once_with([cows["acute"]])
+    mocks["_update_death_statistics"].assert_called_once_with([cows["dead_fresh"], cows["dead_dry"]])
+    mocks["_update_removal_by_lactation_stage_statistics"].assert_called_once_with(
+        [cows["acute"], cows["dead_fresh"], cows["dead_dry"]]
+    )
+    mocks["_calculate_cull_reason_percentages"].assert_called_once_with()
+
+
+def test_update_cow_culling_age_statistics(herd_manager: HerdManager) -> None:
+    """Unit test for _update_cow_culling_age_statistics()"""
+    cows = list(_removal_test_cows().values())
+    herd_manager.herd_statistics.cow_num = 50
+    herd_manager.herd_statistics.avg_cow_culling_age = 500.0
+    herd_manager.herd_statistics.cow_herd_exit_num = 2
+
+    herd_manager._update_cow_culling_age_statistics(cows)
+
+    assert herd_manager.herd_statistics.cow_num == 46
+    assert herd_manager.herd_statistics.cow_herd_exit_num == 6
+    assert herd_manager.herd_statistics.avg_cow_culling_age == (500.0 * 2 + 10000) / 6
+
+
+def test_update_cow_culling_age_statistics_no_exits(herd_manager: HerdManager) -> None:
+    """Unit test for _update_cow_culling_age_statistics() with no cows ever removed"""
+    herd_manager.herd_statistics.avg_cow_culling_age = 0.0
+    herd_manager.herd_statistics.cow_herd_exit_num = 0
+
+    herd_manager._update_cow_culling_age_statistics([])
+
+    assert herd_manager.herd_statistics.avg_cow_culling_age == 0
+
+
+def test_record_sold_and_died_cows_info(herd_manager: HerdManager) -> None:
+    """Unit test for _record_sold_and_died_cows_info()"""
+    cows = _removal_test_cows()
+    herd_manager.herd_statistics.sold_and_died_cows_info = []
+
+    herd_manager._record_sold_and_died_cows_info([cows["acute"], cows["dead_fresh"]])
+
+    info = herd_manager.herd_statistics.sold_and_died_cows_info
+    assert [entry["id"] for entry in info] == [2, 3]
+    assert [entry["sold_at_day"] for entry in info] == [11, 12]
+    assert [entry["parity"] for entry in info] == [2, 3]
+
+
+def test_update_cull_reason_counts(herd_manager: HerdManager) -> None:
+    """Unit test for _update_cull_reason_counts()"""
+    cows = _removal_test_cows()
+    herd_manager.herd_statistics.cull_reason_stats = {
+        animal_constants.DEATH_CULL: 1,
+        animal_constants.LOW_PRODUCTION_CULL: 0,
+        animal_constants.ACUTE_SALE_CULL: 5,
+    }
+
+    herd_manager._update_cull_reason_counts(list(cows.values()))
+
+    assert herd_manager.herd_statistics.cull_reason_stats == {
+        animal_constants.DEATH_CULL: 3,
+        animal_constants.LOW_PRODUCTION_CULL: 1,
+        animal_constants.ACUTE_SALE_CULL: 6,
+    }
+
+
+def test_update_low_production_sale_statistics_first_sale(herd_manager: HerdManager) -> None:
+    """Unit test for _update_low_production_sale_statistics() when no previous averages exist"""
+    cow = _removal_test_cows()["low_prod"]
+    stats = herd_manager.herd_statistics
+    stats.sold_cow_low_production_num = 0
+    stats.milk_production_at_low_production_sale_avg = None
+    stats.days_in_milk_at_low_production_sale_avg = None
+    stats.parity_at_low_production_sale_avg = None
+    stats.days_pregnant_at_low_production_sale_avg = None
+    stats.sold_cow_low_production_parity_1 = 0
+    stats.sold_cow_low_production_parity_2 = 0
+    stats.sold_cow_low_production_parity_3_plus = 0
+
+    herd_manager._update_low_production_sale_statistics([cow])
+
+    assert stats.sold_cow_low_production_num == 1
+    assert stats.milk_production_at_low_production_sale_avg == 10.0
+    assert stats.days_in_milk_at_low_production_sale_avg == 20
+    assert stats.parity_at_low_production_sale_avg == 1
+    assert stats.days_pregnant_at_low_production_sale_avg == 30
+    assert stats.sold_cow_low_production_parity_1 == 1
+    assert stats.sold_cow_low_production_parity_2 == 0
+    assert stats.sold_cow_low_production_parity_3_plus == 0
+
+
+def test_update_low_production_sale_statistics_running_average(herd_manager: HerdManager) -> None:
+    """Unit test for _update_low_production_sale_statistics() combining with previous averages"""
+    cow = _removal_test_cows()["low_prod"]
+    stats = herd_manager.herd_statistics
+    stats.sold_cow_low_production_num = 3
+    stats.milk_production_at_low_production_sale_avg = 30.0
+    stats.days_in_milk_at_low_production_sale_avg = 100.0
+    stats.parity_at_low_production_sale_avg = 2.0
+    stats.days_pregnant_at_low_production_sale_avg = 50.0
+
+    herd_manager._update_low_production_sale_statistics([cow])
+
+    assert stats.sold_cow_low_production_num == 4
+    assert stats.milk_production_at_low_production_sale_avg == (30.0 * 3 + 10.0) / 4
+    assert stats.days_in_milk_at_low_production_sale_avg == (100.0 * 3 + 20) / 4
+    assert stats.parity_at_low_production_sale_avg == (2.0 * 3 + 1) / 4
+    assert stats.days_pregnant_at_low_production_sale_avg == (50.0 * 3 + 30) / 4
+
+
+def test_update_low_production_sale_statistics_no_cows(herd_manager: HerdManager) -> None:
+    """Unit test for _update_low_production_sale_statistics() with no low production cows"""
+    stats = herd_manager.herd_statistics
+    stats.sold_cow_low_production_num = 3
+    stats.milk_production_at_low_production_sale_avg = 30.0
+
+    herd_manager._update_low_production_sale_statistics([])
+
+    assert stats.sold_cow_low_production_num == 3
+    assert stats.milk_production_at_low_production_sale_avg == 30.0
+
+
+def test_update_sold_cow_statistics(herd_manager: HerdManager) -> None:
+    """Unit test for _update_sold_cow_statistics()"""
+    cows = _removal_test_cows()
+    herd_manager.herd_statistics.sold_cows_info = []
+    herd_manager.herd_statistics.sold_cow_num = 4
+
+    herd_manager._update_sold_cow_statistics([cows["low_prod"], cows["acute"]])
+
+    assert herd_manager.herd_statistics.sold_cow_num == 6
+    assert [entry["id"] for entry in herd_manager.herd_statistics.sold_cows_info] == [1, 2]
+    assert [entry["sold_at_day"] for entry in herd_manager.herd_statistics.sold_cows_info] == [10, 11]
+
+
+def test_update_acute_sale_statistics(herd_manager: HerdManager) -> None:
+    """Unit test for _update_acute_sale_statistics()"""
+    cows = _removal_test_cows()
+    fresh_acute = mock_animal(
+        AnimalType.LAC_COW, cull_reason=animal_constants.ACUTE_SALE_CULL, days_in_milk=49, calves=4
+    )
+    stats = herd_manager.herd_statistics
+    stats.acute_sale_cows_parity_1 = stats.acute_sale_cows_parity_2 = stats.acute_sale_cows_parity_3_plus = 0
+    stats.fresh_cow_acute_sales = stats.other_cow_acute_sales = 0
+
+    herd_manager._update_acute_sale_statistics([cows["acute"], fresh_acute])
+
+    assert stats.acute_sale_cows_parity_1 == 0
+    assert stats.acute_sale_cows_parity_2 == 1
+    assert stats.acute_sale_cows_parity_3_plus == 1
+    assert stats.fresh_cow_acute_sales == 1
+    assert stats.other_cow_acute_sales == 1
+
+
+def test_update_total_removal_parity_statistics(herd_manager: HerdManager) -> None:
+    """Unit test for _update_total_removal_parity_statistics()"""
+    stats = herd_manager.herd_statistics
+    stats.total_cow_removals_parity_1 = stats.total_cow_removals_parity_2 = stats.total_cow_removals_parity_3_plus = 0
+
+    herd_manager._update_total_removal_parity_statistics(list(_removal_test_cows().values()))
+
+    assert stats.total_cow_removals_parity_1 == 1
+    assert stats.total_cow_removals_parity_2 == 1
+    assert stats.total_cow_removals_parity_3_plus == 2
+
+
+def test_update_death_statistics(herd_manager: HerdManager) -> None:
+    """Unit test for _update_death_statistics()"""
+    cows = _removal_test_cows()
+    stats = herd_manager.herd_statistics
+    stats.cow_deaths_parity_1 = stats.cow_deaths_parity_2 = stats.cow_deaths_parity_3_plus = 0
+    stats.fresh_cow_deaths = stats.other_cow_deaths = 0
+    stats.fresh_cow_deaths_parity_3_plus = 0
+    stats.other_cow_deaths_parity_3_plus = 0
+
+    herd_manager._update_death_statistics([cows["dead_fresh"], cows["dead_dry"]])
+
+    assert stats.cow_deaths_parity_1 == 0
+    assert stats.cow_deaths_parity_2 == 0
+    assert stats.cow_deaths_parity_3_plus == 2
+    # days_in_milk == 0 counts as neither fresh nor other.
+    assert stats.fresh_cow_deaths == 1
+    assert stats.other_cow_deaths == 0
+    # The dry cow (days_in_milk == 0) is skipped in the per-parity lactation stage breakdown.
+    assert stats.fresh_cow_deaths_parity_3_plus == 1
+    assert stats.other_cow_deaths_parity_3_plus == 0
+
+
+def test_update_removal_by_lactation_stage_statistics(herd_manager: HerdManager) -> None:
+    """Unit test for _update_removal_by_lactation_stage_statistics()"""
+    cows = _removal_test_cows()
+    stats = herd_manager.herd_statistics
+    stats.fresh_cow_removals_parity_3_plus = 0
+    stats.other_cow_removals_parity_2 = 0
+
+    herd_manager._update_removal_by_lactation_stage_statistics([cows["acute"], cows["dead_fresh"], cows["dead_dry"]])
+
+    assert stats.other_cow_removals_parity_2 == 1
+    assert stats.fresh_cow_removals_parity_3_plus == 1
+
+
+def test_update_removal_production_statistics(herd_manager: HerdManager) -> None:
+    """Unit test for _update_removal_production_statistics()"""
+    cows = list(_removal_test_cows().values())
+    stats = herd_manager.herd_statistics
+    stats.milk_production_at_removal_sum = 0.0
+    stats.milk_production_at_removal_count = 0
+    stats.dcc_at_removal_sum = 0
+    stats.dcc_at_removal_count = 0
+
+    herd_manager._update_removal_production_statistics(cows)
+
+    assert stats.milk_production_at_removal_sum == 60.0
+    assert stats.milk_production_at_removal_count == 4
+    assert stats.dcc_at_removal_sum == 180
+    assert stats.dcc_at_removal_count == 4
+    assert stats.average_dcc_at_removal == 45
+
+
+def test_update_removal_production_statistics_no_cows(herd_manager: HerdManager) -> None:
+    """Unit test for _update_removal_production_statistics() with no removed cows"""
+    stats = herd_manager.herd_statistics
+    stats.dcc_at_removal_count = 0
+    stats.milk_production_at_removal_count = 0
+
+    herd_manager._update_removal_production_statistics([])
+
+    assert stats.dcc_at_removal_count == 0
+    assert stats.milk_production_at_removal_count == 0
+
+
+def test_update_parity_culling_stats_range(herd_manager: HerdManager) -> None:
+    """Unit test for _update_parity_culling_stats_range()"""
+    herd_manager.herd_statistics.parity_culling_stats_range = {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "greater_than_5": 0,
+    }
+
+    herd_manager._update_parity_culling_stats_range(list(_removal_test_cows().values()))
+
+    assert herd_manager.herd_statistics.parity_culling_stats_range == {
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 0,
+        "5": 0,
+        "greater_than_5": 1,
+    }
+
+
 def test_update_sold_heiferII_statistics(
     mock_sold_animal_typed_dict: SoldAnimalTypedDict, herd_manager: HerdManager
 ) -> None:
