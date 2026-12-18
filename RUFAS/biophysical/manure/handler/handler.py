@@ -73,8 +73,8 @@ class Handler(Processor):
         info_map = {"class": self.__class__.__name__, "function": self.receive_manure.__name__}
         if not self.check_manure_stream_compatibility(manure_stream):
             self._om.add_error(
-                "Invalid manure stream.",
-                "Received manure stream is not compatible with a handler type processor.",
+                "Invalid ManureStream",
+                "Received ManureStream is not compatible with a handler type processor.",
                 info_map,
             )
             raise ValueError("ValueError: Invalid manure stream for handler processor.")
@@ -111,7 +111,7 @@ class Handler(Processor):
         }
         if self.manure_stream is None or self.manure_stream.pen_manure_data is None:
             self._om.add_error(
-                "None type ManureStream.",
+                "None type ManureStream",
                 "The processed ManureStream or pen data of the manure stream is None type.",
                 info_map,
             )
@@ -123,8 +123,8 @@ class Handler(Processor):
             self.cleaning_water_recycle_fraction,
         )
         barn_temperature = self._determine_barn_temperature(
-            conditions.mean_air_temperature,
-            ManureConstants.BARN_TEMPERATURE_OVERRIDE)
+            conditions.mean_air_temperature, ManureConstants.BARN_TEMPERATURE_OVERRIDE
+        )
         surface_area = self.manure_stream.pen_manure_data.manure_deposition_surface_area
 
         ammonia_emission = 0.0
@@ -258,7 +258,7 @@ class Handler(Processor):
             return False
         if manure_stream is None or manure_stream.pen_manure_data is None:
             self._om.add_error(
-                "None type ManureStream or PenManureData.",
+                "None type ManureStream or PenManureData",
                 "The received ManureStream or PenManureData of the manure stream is None type.",
                 info_map,
             )

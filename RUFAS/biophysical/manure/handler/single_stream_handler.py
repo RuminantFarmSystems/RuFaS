@@ -56,7 +56,7 @@ class SingleStreamHandler(Handler):
         super().receive_manure(manure_stream)
         if self.manure_stream is not None:
             self._om.add_error(
-                "Multiple stream received.",
+                "Multiple streams received",
                 f"Non parlor handler should only receive one manure stream at a time,"
                 f" handler {self.name} already received a manure stream.",
                 info_map,
@@ -92,14 +92,14 @@ class SingleStreamHandler(Handler):
         if self.manure_stream is None or self.manure_stream.pen_manure_data is None:
             info_map = {"class": self.__class__.__name__, "function": self.process_manure.__name__}
             self._om.add_error(
-                "None type ManureStream.",
+                "NoneType ManureStream",
                 "The processed ManureStream or pen data of the manure stream is None type.",
                 info_map,
             )
             raise TypeError("Handler tries to process 'NoneType' object ManureStream or PenManureData.")
         barn_temperature = self._determine_barn_temperature(
-            conditions.mean_air_temperature,
-            ManureConstants.BARN_TEMPERATURE_OVERRIDE)
+            conditions.mean_air_temperature, ManureConstants.BARN_TEMPERATURE_OVERRIDE
+        )
         surface_area = self.manure_stream.pen_manure_data.manure_deposition_surface_area
 
         housing_CO2_emissions = self.determine_housing_carbon_dioxide_emissions(surface_area, barn_temperature)

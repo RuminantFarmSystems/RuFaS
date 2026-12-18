@@ -193,14 +193,14 @@ class LeafAreaIndex:
         """
         if max_canopy_height < 0:
             OutputManager().add_error(
-                "Max Canopy Height Error",
+                "Max canopy height error",
                 f"max_canopy_height must be greater than 0 and got {max_canopy_height}",
                 info_map={"class": LeafAreaIndex.__name__, "function": LeafAreaIndex.determine_canopy_height.__name__},
             )
             raise ValueError("max_canopy_height must be greater than 0")
         if not 0 <= optimal_leaf_area_fraction <= 1:
             OutputManager().add_error(
-                "Optimal Leaf Area Fraction Error",
+                "Optimal leaf area fraction error",
                 f"optimal_leaf_area_index must be >= 0 and <= 1 and got {optimal_leaf_area_fraction}",
                 info_map={"class": LeafAreaIndex.__name__, "function": LeafAreaIndex.determine_canopy_height.__name__},
             )
@@ -278,7 +278,7 @@ class LeafAreaIndex:
             raise ValueError("second_leaf_fraction must not be greater than 0 or less than 1")
         if first_heat_fraction == second_heat_fraction:
             om.add_error(
-                "Invalid first and second heat fraction combination.",
+                "Invalid first and second heat fraction combination",
                 f"First_heat_fraction cannot be exactly equal to second_heat_fractions,"
                 f" got first heat fraction equal to second heat fraction: {second_heat_fraction}.",
                 info_map,

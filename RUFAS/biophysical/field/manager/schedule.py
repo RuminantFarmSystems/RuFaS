@@ -284,7 +284,7 @@ class Schedule:
         valid_days = Schedule._validate_days(years, days)
         if not valid_days:
             OutputManager().add_error(
-                "Days not valid",
+                "Schedule days not valid",
                 f"'{name}': " + f"expected all days to be in range [1, 366], received '{days}'.",
                 info_map={"class": Schedule.__name__, "function": Schedule._validate_parameters.__name__},
             )
@@ -293,7 +293,7 @@ class Schedule:
         for parameter_name, parameter in non_negative_parameters:
             if not Utility.determine_if_all_non_negative_values(parameter):
                 OutputManager().add_error(
-                    "All values not non-negative",
+                    "All parameter values not non-negative",
                     f"'{name}': " + f"expected all {parameter_name} to be" f" in >= 0, received '{parameter}'.",
                     info_map={"class": Schedule.__name__, "function": Schedule._validate_parameters.__name__},
                 )
@@ -303,7 +303,7 @@ class Schedule:
         for parameter_name, parameter in fraction_parameters:
             if not Utility.validate_fractions(parameter):
                 OutputManager().add_error(
-                    "Invalid fractions",
+                    "Invalid fraction parameters",
                     f"'{name}': " + f"expected all {parameter_name} to be in"
                     f" range [0.0, 1.0], "
                     f"received '{parameter}'.",
