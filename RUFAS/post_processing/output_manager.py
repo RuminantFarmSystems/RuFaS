@@ -331,8 +331,8 @@ class OutputManager:
             self.file_manager.create_directory(graphics_dir)
         report_generator.generate_report(filter_content, filtered_pool)
 
+    @staticmethod
     def _get_report_names_with_option(
-        self,
         report_contents: list[dict[str, Any]],
         option: str,
         default_name: str,
@@ -643,8 +643,8 @@ class OutputManager:
 
         self._print_e2e_results_summary(e2e_results_summary, e2e_random_seeds)
 
+    @staticmethod
     def _print_e2e_results_summary(
-        self,
         e2e_results_summary: dict[str, dict[str, bool | str]],
         e2e_random_seeds: dict[str, list[int]],
     ) -> None:
@@ -670,7 +670,8 @@ class OutputManager:
                 sys.stdout.write(f"  {module}: {result}\n")
             sys.stdout.write("\n")
 
-    def _exclude_info_maps(self, pool: dict[str, POOL_ELEMENT_TYPE]) -> dict[str, POOL_ELEMENT_TYPE]:
+    @staticmethod
+    def _exclude_info_maps(pool: dict[str, POOL_ELEMENT_TYPE]) -> dict[str, POOL_ELEMENT_TYPE]:
         """
         Returns a copy of the given pool with ``info_maps`` removed from each entry.
 

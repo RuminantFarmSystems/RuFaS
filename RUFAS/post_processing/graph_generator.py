@@ -295,8 +295,8 @@ class GraphGenerator:
 
         return graph_details
 
+    @staticmethod
     def _add_var_units(
-        self,
         filtered_pool: dict[str, dict[str, list[Any]]],
         graph_title: str | list[str],
     ) -> dict[str, dict[str, list[Any]]]:
@@ -343,8 +343,8 @@ class GraphGenerator:
 
         return updated_data
 
+    @staticmethod
     def _generate_legend_keys(
-        self,
         combined_var_name: str,
         omit_legend_prefix: str | list[str] | bool = False,
         omit_legend_suffix: str | list[str] | bool = False,
@@ -422,8 +422,8 @@ class GraphGenerator:
                 return f"{updated_var_name} {units.group()}"
             return updated_var_name
 
+    @staticmethod
     def _log_non_numerical_data(
-        self,
         filtered_pool: dict[str, dict[str, list[Any]]],
         graph_details: dict[str, str | list[str]],
     ) -> None:
@@ -561,7 +561,8 @@ class GraphGenerator:
         else:
             plt.xlabel("Simulation Day")
 
-    def _mask_values(self, values: list[Any]) -> tuple[npt.NDArray[Any], npt.NDArray[np.float32]]:
+    @staticmethod
+    def _mask_values(values: list[Any]) -> tuple[npt.NDArray[Any], npt.NDArray[np.float32]]:
         """
         Masks values to remove ``None`` and ``NaN`` values.
 
@@ -582,7 +583,8 @@ class GraphGenerator:
         indices = np.arange(len(np_values))
         return (indices[mask], np_values[mask])
 
-    def _customize_graph(self, fig: Figure, customization_details: dict[str, Any]) -> None:
+    @staticmethod
+    def _customize_graph(fig: Figure, customization_details: dict[str, Any]) -> None:
         """
         Applies customizations to the graph.
 
