@@ -62,7 +62,9 @@ class OutputManager:
                 time_getter=lambda: self.time,
                 exclude_info_maps_getter=lambda: self._exclude_info_maps_flag,
             )
-            self.output_config_validator = OutputConfigValidator()
+            self.output_config_validator = OutputConfigValidator(
+                self.file_manager, filter_files_lister=self._list_filter_files_in_dir
+            )
 
     @property
     def _filter_prefixes(self) -> dict[str, str]:
