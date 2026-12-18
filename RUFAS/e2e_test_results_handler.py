@@ -261,6 +261,7 @@ class E2ETestResultsHandler:
         be loaded, because a name may belong to a file that could not be read. A warning is logged when this check
         is skipped.
         """
+        om = OutputManager()
         info_map: dict[str, Any] = {
             "class": E2ETestResultsHandler.__name__,
             "function": E2ETestResultsHandler.validate_comparison_configuration.__name__,
@@ -325,7 +326,7 @@ class E2ETestResultsHandler:
                 info_map,
             )
         else:
-            OutputManager().add_warning(
+            om.add_warning(
                 "End-to-end testing variable-name validation skipped",
                 "The must-change, accepted-range, and tolerance-override variable names were not checked because not "
                 "all expected results files could be loaded.",
@@ -494,8 +495,9 @@ class E2ETestResultsHandler:
         ValueError
             If no E2E runs are provided or if the result files for a run cannot be uniquely identified.
         """
+        om = OutputManager()
         if not e2e_runs:
-            OutputManager().add_error(
+            om.add_error(
                 "E2E results averaging error",
                 "No E2E runs data sent to 'process_test_result_averaging()' function.",
                 info_map={
@@ -508,7 +510,7 @@ class E2ETestResultsHandler:
         json_output_directory = Path(e2e_runs[0]["json_output_directory"])
 
         averaged_results_directory = json_output_directory / "averaged" / e2e_group
-        OutputManager().create_directory(averaged_results_directory)
+        om.create_directory(averaged_results_directory)
 
         test_result_path_sets = E2ETestResultsHandler._get_test_result_paths(e2e_group)
 
@@ -566,6 +568,7 @@ class E2ETestResultsHandler:
             The averaged E2E test results, retaining the structure and metadata of the reference result where
             applicable.
         """
+        om = OutputManager()
         test_results = E2ETestResultsHandler._load_results(results_paths)
 
         reference_results = test_results[0]
@@ -589,7 +592,7 @@ class E2ETestResultsHandler:
             ]
 
             if missing_results_paths:
-                OutputManager().add_warning(
+                om.add_warning(
                     "E2E results averaging warning",
                     (
                         f"E2E output '{output_name}' is missing from "
@@ -608,7 +611,7 @@ class E2ETestResultsHandler:
 
             if not isinstance(reference_output, dict) or "values" not in reference_output:
                 if not all(output == reference_output for output in matching_outputs):
-                    OutputManager().add_warning(
+                    om.add_warning(
                         "E2E results averaging warning",
                         f"Non-matching data in reference output for {output_name}",
                         info_map={
@@ -676,6 +679,7 @@ class E2ETestResultsHandler:
         list[Any]
             The averaged values for the E2E output, with reference values retained where averaging is not applicable.
         """
+        om = OutputManager()
         averaged_values: list[Any] = []
 
         for index, reference_value in enumerate(reference_values):
@@ -685,7 +689,7 @@ class E2ETestResultsHandler:
 
             if not is_numeric:
                 if not all(value == reference_value for value in matching_values):
-                    OutputManager().add_warning(
+                    om.add_warning(
                         "E2E results averaging warning",
                         f"Non-numeric values differ for '{output_name}' at index {index}.",
                         info_map={
@@ -698,7 +702,7 @@ class E2ETestResultsHandler:
                 continue
 
             if not all(isinstance(value, Number) and not isinstance(value, bool) for value in matching_values):
-                OutputManager().add_warning(
+                om.add_warning(
                     "E2E results averaging warning",
                     (
                         f"Inconsistent numeric value types for '{output_name}' at index {index}. "
@@ -760,11 +764,12 @@ class E2ETestResultsHandler:
             True if every matching output contains a ``values`` list with the expected number of values, otherwise
             False.
         """
+        om = OutputManager()
         values_are_valid = True
 
         for result_path, output in zip(result_paths, matching_outputs):
             if not isinstance(output, dict) or "values" not in output:
-                OutputManager().add_error(
+                om.add_error(
                     "E2E results averaging error",
                     f"E2E output '{output_name}' in '{result_path}' does not contain a 'values' list.",
                     info_map={
@@ -775,7 +780,7 @@ class E2ETestResultsHandler:
                 return False
 
             if len(output["values"]) != len(reference_values):
-                OutputManager().add_warning(
+                om.add_warning(
                     "E2E results averaging warning",
                     (
                         f"E2E output '{output_name}' has {len(output['values'])} values "
@@ -815,6 +820,7 @@ class E2ETestResultsHandler:
         warning is logged for any result containing missing or unexpected keys. Structural differences are reported but
         do not stop validation or raise an exception.
         """
+        om = OutputManager()
         for result_path, result in zip(
             result_paths[1:],
             test_results[1:],
@@ -825,7 +831,7 @@ class E2ETestResultsHandler:
             unexpected_keys = result_keys - reference_keys
 
             if missing_keys or unexpected_keys:
-                OutputManager().add_warning(
+                om.add_warning(
                     "E2E results averaging warning",
                     (
                         f"E2E result structure differs for "
@@ -899,6 +905,7 @@ class E2ETestResultsHandler:
         ValueError
             If exactly one matching result file cannot be found for any E2E run.
         """
+        om = OutputManager()
         result_paths: list[Path] = []
 
         for run in e2e_runs:
@@ -912,7 +919,7 @@ class E2ETestResultsHandler:
             matching_paths = [path for path in json_output_directory.iterdir() if path.name.startswith(expected_prefix)]
 
             if len(matching_paths) != 1:
-                OutputManager().add_error(
+                om.add_error(
                     "E2E results averaging error",
                     (
                         f"Expected exactly one E2E result file for "
@@ -1281,10 +1288,11 @@ class E2ETestResultsHandler:
         info_map : dict[str, Any]
             Information about the source of the logged error.
         """
+        om = OutputManager()
         if not unknown_names:
             return
         message = f"{description} not found in the expected results of any domain: {sorted(unknown_names)}"
-        OutputManager().add_error(error_title, message, info_map)
+        om.add_error(error_title, message, info_map)
         E2ETestResultsHandler._record_configuration_error(errors, message)
 
     @staticmethod
@@ -1667,6 +1675,7 @@ class E2ETestResultsHandler:
         variable may be listed in more than one file only if every file gives it the same tolerance and tolerance
         type; anything else is recorded as a problem instead of letting one file silently override another.
         """
+        om = OutputManager()
         info_map: dict[str, Any] = {
             "class": E2ETestResultsHandler.__name__,
             "function": E2ETestResultsHandler._collect_variable_tolerances.__name__,
@@ -1701,7 +1710,7 @@ class E2ETestResultsHandler:
                 "Variables with different tolerance overrides in the variable tolerances files "
                 f"{variable_tolerances_paths}: {sorted(conflicting_variables)}"
             )
-            OutputManager().add_error("End-to-end testing tolerance configuration error", message, info_map)
+            om.add_error("End-to-end testing tolerance configuration error", message, info_map)
             E2ETestResultsHandler._record_configuration_error(errors, message)
         return variable_tolerances
 
