@@ -221,8 +221,8 @@ class ReportGenerator:
                     extra={"rufas_log_name": "Report generation warning"},
                 )
 
+    @staticmethod
     def _get_horizontal_first_value(
-        self,
         filter_content: dict[str, Any],
     ) -> bool:
         """
@@ -675,7 +675,8 @@ class ReportGenerator:
                 aggregate_report = {"ver_hor_agg": ver_hor_aggregated}
         return aggregate_report
 
-    def _extract_aggregation_keys(self, filter_content: dict[str, Any]) -> tuple[str | None, str | None]:
+    @staticmethod
+    def _extract_aggregation_keys(filter_content: dict[str, Any]) -> tuple[str | None, str | None]:
         """
         Extracts horizontal and vertical aggregation keys from the filter content.
 
@@ -778,8 +779,8 @@ class ReportGenerator:
             aggregated_data[key] = [vertically_aggregated_data]
         return aggregated_data
 
+    @staticmethod
     def _handle_aggregation(
-        self,
         aggregator: Callable[[list[float]], float] | Callable[[list[float]], float | None],
         data: list[float],
         key: str,
@@ -872,8 +873,8 @@ class ReportGenerator:
 
         return report_data_with_constants
 
+    @staticmethod
     def _validate_constants(
-        self,
         existing_reports: dict[str, list[Any]],
         constants_config: dict[str, int | float],
     ) -> None:

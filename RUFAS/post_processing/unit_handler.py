@@ -41,7 +41,8 @@ class UnitHandler:
 
         return updated_data
 
-    def add_units_to_constants(self, constants_config: dict[str, int | float]) -> dict[str, int | float]:
+    @staticmethod
+    def add_units_to_constants(constants_config: dict[str, int | float]) -> dict[str, int | float]:
         """
         Checks constants provided in the filter file against ``GeneralConstants`` and adds appropriate measurement
         units.
@@ -58,12 +59,12 @@ class UnitHandler:
         """
         updated_constants_config: dict[str, int | float] = {}
         for name in constants_config.keys():
-            normalized_provided_name = self._normalize_constant_name(name)
+            normalized_provided_name = UnitHandler._normalize_constant_name(name)
             matching_constant = ""
             for attribute in dir(GeneralConstants):
                 if attribute.startswith("__"):
                     continue
-                normalized_attribute_name = self._normalize_constant_name(attribute)
+                normalized_attribute_name = UnitHandler._normalize_constant_name(attribute)
                 if normalized_attribute_name == normalized_provided_name:
                     matching_constant = str(attribute)
                     break
@@ -83,8 +84,8 @@ class UnitHandler:
         """Normalizes the constant name by converting to lowercase and removing underscores and spaces."""
         return re.sub(r"[\s_]", "", name).lower()
 
+    @staticmethod
     def aggregate_units(
-        self,
         report_data: dict[str, list[Any]],
         operation: str | None,
         simplify_units: bool,
@@ -127,7 +128,7 @@ class UnitHandler:
             first_key, second_key = list(report_data.keys())[:2]
             first_key_numerator_units, first_key_denominator_units = MeasurementUnits.extract_units(first_key)
             second_key_numerator_units, second_key_denominator_units = MeasurementUnits.extract_units(second_key)
-            combined_numerator, combined_denominator = self.combine_units(
+            combined_numerator, combined_denominator = UnitHandler.combine_units(
                 first_key_numerator_units,
                 first_key_denominator_units,
                 second_key_numerator_units,
