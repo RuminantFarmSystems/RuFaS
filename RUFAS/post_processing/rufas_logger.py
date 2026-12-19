@@ -3,7 +3,7 @@ import logging
 import sys
 from RUFAS.post_processing.shared_data_types import LogVerbosity
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 LOGGER_NAME = "RUFAS"
 
@@ -36,6 +36,12 @@ class RufasContextFilter(logging.Filter):
                 "Every RuFaS log record must provide a non-empty descriptive log name. "
                 "Pass it using extra={'rufas_log_name': 'Descriptive log name'}."
             )
+
+        if not hasattr(record, "rufas_metadata_prefix"):
+            setattr(record, "rufas_metadata_prefix", self.metadata_prefix)
+
+        if not hasattr(record, "rufas_info_map"):
+            setattr(record, "rufas_info_map", {})
 
         return True
 
@@ -110,6 +116,7 @@ def configure_logging(
     output_prefix: str = "rufas",
     write_log_file: bool = True,
     metadata_prefix: str = "",
+    pool_handler: logging.Handler | None = None,
 ) -> None:
     """
     Configures the RuFaS logging system.
@@ -124,8 +131,11 @@ def configure_logging(
         Prefix used for the generated log file.
     write_log_file : bool, default=True
         Indicates whether logs should be written to a file.
-    metadata_prefix : str
+    metadata_prefix : str, default=""
         The metadata prefix.
+    pool_handler : logging.Handler | None, default=None
+        Handler responsible for collecting log records for later export.
+        If None, log records are not collected by a pool handler.
     """
     logger = logging.getLogger(LOGGER_NAME)
     logger.setLevel(logging.DEBUG)
@@ -142,6 +152,10 @@ def configure_logging(
     console_handler.setFormatter(RufasLogFormatter(use_colors=True))
     console_handler.addFilter(context_filter)
     logger.addHandler(console_handler)
+
+    if pool_handler is not None:
+        pool_handler.addFilter(context_filter)
+        logger.addHandler(pool_handler)
 
 
 def get_logger(name: str) -> logging.Logger:
@@ -195,3 +209,18 @@ def log(
             "rufas_info_map": info_map or {},
         },
     )
+
+
+class RufasPoolHandler(logging.Handler):
+    """Routes RuFaS log records to the log pool storage system."""
+
+    def __init__(
+        self,
+        store_record: Callable[[logging.LogRecord], None],
+    ) -> None:
+        super().__init__(level=logging.INFO)
+        self._store_record = store_record
+
+    def emit(self, record: logging.LogRecord) -> None:
+        """Stores a log record in the appropriate RuFaS pool."""
+        self._store_record(record)
