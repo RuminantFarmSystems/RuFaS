@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import os
 import sys
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -13,7 +14,7 @@ from RUFAS.post_processing.graph_generator import GraphGenerator
 from RUFAS.post_processing.output_config_validator import OutputConfigValidator
 from RUFAS.post_processing.pool_manager import PoolManager
 from RUFAS.post_processing.report_generator import ReportGenerator
-from RUFAS.post_processing.rufas_logger import configure_logging, get_log_level, get_logger
+from RUFAS.post_processing.rufas_logger import RufasPoolHandler, configure_logging, get_log_level, get_logger
 from RUFAS.post_processing.shared_data_types import POOL_ELEMENT_TYPE, LogVerbosity
 from RUFAS.rufas_time import RufasTime
 from RUFAS.util import Utility
@@ -141,24 +142,38 @@ class OutputManager:
         """
         if LogVerbosity.CREDITS <= verbosity:
             sys.stdout.write(f"Starting task: {task_id} ({output_prefix})\n")
+
         self.set_metadata_prefix(output_prefix)
-        self.file_manager.create_directory(output_directory)
+        self.pool_manager.flush_pools()
+        self.set_exclude_info_maps_flag(exclude_info_maps)
+
         configure_logging(
             log_directory=output_directory,
             log_level=get_log_level(verbosity),
-            output_prefix=output_prefix,
-            metadata_prefix=output_prefix,
+            output_prefix=self.__metadata_prefix,
+            metadata_prefix=self.__metadata_prefix,
+            pool_handler=RufasPoolHandler(
+                self.pool_manager.store_log_record
+            ),
         )
-        self.pool_manager.flush_pools()
-        self.set_exclude_info_maps_flag(exclude_info_maps)
+
+        self.file_manager.create_directory(output_directory)
         self.is_end_to_end_testing_run = is_end_to_end_testing_run
-        self.file_manager.supported_filter_types_prefixes = self._filter_prefixes
+        self.file_manager.supported_filter_types_prefixes = (
+            self._filter_prefixes
+        )
+
         if clear_output_directory:
-            self.file_manager.clear_output_dir(variables_file_path, output_directory)
+            self.file_manager.clear_output_dir(
+                variables_file_path, output_directory
+            )
 
         if chunkification:
             self.pool_manager.setup_pool_overflow_control(
-                output_directory, max_memory_usage_percent, max_memory_usage, save_chunk_threshold_call_count
+                output_directory,
+                max_memory_usage_percent,
+                max_memory_usage,
+                save_chunk_threshold_call_count,
             )
 
     def set_metadata_prefix(self, metadata_prefix: str) -> None:
@@ -530,21 +545,24 @@ class OutputManager:
         """
         Dumps all non-data pools to timestamped files in the given directory.
 
-        Writes variable names and contexts and variable usage counts. Logs, warnings, and errors are handled by the
-        RuFaS logger.
+        Writes variable names and contexts, variable usage counts,
+        logs, warnings, and errors.
 
         Parameters
         ----------
         path : Path
             Directory path where all output files will be written.
         exclude_info_maps : bool
-            Whether to exclude ``info_map`` from the variable names and contexts output.
+            Whether to exclude info maps from the saved output.
         format_option : str
-            Format option passed to ``PoolManager.dump_variable_names_and_contexts()``.
+            Format option passed to
+            ``PoolManager.dump_variable_names_and_contexts()``.
         """
-        # TODO Save logs, warnings, and errors once log pool saving is set up (#3343).
         self.file_manager.create_directory(path)
         self.pool_manager.dump_variable_names_and_contexts(path, exclude_info_maps, format_option)
+        self.pool_manager.dump_logs(path)
+        self.pool_manager.dump_warnings(path)
+        self.pool_manager.dump_errors(path)
         self.pool_manager.report_variables_usage_counts(path)
 
     def load_saved_output_pools(self, saved_pools: Sequence[tuple[str | None, Path] | dict[str, Any]]) -> None:
@@ -928,6 +946,34 @@ class OutputManager:
             info_map,
         )
         return filter_files
+
+    def _store_log_record(self, record: logging.LogRecord) -> None:
+        """
+        Stores a log record in the appropriate diagnostic pool.
+
+        Parameters
+        ----------
+        record : logging.LogRecord
+            Log record emitted by the RuFaS logger.
+        """
+        if record.levelno >= logging.ERROR:
+            pool = self.errors_pool
+        elif record.levelno >= logging.WARNING:
+            pool = self.warnings_pool
+        elif record.levelno >= logging.INFO:
+            pool = self.logs_pool
+        else:
+            return
+
+        name: str = getattr(record, "rufas_log_name")
+        info_map: dict[str, Any] = dict(
+            getattr(record, "rufas_info_map", {})
+        )
+
+        info_map["timestamp"] = Utility.get_timestamp(include_millis=True)
+
+        key = self.pool_manager._generate_key(name, info_map)
+        self._add_to_pool(pool, key, record.getMessage(), info_map)
 
     def add_log(
         self,

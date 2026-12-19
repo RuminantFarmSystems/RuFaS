@@ -1,4 +1,5 @@
 import collections
+import logging
 import os
 import sys
 from copy import deepcopy
@@ -21,7 +22,7 @@ logger = get_logger(__name__)
 
 class PoolManager:
     """
-    Class overseeing the management of the variables pool including chunkification.
+    Class overseeing the management of variable and diagnostic pools, including variable pool chunkification.
 
     Parameters
     ----------
@@ -36,6 +37,12 @@ class PoolManager:
     ----------
     variables_pool : dict[str, POOL_ELEMENT_TYPE]
         Contains variables reported during the simulation.
+    warnings_pool : dict[str, POOL_ELEMENT_TYPE]
+        Contains warnings reported to the RuFaS logging system.
+    errors_pool : dict[str, POOL_ELEMENT_TYPE]
+        Contains errors reported to the `RuFaS logging system.
+    logs_pool : dict[str, POOL_ELEMENT_TYPE]
+        Contains logs reported to the RuFaS logging system.
     chunkification : bool
         Set to ``True`` to enable chunkification of the output ``variables_pool``.
     saved_pool_chunks_num : int
@@ -81,6 +88,9 @@ class PoolManager:
         exclude_info_maps_getter: Callable[[], bool],
     ) -> None:
         self.variables_pool: dict[str, POOL_ELEMENT_TYPE] = {}
+        self.logs_pool: dict[str, POOL_ELEMENT_TYPE] = {}
+        self.warnings_pool: dict[str, POOL_ELEMENT_TYPE] = {}
+        self.errors_pool: dict[str, POOL_ELEMENT_TYPE] = {}
         self.chunkification: bool = False
         self.saved_pool_chunks_num: int = 0
         self.saved_pool_chunks_path: Path | None = None
@@ -274,6 +284,34 @@ class PoolManager:
             )
 
         return info_map_copy
+
+    def store_log_record(self, record: logging.LogRecord) -> None:
+        """
+        Stores a log record in the appropriate diagnostic pool.
+
+        Parameters
+        ----------
+        record : logging.LogRecord
+            The log record to store.
+        """
+        if record.levelno >= logging.ERROR:
+            pool = self.errors_pool
+        elif record.levelno >= logging.WARNING:
+            pool = self.warnings_pool
+        elif record.levelno >= logging.INFO:
+            pool = self.logs_pool
+        else:
+            return
+
+        name: str = getattr(record, "rufas_log_name")
+        info_map: dict[str, Any] = dict(getattr(record, "rufas_info_map", {}))
+
+        info_map.setdefault("class", record.module)
+        info_map.setdefault("function", record.funcName)
+        info_map["timestamp"] = Utility.get_timestamp(include_millis=True)
+
+        key = self._generate_key(name, info_map)
+        self._add_to_pool(pool, key, record.getMessage(), info_map)
 
     def add_variable(
         self,
@@ -731,6 +769,18 @@ class PoolManager:
 
         return [f"{variable_name}.{nested_variable_name}" for nested_variable_name in nested_variable_names]
 
+    def dump_logs(self, path: Path) -> None:
+        file_path = path / self.file_manager.generate_file_name("logs", "json")
+        self.file_manager.dict_to_file_json(self.logs_pool, file_path)
+
+    def dump_warnings(self, path: Path) -> None:
+        file_path = path / self.file_manager.generate_file_name("warnings", "json")
+        self.file_manager.dict_to_file_json(self.warnings_pool, file_path)
+
+    def dump_errors(self, path: Path) -> None:
+        file_path = path / self.file_manager.generate_file_name("errors", "json")
+        self.file_manager.dict_to_file_json(self.errors_pool, file_path)
+
     def dump_variable_names_and_contexts(  # noqa: C901
         self,
         path: Path,
@@ -911,5 +961,8 @@ class PoolManager:
         return flattened
 
     def flush_pools(self) -> None:
-        """Sets the ``variables_pool`` to an empty dictionary."""
+        """Clears the variables, logs, warnings, and errors pools."""
         self._set_variables_pool({})
+        self.logs_pool.clear()
+        self.warnings_pool.clear()
+        self.errors_pool.clear()
