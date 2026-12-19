@@ -1640,7 +1640,7 @@ def test_validate_metadata_keys_failure_calls_generate_fail_message(
     key = "my_entry"
 
     fail_msg = f"{expected_message_substr} in '{key}'"
-    generate_fail_spy = mocker.patch.object(validator, "_generate_fail_message", return_value=(False, fail_msg))
+    generate_fail_spy = mocker.patch.object(DataValidator, "_generate_fail_message", return_value=(False, fail_msg))
 
     ok, msg = validator._validate_metadata_keys(
         key=key,
@@ -1668,7 +1668,7 @@ def test_validate_metadata_keys_success_does_not_call_generate_fail_message(mock
 
     data = {"type": "json", "properties": {}, "title": "Hello"}
 
-    generate_fail_spy = mocker.patch.object(validator, "_generate_fail_message")
+    generate_fail_spy = mocker.patch.object(DataValidator, "_generate_fail_message")
 
     ok, msg = validator._validate_metadata_keys(
         key=key,
@@ -1691,7 +1691,7 @@ def test_validate_has_path_or_paths_fails_when_neither_key_present(mocker: Mocke
 
     expected_msg = f"'{key}' must define at least one of the keys 'path' or 'paths', but neither was found."
     generate_fail_spy = mocker.patch.object(
-        validator,
+        DataValidator,
         "_generate_fail_message",
         return_value=(False, expected_msg),
     )
@@ -1719,7 +1719,7 @@ def test_validate_has_path_or_paths_success_when_either_key_present(
     validator = DataValidator()
     key = "my_entry"
 
-    generate_fail_spy = mocker.patch.object(validator, "_generate_fail_message")
+    generate_fail_spy = mocker.patch.object(DataValidator, "_generate_fail_message")
 
     ok, msg = validator._validate_has_path_or_paths(key=key, data=data)
 
@@ -1748,7 +1748,7 @@ def test_validate_metadata_properties_failure(
     expected_message = f"Properties section empty or None in '{key}'"
 
     generate_fail_spy = mocker.patch.object(
-        validator,
+        DataValidator,
         "_generate_fail_message",
         return_value=(False, expected_message),
     )
@@ -1770,7 +1770,7 @@ def test_validate_metadata_properties_success(mocker: MockerFixture) -> None:
 
     data: dict[str, Any] = {"properties": {"a": 1}}
 
-    generate_fail_spy = mocker.patch.object(validator, "_generate_fail_message")
+    generate_fail_spy = mocker.patch.object(DataValidator, "_generate_fail_message")
 
     ok, msg = validator._validate_metadata_properties(
         key=key,
@@ -1803,7 +1803,7 @@ def test_validate_metadata_type_failure(
     expected_message = f"Invalid type '{type_value}' in '{key}'. Expected one option from {valid_data_types}"
 
     generate_fail_spy = mocker.patch.object(
-        validator,
+        DataValidator,
         "_generate_fail_message",
         return_value=(False, expected_message),
     )
@@ -1837,7 +1837,7 @@ def test_validate_metadata_type_success(
 
     data: dict[str, Any] = {"type": type_value}
 
-    generate_fail_spy = mocker.patch.object(validator, "_generate_fail_message")
+    generate_fail_spy = mocker.patch.object(DataValidator, "_generate_fail_message")
 
     ok, msg = validator._validate_metadata_type(
         key=key,
@@ -1871,7 +1871,7 @@ def test_get_paths_to_check_invalid_path(
     expected_message = f"Invalid path value '{path_value}' in '{key}'"
 
     generate_fail_spy = mocker.patch.object(
-        validator,
+        DataValidator,
         "_generate_fail_message",
         return_value=(False, expected_message),
     )
@@ -1907,7 +1907,7 @@ def test_get_paths_to_check_invalid_paths_container(
     expected_message = f"Invalid paths value '{paths_value}' in '{key}'"
 
     generate_fail_spy = mocker.patch.object(
-        validator,
+        DataValidator,
         "_generate_fail_message",
         return_value=(False, expected_message),
     )
@@ -1943,7 +1943,7 @@ def test_get_paths_to_check_invalid_paths_entries(
     expected_message = f"Invalid paths value '{paths_value}' in '{key}'"
 
     generate_fail_spy = mocker.patch.object(
-        validator,
+        DataValidator,
         "_generate_fail_message",
         return_value=(False, expected_message),
     )
@@ -1965,7 +1965,7 @@ def test_get_paths_to_check_success_single_path(mocker: MockerFixture) -> None:
 
     data: dict[str, Any] = {"path": "file.json"}
 
-    generate_fail_spy = mocker.patch.object(validator, "_generate_fail_message")
+    generate_fail_spy = mocker.patch.object(DataValidator, "_generate_fail_message")
 
     paths, msg = validator._get_paths_to_check(
         key=key,
@@ -1985,7 +1985,7 @@ def test_get_paths_to_check_success_multiple_paths(mocker: MockerFixture) -> Non
 
     data: dict[str, Any] = {"paths": ["a.json", "b.json"]}
 
-    generate_fail_spy = mocker.patch.object(validator, "_generate_fail_message")
+    generate_fail_spy = mocker.patch.object(DataValidator, "_generate_fail_message")
 
     paths, msg = validator._get_paths_to_check(
         key=key,
@@ -2005,7 +2005,7 @@ def test_get_paths_to_check_success_path_and_paths(mocker: MockerFixture) -> Non
 
     data: dict[str, Any] = {"path": "a.json", "paths": ["b.json", "c.json"]}
 
-    generate_fail_spy = mocker.patch.object(validator, "_generate_fail_message")
+    generate_fail_spy = mocker.patch.object(DataValidator, "_generate_fail_message")
 
     paths, msg = validator._get_paths_to_check(
         key=key,
@@ -3732,7 +3732,7 @@ def test_evaluate_expression_with_for_each_block_and_save_as(mocker: MockerFixtu
 def test_validate_properties_returns_early_when_type_validator_fails(mocker: MockerFixture) -> None:
     """validate_properties propagates the invalid result from a type-specific validator."""
     dv = DataValidator()
-    mocker.patch.object(dv, "_metadata_number_validator", return_value=(False, "bad number property"))
+    mocker.patch.object(DataValidator, "_metadata_number_validator", return_value=(False, "bad number property"))
     metadata = {"properties": {"field_a": {"type": "number"}}}
 
     valid, msg = dv.validate_properties(metadata, metadata_depth_limit=10)
@@ -3814,8 +3814,8 @@ def test_metadata_object_validator_returns_early_on_invalid_keys(mocker: MockerF
 def test_validate_metadata_returns_early_when_path_or_paths_missing(mocker: MockerFixture) -> None:
     """validate_metadata propagates the invalid result when neither 'path' nor 'paths' is present."""
     dv = DataValidator()
-    mocker.patch.object(dv, "_validate_metadata_keys", return_value=(True, ""))
-    mocker.patch.object(dv, "_validate_has_path_or_paths", return_value=(False, "missing path"))
+    mocker.patch.object(DataValidator, "_validate_metadata_keys", return_value=(True, ""))
+    mocker.patch.object(DataValidator, "_validate_has_path_or_paths", return_value=(False, "missing path"))
 
     metadata = {"files": {"file_a": {"type": "json", "properties": {}}}}
     valid, msg = dv.validate_metadata(
@@ -3832,7 +3832,7 @@ def test_validate_metadata_returns_early_when_path_or_paths_missing(mocker: Mock
 def test_validate_data_by_type_raises_for_unsupported_type(mocker: MockerFixture) -> None:
     """validate_data_by_type raises ValueError when the metadata type is not in the supported map."""
     dv = DataValidator()
-    mocker.patch.object(dv, "convert_variable_path_to_str", return_value="root.field")
+    mocker.patch.object(DataValidator, "convert_variable_path_to_str", return_value="root.field")
     input_path: Path = Path("path/to/input")
 
     with pytest.raises(ValueError, match="is not valid"):
@@ -3869,7 +3869,7 @@ def test_log_missing_data_raises_when_required_during_initialization(
 ) -> None:
     """_log_missing_data raises KeyError when called during initialization for a required variable."""
     dv = DataValidator()
-    mocker.patch.object(dv, "_is_data_required_upon_initialization", return_value=True)
+    mocker.patch.object(DataValidator, "_is_data_required_upon_initialization", return_value=True)
 
     with pytest.raises(KeyError, match="required for this variable upon program initialization"):
         dv._log_missing_data(
@@ -3887,7 +3887,7 @@ def test_log_missing_data_logs_warning_when_not_required_during_initialization(
 ) -> None:
     """_log_missing_data logs a warning and does not raise when variable is optional at init."""
     dv = DataValidator()
-    mocker.patch.object(dv, "_is_data_required_upon_initialization", return_value=False)
+    mocker.patch.object(DataValidator, "_is_data_required_upon_initialization", return_value=False)
 
     dv._log_missing_data(
         var_name="my_var",
