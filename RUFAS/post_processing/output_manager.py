@@ -152,21 +152,15 @@ class OutputManager:
             log_level=get_log_level(verbosity),
             output_prefix=self.__metadata_prefix,
             metadata_prefix=self.__metadata_prefix,
-            pool_handler=RufasPoolHandler(
-                self.pool_manager.store_log_record
-            ),
+            pool_handler=RufasPoolHandler(self.pool_manager.store_log_record),
         )
 
         self.file_manager.create_directory(output_directory)
         self.is_end_to_end_testing_run = is_end_to_end_testing_run
-        self.file_manager.supported_filter_types_prefixes = (
-            self._filter_prefixes
-        )
+        self.file_manager.supported_filter_types_prefixes = self._filter_prefixes
 
         if clear_output_directory:
-            self.file_manager.clear_output_dir(
-                variables_file_path, output_directory
-            )
+            self.file_manager.clear_output_dir(variables_file_path, output_directory)
 
         if chunkification:
             self.pool_manager.setup_pool_overflow_control(
