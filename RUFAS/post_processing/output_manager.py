@@ -947,34 +947,6 @@ class OutputManager:
         )
         return filter_files
 
-    def _store_log_record(self, record: logging.LogRecord) -> None:
-        """
-        Stores a log record in the appropriate diagnostic pool.
-
-        Parameters
-        ----------
-        record : logging.LogRecord
-            Log record emitted by the RuFaS logger.
-        """
-        if record.levelno >= logging.ERROR:
-            pool = self.errors_pool
-        elif record.levelno >= logging.WARNING:
-            pool = self.warnings_pool
-        elif record.levelno >= logging.INFO:
-            pool = self.logs_pool
-        else:
-            return
-
-        name: str = getattr(record, "rufas_log_name")
-        info_map: dict[str, Any] = dict(
-            getattr(record, "rufas_info_map", {})
-        )
-
-        info_map["timestamp"] = Utility.get_timestamp(include_millis=True)
-
-        key = self.pool_manager._generate_key(name, info_map)
-        self._add_to_pool(pool, key, record.getMessage(), info_map)
-
     def add_log(
         self,
         name: str,
