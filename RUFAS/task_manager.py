@@ -374,15 +374,13 @@ class TaskManager:
 
         comparison_args = self._build_e2e_comparison_args(e2e_groups)
 
-        e2e_processing_succeeded, expected_results_random_seeds = (
-            self._process_e2e_results(
-                comparison_args=comparison_args,
-                produce_graphics=produce_graphics,
-                metadata_depth_limit=metadata_depth_limit,
-                workers=workers,
-                output_directory=output_directory,
-                verbosity=verbosity,
-            )
+        e2e_processing_succeeded, expected_results_random_seeds = self._process_e2e_results(
+            comparison_args=comparison_args,
+            produce_graphics=produce_graphics,
+            metadata_depth_limit=metadata_depth_limit,
+            workers=workers,
+            output_directory=output_directory,
+            verbosity=verbosity,
         )
 
         if not e2e_processing_succeeded:
@@ -404,10 +402,7 @@ class TaskManager:
             )
 
     def _configure_e2e_output_directory(
-            self,
-            output_directory: Path,
-            task_config: dict[str, Any],
-            parsed_multi_run_args: list[dict[str, Any]]
+        self, output_directory: Path, task_config: dict[str, Any], parsed_multi_run_args: list[dict[str, Any]]
     ) -> None:
         """
         Configures a dedicated output directory for end-to-end testing results
@@ -465,9 +460,7 @@ class TaskManager:
                 "e2e_runs": e2e_runs,
                 "task_id": f"E2E comparison {index}/{len(e2e_groups)}",
             }
-            for index, (e2e_group, e2e_runs) in enumerate(
-                e2e_groups.items(), start=1
-            )
+            for index, (e2e_group, e2e_runs) in enumerate(e2e_groups.items(), start=1)
         ]
 
     def _summarize_e2e_results(
@@ -515,21 +508,15 @@ class TaskManager:
         )
 
         e2e_random_seeds = {
-            group_name: [run["random_seed"] for run in group_runs]
-            for group_name, group_runs in e2e_groups.items()
+            group_name: [run["random_seed"] for run in group_runs] for group_name, group_runs in e2e_groups.items()
         }
 
-        json_output_directory = next(iter(e2e_groups.values()))[0][
-            "json_output_directory"
-        ]
+        json_output_directory = next(iter(e2e_groups.values()))[0]["json_output_directory"]
 
         failed_e2e_groups = [
             e2e_group
             for e2e_group, e2e_runs in e2e_groups.items()
-            if any(
-                f"{run['output_prefix']} ({run['task_id']})" in failed_tasks
-                for run in e2e_runs
-            )
+            if any(f"{run['output_prefix']} ({run['task_id']})" in failed_tasks for run in e2e_runs)
         ]
 
         self.output_manager.summarize_e2e_test_results(
