@@ -10,7 +10,7 @@ from pytest_mock import MockerFixture
 from RUFAS.biophysical.animal import animal_constants
 from RUFAS.biophysical.animal.animal import Animal
 from RUFAS.biophysical.animal.animal_config import AnimalConfig
-from RUFAS.biophysical.animal.animal_genetics.animal_genetics import Genetics
+from RUFAS.biophysical.animal.animal_genetics.animal_genetics import UNITS, Genetics
 from RUFAS.biophysical.animal.bedding.bedding import Bedding
 from RUFAS.biophysical.animal.data_types.animal_enums import AnimalStatus, Breed, RemovalRiskParityGroup, Sex
 from RUFAS.biophysical.animal.data_types.animal_events import AnimalEvents
@@ -1162,7 +1162,7 @@ def test_calculate_and_report_average_genetics_disabled(herd_manager: HerdManage
         "_calculate_and_report_average_genetics",
         wraps=herd_manager._calculate_and_report_average_genetics,
     )
-    mock_genetics_avg = mocker.patch.object(Genetics, "calculate_average_genetic_values")
+    mock_genetics_avg = mocker.spy(herd_manager._genetic_averages, "get")
     mock_reporter = mocker.patch("RUFAS.biophysical.animal.herd_manager.AnimalModuleReporter")
 
     herd_manager._calculate_and_report_average_genetics(simulation_day=10)
@@ -1191,9 +1191,7 @@ def test_calculate_and_report_average_genetics_enabled(
         + herd_manager.cows
     ):
         animal.genetics = MagicMock(spec=Genetics)
-
-    fake_avg = {"TBV_fat": 1.0, "TBV_protein": 2.0}
-    mocker.patch.object(Genetics, "calculate_average_genetic_values", return_value=fake_avg)
+        animal.genetics.values = (2.0,) * len(UNITS)
     mock_report = mocker.patch("RUFAS.biophysical.animal.herd_manager.AnimalModuleReporter.report_average_genetics")
 
     herd_manager._calculate_and_report_average_genetics(simulation_day=10)
@@ -1201,6 +1199,7 @@ def test_calculate_and_report_average_genetics_enabled(
     assert mock_report.call_count == 6
     reported_groups = {c.args[1] for c in mock_report.call_args_list}
     assert reported_groups == {"herd", "calves", "heiferI", "heiferII", "heiferIII", "cow"}
+    assert mock_report.call_args_list[0].args == (dict.fromkeys(UNITS, 2.0), "herd", 10)
 
 
 def test_create_newborn_calf_genetics_enabled(herd_manager: HerdManager, mocker: MockerFixture) -> None:

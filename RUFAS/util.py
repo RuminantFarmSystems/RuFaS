@@ -14,6 +14,7 @@ import pandas as pd
 from matplotlib.dates import DateFormatter
 
 from RUFAS.general_constants import GeneralConstants
+from RUFAS.multivariate_normal import sample_multivariate_normal
 
 
 class Utility:
@@ -895,9 +896,10 @@ class Utility:
             raise ValueError("The standard deviations for a bivariate distribution must be positive.")
         if not (-1.0 <= rho <= 1.0):
             raise ValueError("The correlation coefficient for a bivariate distribution must be between -1 and 1.")
-        mean = [mu_x, mu_y]
-        cov = [[sigma_x**2, rho * sigma_x * sigma_y], [rho * sigma_x * sigma_y, sigma_y**2]]
-        return tuple(np.random.multivariate_normal(mean, cov))
+        covariance = rho * sigma_x * sigma_y
+        matrix = ((sigma_x**2, covariance), (covariance, sigma_y**2))
+        sample = sample_multivariate_normal((mu_x, mu_y), matrix)
+        return sample[0], sample[1]
 
     @staticmethod
     def flatten_dictionary(
