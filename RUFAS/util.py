@@ -5,6 +5,7 @@ import re
 import shutil
 from copy import deepcopy
 from datetime import timedelta
+from functools import lru_cache
 from pathlib import Path
 from random import random
 from typing import Any, Callable, Optional
@@ -12,8 +13,11 @@ from typing import Any, Callable, Optional
 import numpy as np
 import pandas as pd
 from matplotlib.dates import DateFormatter
+from numpy.typing import NDArray
 
 from RUFAS.general_constants import GeneralConstants
+
+CovarianceMatrix = tuple[tuple[float, ...], ...]
 
 
 class Utility:
@@ -859,6 +863,52 @@ class Utility:
         return np.random.normal(mean, std_dev)
 
     @staticmethod
+    @lru_cache(maxsize=16)
+    def _covariance_transform(covariance: CovarianceMatrix) -> NDArray[np.float64]:
+        """Factor a covariance matrix using the same SVD convention as NumPy's RandomState."""
+        matrix = np.asarray(covariance, dtype=np.float64)
+        if matrix.shape != (len(covariance), len(covariance)) or not np.isfinite(matrix).all():
+            raise ValueError("The covariance matrix must be square and finite.")
+
+        _, singular_values, right_vectors = np.linalg.svd(matrix)
+        if not np.allclose((right_vectors.T * singular_values) @ right_vectors, matrix, rtol=1e-8, atol=1e-8):
+            raise ValueError("The covariance matrix must be symmetric and positive semidefinite.")
+
+        transform: NDArray[np.float64] = np.sqrt(singular_values)[:, None] * right_vectors
+        transform.flags.writeable = False
+        return transform
+
+    @staticmethod
+    def sample_multivariate_normal(means: tuple[float, ...], covariance: CovarianceMatrix) -> NDArray[np.float64]:
+        """
+        Draw one sample in the same order as np.random.multivariate_normal.
+
+        Parameters
+        ----------
+        means : tuple[float]
+            Mean of each variable. Must contain one entry per row of ``covariance``.
+        covariance : CovarianceMatrix
+            Covariance matrix defining the correlation structure of the sample.
+
+        Returns
+        -------
+        numpy.ndarray[numpy.float64]
+            One sampled vector, with the same element order as the rows of ``covariance``.
+
+        Raises
+        ------
+        ValueError
+            If ``means`` is empty or its length does not match the number of rows in
+            ``covariance``.
+        """
+        if not means or len(means) != len(covariance):
+            raise ValueError("Provide one mean per row of a nonempty covariance matrix.")
+        transform = Utility._covariance_transform(covariance)
+        noise = np.random.standard_normal((1, len(means)))
+        sample: NDArray[np.float64] = noise.dot(transform)[0] + means
+        return sample
+
+    @staticmethod
     def generate_bivariate_random_numbers(
         mu_x: float, mu_y: float, sigma_x: float, sigma_y: float, rho: float
     ) -> tuple[float, float]:
@@ -895,9 +945,10 @@ class Utility:
             raise ValueError("The standard deviations for a bivariate distribution must be positive.")
         if not (-1.0 <= rho <= 1.0):
             raise ValueError("The correlation coefficient for a bivariate distribution must be between -1 and 1.")
-        mean = [mu_x, mu_y]
-        cov = [[sigma_x**2, rho * sigma_x * sigma_y], [rho * sigma_x * sigma_y, sigma_y**2]]
-        return tuple(np.random.multivariate_normal(mean, cov))
+        covariance = rho * sigma_x * sigma_y
+        matrix = ((sigma_x**2, covariance), (covariance, sigma_y**2))
+        sample = Utility.sample_multivariate_normal((mu_x, mu_y), matrix)
+        return sample[0], sample[1]
 
     @staticmethod
     def flatten_dictionary(

@@ -1,11 +1,13 @@
 from dataclasses import asdict
 from unittest.mock import MagicMock, call
+import numpy as np
 from pytest_mock import MockerFixture
 import pytest
 
 from RUFAS.biophysical.animal import animal_constants
 from RUFAS.biophysical.animal.animal_config import AnimalConfig
-from RUFAS.biophysical.animal.animal_module_reporter import AnimalModuleReporter, genetics_units
+from RUFAS.biophysical.animal.animal_genetics.animal_genetics import UNITS as genetics_units
+from RUFAS.biophysical.animal.animal_module_reporter import AnimalModuleReporter
 from RUFAS.biophysical.animal.data_types.animal_combination import AnimalCombination
 from RUFAS.biophysical.animal.data_types.animal_manure_excretions import AnimalManureExcretions
 from RUFAS.biophysical.animal.data_types.animal_population import AnimalPopulationStatistics
@@ -93,6 +95,29 @@ def test_report_daily_animal_population(
     ]
 
     assert mock_om_add_variable.call_args_list == expected_add_variable_calls
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_report_milk_genetic_scalars(mocker: MockerFixture, enabled: bool) -> None:
+    mocker.patch.object(AnimalConfig, "simulate_genetics", enabled)
+    add_variable = mocker.patch.object(OutputManager(), "add_variable")
+    stats = MilkProductionStatistics(1, 2, 3, 20.0, 3.0, 4.0, 5.0, 1, 800, 0, AnimalType.LAC_COW)
+    for name in genetics_units:
+        setattr(stats, name, np.float64(-1.23456789012345))
+    stats.EBV_fat = None
+
+    AnimalModuleReporter.report_milk([stats], 7)
+
+    _, row, info = add_variable.call_args_list[0].args
+    assert row.keys() == info["units"].keys()
+    if enabled:
+        assert row["EBV_fat"] is None
+        for name in genetics_units.keys() - {"EBV_fat"}:
+            assert type(row[name]) is float
+            assert row[name] == getattr(stats, name)
+        assert isinstance(stats.TBV_fat, np.float64)
+    else:
+        assert row.keys().isdisjoint(genetics_units)
 
 
 def test_report_milk(mocker: MockerFixture) -> None:
