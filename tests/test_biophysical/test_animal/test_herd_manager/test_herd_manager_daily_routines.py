@@ -652,8 +652,17 @@ def test_report_daily_routine_outputs(herd_manager: HerdManager, mocker: MockerF
     mock_calculate_and_report_average_genetics.assert_called_once_with(15)
 
 
-def test_daily_routines(herd_manager: HerdManager, mock_herd: dict[str, list[Animal]], mocker: MockerFixture) -> None:
+@pytest.mark.parametrize("simulate_genetics", [False, True])
+def test_daily_routines(
+    herd_manager: HerdManager, mock_herd: dict[str, list[Animal]], mocker: MockerFixture, simulate_genetics: bool
+) -> None:
     """Unit test for daily_routines()"""
+    mocker.patch.object(AnimalConfig, "simulate_genetics", simulate_genetics)
+    for animal in herd_manager.all_animals:
+        animal.genetics = MagicMock(spec=Genetics, values=(2.0,) * len(UNITS)) if simulate_genetics else None
+    mock_genetic_report = mocker.patch(
+        "RUFAS.biophysical.animal.animal_module_reporter.AnimalModuleReporter.report_average_genetics"
+    )
     mock_feed = MagicMock(auto_spec=Feed)
     mock_weather = MagicMock(auto_spec=Weather)
     mock_time = MagicMock(auto_spec=RufasTime)
@@ -737,6 +746,7 @@ def test_daily_routines(herd_manager: HerdManager, mock_herd: dict[str, list[Ani
     herd_manager.daily_herd_reproduction_statistics = HerdReproductionStatistics(total_num_successful_conceptions=99)
 
     herd_manager.execute_daily_routines([mock_feed], mock_time, mock_weather)
+    assert mock_genetic_report.call_count == (6 if simulate_genetics else 0)
 
     # Whole-simulation accumulator persists across days (issue #3029, option B).
     assert herd_manager.herd_reproduction_statistics.total_num_ai_performed == 7
@@ -1156,12 +1166,7 @@ def test_update_genetic_values_at_lactation_start_enabled(herd_manager: HerdMana
 
 def test_calculate_and_report_average_genetics_disabled(herd_manager: HerdManager, mocker: MockerFixture) -> None:
     """simulate_genetics=False → early return, no reporting."""
-    AnimalConfig.simulate_genetics = False
-    mocker.patch.object(
-        herd_manager.__class__,
-        "_calculate_and_report_average_genetics",
-        wraps=herd_manager._calculate_and_report_average_genetics,
-    )
+    mocker.patch.object(AnimalConfig, "simulate_genetics", False)
     mock_genetics_avg = mocker.spy(herd_manager._genetic_averages, "get")
     mock_reporter = mocker.patch("RUFAS.biophysical.animal.herd_manager.AnimalModuleReporter")
 
@@ -1175,7 +1180,7 @@ def test_calculate_and_report_average_genetics_enabled(
     herd_manager: HerdManager, mock_herd: dict[str, list[Animal]], mocker: MockerFixture
 ) -> None:
     """simulate_genetics=True → average genetics computed and reported for all 6 groups."""
-    AnimalConfig.simulate_genetics = True
+    mocker.patch.object(AnimalConfig, "simulate_genetics", True)
 
     herd_manager.calves = mock_herd["calves"]
     herd_manager.heiferIs = mock_herd["heiferIs"]
@@ -1190,8 +1195,7 @@ def test_calculate_and_report_average_genetics_enabled(
         + herd_manager.heiferIIIs
         + herd_manager.cows
     ):
-        animal.genetics = MagicMock(spec=Genetics)
-        animal.genetics.values = (2.0,) * len(UNITS)
+        animal.genetics = MagicMock(spec=Genetics, values=(2.0,) * len(UNITS))
     mock_report = mocker.patch("RUFAS.biophysical.animal.herd_manager.AnimalModuleReporter.report_average_genetics")
 
     herd_manager._calculate_and_report_average_genetics(simulation_day=10)
