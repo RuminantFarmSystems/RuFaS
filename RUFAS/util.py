@@ -880,7 +880,27 @@ class Utility:
 
     @staticmethod
     def sample_multivariate_normal(means: tuple[float, ...], covariance: CovarianceMatrix) -> NDArray[np.float64]:
-        """Draw one sample in the same order as np.random.multivariate_normal."""
+        """
+        Draw one sample in the same order as np.random.multivariate_normal.
+        
+        Parameters
+        ----------
+        means : tuple[float]
+            Mean of each variable. Must contain one entry per row of ``covariance``.
+        covariance : CovarianceMatrix
+            Covariance matrix defining the correlation structure of the sample.
+        
+        Returns
+        -------
+        numpy.ndarray[numpy.float64]
+            One sampled vector, with the same element order as the rows of ``covariance``.
+        
+        Raises
+        ------
+        ValueError
+            If ``means`` is empty or its length does not match the number of rows in
+            ``covariance``.
+        """
         if not means or len(means) != len(covariance):
             raise ValueError("Provide one mean per row of a nonempty covariance matrix.")
         transform = Utility._covariance_transform(covariance)
