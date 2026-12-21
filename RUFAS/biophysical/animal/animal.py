@@ -168,6 +168,7 @@ class Animal:
     """
 
     nutrient_standard: NutrientStandard
+    _recorded_genetic_values: tuple[float, ...] | None = None
     om: OutputManager = OutputManager()
 
     def __init__(
@@ -2755,33 +2756,35 @@ class Animal:
         A warning is issued if a duplicate entry is detected for the same day.
 
         """
-        if AnimalConfig.simulate_genetics and self.genetics is not None:
-            if (
-                len(self.genetic_history) == 0
-                or self.genetic_history[-1]["genetics"] != self.genetics.dict_representation
-            ):
+        if not AnimalConfig.simulate_genetics or self.genetics is None:
+            return
+
+        values = self.genetics.values
+        if not self.genetic_history or self._recorded_genetic_values != values:
+            snapshot = self.genetics.dict_representation
+            self._recorded_genetic_values = values
+            if not self.genetic_history or self.genetic_history[-1]["genetics"] != snapshot:
                 self.genetic_history.append(
                     GeneticHistory(
                         start_day=simulation_day,
                         end_day=simulation_day,
                         id=self.id,
                         animal_type=self.animal_type,
-                        genetics=self.genetics.dict_representation,
+                        genetics=snapshot,
                     )
                 )
-            else:
-                if simulation_day == self.genetic_history[-1]["end_day"]:
-                    self.om.add_warning(
-                        "Duplicate genetic history entry",
-                        f"Animal {self.id} already has a genetic history entry on day {simulation_day}.",
-                        {
-                            "class": Animal.__name__,
-                            "function": Animal.update_genetic_history.__name__,
-                        },
-                    )
-                self.genetic_history[-1]["end_day"] = simulation_day
-        else:
-            return
+                return
+
+        if simulation_day == self.genetic_history[-1]["end_day"]:
+            self.om.add_warning(
+                "Duplicate genetic history entry",
+                f"Animal {self.id} already has a genetic history entry on day {simulation_day}.",
+                {
+                    "class": Animal.__name__,
+                    "function": Animal.update_genetic_history.__name__,
+                },
+            )
+        self.genetic_history[-1]["end_day"] = simulation_day
 
     @property
     def is_eligible_for_breeding(self) -> bool:

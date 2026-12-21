@@ -7,8 +7,10 @@ from RUFAS.util import Utility
 from pytest_mock import MockerFixture
 
 from RUFAS.output_manager import OutputManager
+from RUFAS.biophysical.animal.animal import Animal
 from RUFAS.biophysical.animal.animal_config import AnimalConfig
-from RUFAS.biophysical.animal.animal_genetics.animal_genetics import Genetics
+from RUFAS.biophysical.animal.animal_genetics import animal_genetics
+from RUFAS.biophysical.animal.animal_genetics.animal_genetics import GeneticGroupAverages, Genetics
 from RUFAS.biophysical.animal.data_types.animal_types import AnimalType
 
 
@@ -654,6 +656,67 @@ def test_dict_representation(genetics: Genetics) -> None:
         "EBV_protein": 10.0,
         "ranking_index": 11.11,
     }
+
+
+def test_history_snapshots_only_on_change(genetics: Genetics, mocker: MockerFixture) -> None:
+    mocker.patch.object(AnimalConfig, "simulate_genetics", True)
+    animal = Animal.__new__(Animal)
+    animal.id = 1
+    animal.animal_type = AnimalType.LAC_COW
+    animal.genetic_history = []
+    animal.genetics = genetics
+    old_values = genetics.dict_representation
+    animal.update_genetic_history(0)
+    animal.update_genetic_history(1)
+    assert len(animal.genetic_history) == 1
+
+    genetics.calculate_ebv_and_ranking_index(AnimalType.LAC_COW, 2.0, 3.0, 1)
+    animal.update_genetic_history(2)
+    animal.update_genetic_history(3)
+    genetics.recalculate_values_at_lactation_start(2020, AnimalType.LAC_COW, 4, 2.0, 3.0)
+    animal.update_genetic_history(4)
+    assert [(entry["start_day"], entry["end_day"]) for entry in animal.genetic_history] == [(0, 1), (2, 3), (4, 4)]
+    assert animal.genetic_history[0]["genetics"] == old_values
+    assert animal.genetic_history[-1]["genetics"] == genetics.dict_representation
+
+    animal.genetic_history.clear()
+    animal.update_genetic_history(5)
+    assert len(animal.genetic_history) == 1
+    assert animal.genetic_history[0]["start_day"] == 5
+
+
+def test_genetic_averages_preserve_summation_order(genetics: Genetics) -> None:
+    group = [copy.copy(genetics) for _ in range(4)]
+    for member, value in zip(group, (1e16, 1.0, -1e16, 1.0), strict=True):
+        member.TBV_fat = numpy.float64(value)
+
+    expected = {
+        name: sum(member.dict_representation[name] for member in group) / len(group)
+        for name in genetics.dict_representation
+    }
+    assert Genetics.calculate_average_genetic_values(group) == expected
+
+
+def test_genetic_group_averages_refresh_on_membership_or_value_changes(
+    genetics: Genetics, mocker: MockerFixture
+) -> None:
+    calculate = mocker.spy(animal_genetics, "_average_genetic_values")
+    cache = GeneticGroupAverages()
+    genetics.TBV_fat = 2.0
+    rows = [genetics.values]
+    first = cache.get("cow", rows)
+    first["TBV_fat"] = None
+    assert cache.get("cow", rows)["TBV_fat"] == 2.0
+    assert calculate.call_count == 1
+    genetics.TBV_fat = 4.0
+    rows.append(genetics.values)
+    assert cache.get("cow", rows)["TBV_fat"] == 3.0
+    genetics.TBV_fat = 6.0
+    rows[0] = genetics.values
+    assert cache.get("cow", rows)["TBV_fat"] == 5.0
+    assert cache.get("herd", rows)["TBV_fat"] == 5.0
+    assert all(value is None for value in cache.get("cow", []).values())
+    assert calculate.call_count == 5
 
 
 def test_calculate_average_genetic_values_empty_list() -> None:

@@ -136,7 +136,7 @@ class AnimalModuleReporter:
                 else:
                     cows_at_or_above_50_dim += 1
 
-            updated_milk_data: dict[str, int | float | str] = {
+            updated_milk_data: dict[str, int | float | str | None] = {
                 "cow_id": milk_stats.cow_id,
                 "pen_id": milk_stats.pen_id,
                 "is_milking": milk_stats.is_milking,
@@ -152,17 +152,9 @@ class AnimalModuleReporter:
                 updated_milk_data["days_born"] = milk_stats.days_born
                 updated_milk_data["days_in_pregnancy"] = milk_stats.days_in_pregnancy
                 updated_milk_data["animal_type"] = milk_stats.animal_type.name
-                updated_milk_data["TBV_fat"] = milk_stats.TBV_fat
-                updated_milk_data["TBV_protein"] = milk_stats.TBV_protein
-                updated_milk_data["E_permanent_fat"] = milk_stats.E_permanent_fat
-                updated_milk_data["E_permanent_protein"] = milk_stats.E_permanent_protein
-                updated_milk_data["E_temporary_fat"] = milk_stats.E_temporary_fat
-                updated_milk_data["E_temporary_protein"] = milk_stats.E_temporary_protein
-                updated_milk_data["phenotype_fat"] = milk_stats.phenotype_fat
-                updated_milk_data["phenotype_protein"] = milk_stats.phenotype_protein
-                updated_milk_data["EBV_fat"] = milk_stats.EBV_fat
-                updated_milk_data["EBV_protein"] = milk_stats.EBV_protein
-                updated_milk_data["ranking_index"] = milk_stats.ranking_index
+                for name in genetics_units:
+                    value = getattr(milk_stats, name)
+                    updated_milk_data[name] = float(value) if value is not None else None
 
             om.add_variable("milk_data_at_milk_update", updated_milk_data, info_map)
 
