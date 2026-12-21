@@ -6,7 +6,7 @@ from typing import Any
 from RUFAS.biophysical.animal import animal_constants
 from RUFAS.biophysical.animal.animal import Animal
 from RUFAS.biophysical.animal.animal_config import AnimalConfig
-from RUFAS.biophysical.animal.animal_genetics.animal_genetics import Genetics
+from RUFAS.biophysical.animal.animal_genetics.animal_genetics import GeneticGroupAverages, Genetics
 from RUFAS.biophysical.animal.animal_grouping_scenarios import AnimalGroupingScenario
 from RUFAS.biophysical.animal.animal_module_constants import AnimalModuleConstants
 from RUFAS.biophysical.animal.animal_module_reporter import AnimalModuleReporter
@@ -182,6 +182,7 @@ class HerdManager:
         self.heiferIIIs: list[Animal] = []
         self.cows: list[Animal] = []
         self.replacement_market: list[Animal] = []
+        self._genetic_averages = GeneticGroupAverages()
 
         self.heifers_sold: list[Animal] = []
         self.cows_culled: list[Animal] = []
@@ -1093,17 +1094,19 @@ class HerdManager:
         if not AnimalConfig.simulate_genetics:
             return
         animal_groups = [
-            ("herd", self.all_animals),
             ("calves", self.calves),
             ("heiferI", self.heiferIs),
             ("heiferII", self.heiferIIs),
             ("heiferIII", self.heiferIIIs),
             ("cow", self.cows),
         ]
-        for animal_group_name, animal_group in animal_groups:
-            genetics_values = [animal.genetics for animal in animal_group if animal.genetics is not None]
-            average_genetics = Genetics.calculate_average_genetic_values(genetics_values)
-            AnimalModuleReporter.report_average_genetics(average_genetics, animal_group_name, simulation_day)
+        groups = {
+            name: [animal.genetics.values for animal in animals if animal.genetics is not None]
+            for name, animals in animal_groups
+        }
+        herd = [row for group in groups.values() for row in group]
+        for name, rows in {"herd": herd, **groups}.items():
+            AnimalModuleReporter.report_average_genetics(self._genetic_averages.get(name, rows), name, simulation_day)
 
     def _report_ration(self, simulation_day: int) -> None:
         """Report the ration for all pens."""

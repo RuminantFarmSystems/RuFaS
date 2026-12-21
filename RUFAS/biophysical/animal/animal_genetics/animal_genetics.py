@@ -1,3 +1,6 @@
+from operator import attrgetter
+from typing import Callable
+
 import numpy as np
 
 from RUFAS.output_manager import OutputManager
@@ -23,6 +26,31 @@ UNITS = {
     "EBV_protein": MeasurementUnits.KILOGRAMS,
     "ranking_index": MeasurementUnits.UNITLESS,
 }
+
+_genetic_values: Callable[["Genetics"], tuple[float, ...]] = attrgetter(*UNITS)
+
+
+def _average_genetic_values(rows: list[tuple[float, ...]]) -> dict[str, float | None]:
+    """Average each trait in animal order, including when groups are combined."""
+    if not rows:
+        return dict.fromkeys(UNITS)
+    columns = zip(*rows, strict=True)
+    return {name: sum(values) / len(rows) for name, values in zip(UNITS, columns, strict=True)}
+
+
+class GeneticGroupAverages:
+    """Reuse a group's last means while its ordered genetic values remain unchanged."""
+
+    def __init__(self) -> None:
+        self._rows: dict[str, list[tuple[float, ...]]] = {}
+        self._averages: dict[str, dict[str, float | None]] = {}
+
+    def get(self, group: str, rows: list[tuple[float, ...]]) -> dict[str, float | None]:
+        """Retain one set of rows per group in this herd."""
+        if self._rows.get(group) != rows:
+            self._averages[group] = _average_genetic_values(rows)
+            self._rows[group] = rows.copy()
+        return self._averages[group].copy()
 
 
 class Genetics:
@@ -480,34 +508,7 @@ class Genetics:
     @staticmethod
     def calculate_average_genetic_values(list_of_genetics: list["Genetics"]) -> dict[str, float | None]:
         """Calculate average genetic values for a list of genetics."""
-        if (num_animal := len(list_of_genetics)) <= 0:
-            return {
-                "TBV_fat": None,
-                "TBV_protein": None,
-                "E_permanent_fat": None,
-                "E_permanent_protein": None,
-                "E_temporary_fat": None,
-                "E_temporary_protein": None,
-                "phenotype_fat": None,
-                "phenotype_protein": None,
-                "EBV_fat": None,
-                "EBV_protein": None,
-                "ranking_index": None,
-            }
-        else:
-            return {
-                "TBV_fat": sum([genetic.TBV_fat for genetic in list_of_genetics]) / num_animal,
-                "TBV_protein": sum([genetic.TBV_protein for genetic in list_of_genetics]) / num_animal,
-                "E_permanent_fat": sum([genetic.E_permanent_fat for genetic in list_of_genetics]) / num_animal,
-                "E_permanent_protein": sum([genetic.E_permanent_protein for genetic in list_of_genetics]) / num_animal,
-                "E_temporary_fat": sum([genetic.E_temporary_fat for genetic in list_of_genetics]) / num_animal,
-                "E_temporary_protein": sum([genetic.E_temporary_protein for genetic in list_of_genetics]) / num_animal,
-                "phenotype_fat": sum([genetic.phenotype_fat for genetic in list_of_genetics]) / num_animal,
-                "phenotype_protein": sum([genetic.phenotype_protein for genetic in list_of_genetics]) / num_animal,
-                "EBV_fat": sum([genetic.EBV_fat for genetic in list_of_genetics]) / num_animal,
-                "EBV_protein": sum([genetic.EBV_protein for genetic in list_of_genetics]) / num_animal,
-                "ranking_index": sum([genetic.ranking_index for genetic in list_of_genetics]) / num_animal,
-            }
+        return _average_genetic_values(list(map(_genetic_values, list_of_genetics)))
 
     @staticmethod
     def calculate_average_tbv(list_of_genetics: list["Genetics"]) -> tuple[float, float]:
@@ -519,21 +520,14 @@ class Genetics:
         )
 
     @property
+    def values(self) -> tuple[float, ...]:
+        """Return an immutable snapshot in reporting order."""
+        return _genetic_values(self)
+
+    @property
     def dict_representation(self) -> dict[str, float]:
         """Return dictionary representation of the genetics properties of the animal."""
-        return {
-            "TBV_fat": self.TBV_fat,
-            "TBV_protein": self.TBV_protein,
-            "E_permanent_fat": self.E_permanent_fat,
-            "E_permanent_protein": self.E_permanent_protein,
-            "E_temporary_fat": self.E_temporary_fat,
-            "E_temporary_protein": self.E_temporary_protein,
-            "phenotype_fat": self.phenotype_fat,
-            "phenotype_protein": self.phenotype_protein,
-            "EBV_fat": self.EBV_fat,
-            "EBV_protein": self.EBV_protein,
-            "ranking_index": self.ranking_index,
-        }
+        return dict(zip(UNITS, self.values, strict=True))
 
     @classmethod
     def set_top_semen_too_early_warning_raised(cls, birthdate_too_early_warning_raised: bool) -> None:
