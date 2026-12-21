@@ -46,7 +46,7 @@ class RufasTime:
         Raises
         ------
         ValueError
-            If the end date is before the start date.
+            If the end-date is before the start-date.
         """
         self.om = OutputManager()
         self.im = InputManager()
