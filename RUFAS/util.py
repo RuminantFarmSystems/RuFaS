@@ -882,19 +882,19 @@ class Utility:
     def sample_multivariate_normal(means: tuple[float, ...], covariance: CovarianceMatrix) -> NDArray[np.float64]:
         """
         Draw one sample in the same order as np.random.multivariate_normal.
-        
+
         Parameters
         ----------
         means : tuple[float]
             Mean of each variable. Must contain one entry per row of ``covariance``.
         covariance : CovarianceMatrix
             Covariance matrix defining the correlation structure of the sample.
-        
+
         Returns
         -------
         numpy.ndarray[numpy.float64]
             One sampled vector, with the same element order as the rows of ``covariance``.
-        
+
         Raises
         ------
         ValueError
