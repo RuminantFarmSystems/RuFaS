@@ -203,7 +203,8 @@ class DataValidator:
     This class will be utilized to validate all types of data across RuFas codebase.
     """
 
-    def validate_properties(self, metadata: dict[str, Any], metadata_depth_limit: int) -> tuple[bool, str]:
+    @staticmethod
+    def validate_properties(metadata: dict[str, Any], metadata_depth_limit: int) -> tuple[bool, str]:
         """
         Iteratively traverses the metadata properties to check the max depth and routes properties to be validated by
         type.
@@ -221,11 +222,11 @@ class DataValidator:
         deepest_path: list[str] = []
 
         type_to_validator_map: dict[str, Callable[[list[str], dict[str, Any]], tuple[bool, str]]] = {
-            "number": self._metadata_number_validator,
-            "array": self._metadata_array_validator,
-            "bool": self._metadata_bool_validator,
-            "string": self._metadata_string_validator,
-            "object": self._metadata_object_validator,
+            "number": DataValidator._metadata_number_validator,
+            "array": DataValidator._metadata_array_validator,
+            "bool": DataValidator._metadata_bool_validator,
+            "string": DataValidator._metadata_string_validator,
+            "object": DataValidator._metadata_object_validator,
         }
 
         while stack:
@@ -264,8 +265,8 @@ class DataValidator:
         )
         return True, ""
 
+    @staticmethod
     def _validate_metadata_properties_keys(
-        self,
         required_properties_keys: set[str],
         optional_properties_keys: set[str],
         properties: dict[str, Any],
@@ -333,7 +334,8 @@ class DataValidator:
 
         return True, ""
 
-    def _metadata_number_validator(self, key_path: list[str], value: dict[str, Any]) -> tuple[bool, str]:
+    @staticmethod
+    def _metadata_number_validator(key_path: list[str], value: dict[str, Any]) -> tuple[bool, str]:
         """
         Validates a metadata properties definition for a numeric variable.
 
@@ -368,7 +370,7 @@ class DataValidator:
         """
         required_number_property_keys = {"type"}
         optional_number_property_keys = {"description", "minimum", "maximum", "default", "nullable"}
-        valid, error_message = self._validate_metadata_properties_keys(
+        valid, error_message = DataValidator._validate_metadata_properties_keys(
             required_number_property_keys, optional_number_property_keys, value, key_path
         )
         if not valid:
@@ -424,7 +426,8 @@ class DataValidator:
 
         return True, ""
 
-    def _metadata_string_validator(self, key_path: list[str], value: dict[str, Any]) -> tuple[bool, str]:
+    @staticmethod
+    def _metadata_string_validator(key_path: list[str], value: dict[str, Any]) -> tuple[bool, str]:
         """
         Validates a metadata properties definition for a string variable.
 
@@ -458,7 +461,7 @@ class DataValidator:
         """
         required_str_property_keys = {"type"}
         optional_str_property_keys = {"description", "pattern", "default", "nullable"}
-        valid, message = self._validate_metadata_properties_keys(
+        valid, message = DataValidator._validate_metadata_properties_keys(
             required_str_property_keys, optional_str_property_keys, value, key_path
         )
         if not valid:
@@ -501,7 +504,8 @@ class DataValidator:
 
         return True, ""
 
-    def _metadata_bool_validator(self, key_path: list[str], value: dict[str, Any]) -> tuple[bool, str]:
+    @staticmethod
+    def _metadata_bool_validator(key_path: list[str], value: dict[str, Any]) -> tuple[bool, str]:
         """
         Validates a metadata properties definition for a boolean variable.
 
@@ -534,7 +538,7 @@ class DataValidator:
         """
         required_bool_property_keys = {"type"}
         optional_bool_property_keys = {"description", "default", "nullable"}
-        valid, message = self._validate_metadata_properties_keys(
+        valid, message = DataValidator._validate_metadata_properties_keys(
             required_bool_property_keys, optional_bool_property_keys, value, key_path
         )
         if not valid:
@@ -553,7 +557,8 @@ class DataValidator:
 
         return True, ""
 
-    def _metadata_array_validator(self, key_path: list[str], value: dict[str, Any]) -> tuple[bool, str]:
+    @staticmethod
+    def _metadata_array_validator(key_path: list[str], value: dict[str, Any]) -> tuple[bool, str]:
         """
         Validates a metadata properties definition for an array variable.
 
@@ -591,7 +596,7 @@ class DataValidator:
         """
         required_array_property_keys = {"type", "properties"}
         optional_array_property_keys = {"description", "minimum_length", "maximum_length", "nullable", "default"}
-        valid, message = self._validate_metadata_properties_keys(
+        valid, message = DataValidator._validate_metadata_properties_keys(
             required_array_property_keys, optional_array_property_keys, value, key_path
         )
         if not valid:
@@ -620,19 +625,20 @@ class DataValidator:
 
         return True, ""
 
-    def _metadata_object_validator(self, key_path: list[str], value: dict[str, Any]) -> tuple[bool, str]:
+    @staticmethod
+    def _metadata_object_validator(key_path: list[str], value: dict[str, Any]) -> tuple[bool, str]:
         """Validates object type properties in metadata."""
         required_object_property_keys = {"type"}
         optional_object_property_keys = {"description"}
-        valid, message = self._validate_metadata_properties_keys(
+        valid, message = DataValidator._validate_metadata_properties_keys(
             required_object_property_keys, optional_object_property_keys, value, key_path
         )
         if not valid:
             return valid, message
         return True, ""
 
+    @staticmethod
     def validate_metadata(
-        self,
         metadata: dict[str, Any],
         valid_data_types: set[str],
         address_to_data: str,
@@ -667,40 +673,41 @@ class DataValidator:
         valid_keys = required_keys | optional_keys
 
         for key, data in metadata_files.items():
-            are_keys_valid, msg = self._validate_metadata_keys(key, data, required_keys, valid_keys)
+            are_keys_valid, msg = DataValidator._validate_metadata_keys(key, data, required_keys, valid_keys)
             if not are_keys_valid:
                 return False, msg
 
-            has_path_or_paths, msg = self._validate_has_path_or_paths(key, data)
+            has_path_or_paths, msg = DataValidator._validate_has_path_or_paths(key, data)
             if not has_path_or_paths:
                 return False, msg
 
-            is_type_valid, msg = self._validate_metadata_type(key, data, valid_data_types)
+            is_type_valid, msg = DataValidator._validate_metadata_type(key, data, valid_data_types)
             if not is_type_valid:
                 return False, msg
 
-            paths, msg = self._get_paths_to_check(key, data)
+            paths, msg = DataValidator._get_paths_to_check(key, data)
             if paths is None:
                 return False, msg
 
-            are_paths_valid, msg = self._validate_paths_exist(key, paths, input_root)
+            are_paths_valid, msg = DataValidator._validate_paths_exist(key, paths, input_root)
             if not are_paths_valid:
                 return False, msg
 
-            are_properties_valid, msg = self._validate_metadata_properties(key, data)
+            are_properties_valid, msg = DataValidator._validate_metadata_properties(key, data)
             if not are_properties_valid:
                 return False, msg
 
         logger.info("Top level metadata is valid.", extra={"rufas_log_name": "Metadata validation"})
         return True, ""
 
-    def _generate_fail_message(self, message: str) -> tuple[bool, str]:
+    @staticmethod
+    def _generate_fail_message(message: str) -> tuple[bool, str]:
         """Helper function to log failure messages and return a consistent response."""
         logger.error(message, extra={"rufas_log_name": "Metadata validation"})
         return False, message
 
+    @staticmethod
     def _validate_metadata_keys(
-        self,
         key: str,
         data: dict[str, Any],
         required_keys: set[str],
@@ -708,33 +715,35 @@ class DataValidator:
     ) -> tuple[bool, str]:
         """Helper function to validate metadata keys."""
         if missing_keys := (required_keys - data.keys()):
-            return self._generate_fail_message(f"Missing required keys '{list(missing_keys)}' in '{key}'")
+            return DataValidator._generate_fail_message(f"Missing required keys '{list(missing_keys)}' in '{key}'")
         if invalid_keys := (data.keys() - valid_keys):
-            return self._generate_fail_message(f"Invalid keys '{list(invalid_keys)}' in '{key}'")
+            return DataValidator._generate_fail_message(f"Invalid keys '{list(invalid_keys)}' in '{key}'")
         return True, ""
 
-    def _validate_has_path_or_paths(self, key: str, data: dict[str, Any]) -> tuple[bool, str]:
+    @staticmethod
+    def _validate_has_path_or_paths(key: str, data: dict[str, Any]) -> tuple[bool, str]:
         """Helper function to validate that at least one of 'path' or 'paths' is defined."""
         if "path" not in data and "paths" not in data:
-            return self._generate_fail_message(
+            return DataValidator._generate_fail_message(
                 f"'{key}' must define at least one of the keys 'path' or 'paths', but neither was found."
             )
         return True, ""
 
+    @staticmethod
     def _validate_metadata_type(
-        self,
         key: str,
         data: dict[str, Any],
         valid_data_types: set[str],
     ) -> tuple[bool, str]:
         """Helper function to validate the 'type' value in metadata."""
         if data["type"] not in valid_data_types:
-            return self._generate_fail_message(
+            return DataValidator._generate_fail_message(
                 f"Invalid type '{data['type']}' in '{key}'. Expected one option from {valid_data_types}"
             )
         return True, ""
 
-    def _get_paths_to_check(self, key: str, data: dict[str, Any]) -> tuple[list[str] | None, str]:
+    @staticmethod
+    def _get_paths_to_check(key: str, data: dict[str, Any]) -> tuple[list[str] | None, str]:
         """
         Extracts and validates the file path entries defined for a metadata file blob.
 
@@ -770,7 +779,7 @@ class DataValidator:
         if "path" in data:
             path_value = data.get("path")
             if not isinstance(path_value, str) or not path_value:
-                _, msg = self._generate_fail_message(f"Invalid path value '{path_value}' in '{key}'")
+                _, msg = DataValidator._generate_fail_message(f"Invalid path value '{path_value}' in '{key}'")
                 return None, msg
             paths.append(path_value)
 
@@ -778,20 +787,20 @@ class DataValidator:
             paths_value = data.get("paths")
 
             if not isinstance(paths_value, list) or not paths_value:
-                _, msg = self._generate_fail_message(f"Invalid paths value '{paths_value}' in '{key}'")
+                _, msg = DataValidator._generate_fail_message(f"Invalid paths value '{paths_value}' in '{key}'")
                 return None, msg
 
             invalid_entries = [p for p in paths_value if not isinstance(p, str) or not p]
             if invalid_entries:
-                _, msg = self._generate_fail_message(f"Invalid paths value '{paths_value}' in '{key}'")
+                _, msg = DataValidator._generate_fail_message(f"Invalid paths value '{paths_value}' in '{key}'")
                 return None, msg
 
             paths.extend(paths_value)
 
         return paths, ""
 
+    @staticmethod
     def _validate_paths_exist(
-        self,
         key: str,
         paths_to_check: list[str],
         input_root: Path,
@@ -800,17 +809,18 @@ class DataValidator:
         for rel_path in paths_to_check:
             full_path = os.path.join(input_root, rel_path)
             if not os.path.isfile(full_path):
-                return self._generate_fail_message(f"Invalid path '{rel_path}' in '{key}'")
+                return DataValidator._generate_fail_message(f"Invalid path '{rel_path}' in '{key}'")
         return True, ""
 
-    def _validate_metadata_properties(self, key: str, data: dict[str, Any]) -> tuple[bool, str]:
+    @staticmethod
+    def _validate_metadata_properties(key: str, data: dict[str, Any]) -> tuple[bool, str]:
         """Helper function to validate the 'properties' section in metadata."""
         if data["properties"] is None or data["properties"] == "":
-            return self._generate_fail_message(f"Properties section empty or None in '{key}'")
+            return DataValidator._generate_fail_message(f"Properties section empty or None in '{key}'")
         return True, ""
 
+    @staticmethod
     def validate_data_by_type(
-        self,
         variable_properties: dict[str, Any],
         variable_path: list[str | int],
         data: dict[str | int, Any] | list[Any],
@@ -884,13 +894,13 @@ class DataValidator:
                 bool,
             ],
         ] = {
-            "array": self._array_type_validator,
-            "object": self._object_type_validator,
-            "string": self._string_type_validator,
-            "number": self._number_type_validator,
-            "bool": self._bool_type_validator,
+            "array": DataValidator._array_type_validator,
+            "object": DataValidator._object_type_validator,
+            "string": DataValidator._string_type_validator,
+            "number": DataValidator._number_type_validator,
+            "bool": DataValidator._bool_type_validator,
         }
-        path = self.convert_variable_path_to_str(variable_path)
+        path = DataValidator.convert_variable_path_to_str(variable_path)
 
         if data_type not in type_to_validator_map:
             raise ValueError(
@@ -925,7 +935,7 @@ class DataValidator:
             elements_counter.increment(ElementState.VALID)
             return True
 
-        is_fixed = self._fix_data(variable_properties, variable_path, data, properties_blob_key, input_path)
+        is_fixed = DataValidator._fix_data(variable_properties, variable_path, data, properties_blob_key, input_path)
 
         if is_fixed:
             elements_counter.increment(ElementState.FIXED)
@@ -934,8 +944,8 @@ class DataValidator:
             elements_counter.increment(ElementState.INVALID)
             return False
 
+    @staticmethod
     def _validate_array_container_properties(
-        self,
         variable_path: list[str | int],
         variable_properties: dict[str, Any],
         data: Any,
@@ -964,7 +974,7 @@ class DataValidator:
         properties_violation_message = (
             f"Violates properties defined in metadata properties section" f" '{properties_blob_key}'."
         )
-        variable_path_str = self.convert_variable_path_to_str(variable_path)
+        variable_path_str = DataValidator.convert_variable_path_to_str(variable_path)
         if not isinstance(data, list):
             logger.warning(
                 f"Variable: '{variable_path_str}' is not"
@@ -999,8 +1009,8 @@ class DataValidator:
                 return False
         return True
 
+    @staticmethod
     def _array_type_validator(
-        self,
         variable_path: list[str | int],
         variable_properties: dict[str, Any],
         data: dict[str | int, Any] | list[Any],
@@ -1042,21 +1052,21 @@ class DataValidator:
 
         """
 
-        array_value = self._extract_data_by_key_list(
+        array_value = DataValidator._extract_data_by_key_list(
             data, variable_path, variable_properties, called_during_initialization, input_path
         )
 
         if variable_properties.get("nullable", False) and array_value is None:
             return True
 
-        if not self._validate_array_container_properties(
+        if not DataValidator._validate_array_container_properties(
             variable_path, variable_properties, array_value, properties_blob_key
         ):
             return False
 
         is_whole_array_acceptable = True
         for index, element in enumerate(array_value):
-            is_element_acceptable = self.validate_data_by_type(
+            is_element_acceptable = DataValidator.validate_data_by_type(
                 variable_properties["properties"],
                 variable_path + [index],
                 data,
@@ -1072,8 +1082,8 @@ class DataValidator:
                 return False
         return is_whole_array_acceptable
 
+    @staticmethod
     def _object_type_validator(
-        self,
         variable_path: list[str | int],
         variable_properties: dict[str, Any],
         data: dict[str | int, Any] | list[Any],
@@ -1118,10 +1128,10 @@ class DataValidator:
 
         """
 
-        object_value = self._extract_data_by_key_list(
+        object_value = DataValidator._extract_data_by_key_list(
             data, variable_path, variable_properties, called_during_initialization, input_path
         )
-        variable_path_str = self.convert_variable_path_to_str(variable_path)
+        variable_path_str = DataValidator.convert_variable_path_to_str(variable_path)
         properties_violation_message = (
             f"Violates properties defined in metadata properties section" f" '{properties_blob_key}'."
         )
@@ -1138,7 +1148,7 @@ class DataValidator:
         for key in variable_properties.keys():
             if key in ["type", "description", "default"]:
                 continue
-            is_element_acceptable = self.validate_data_by_type(
+            is_element_acceptable = DataValidator.validate_data_by_type(
                 variable_properties[key],
                 variable_path + [key],
                 data,
@@ -1166,8 +1176,8 @@ class DataValidator:
 
         return is_whole_object_acceptable
 
+    @staticmethod
     def _number_type_validator(
-        self,
         variable_path: list[str | int],
         variable_properties: dict[str, Any],
         data: dict[str | int, Any] | list[Any],
@@ -1222,14 +1232,14 @@ class DataValidator:
         Validation failures are logged before ``False`` is returned.
 
         """
-        data_value = self._extract_data_by_key_list(
+        data_value = DataValidator._extract_data_by_key_list(
             data, variable_path, variable_properties, called_during_initialization, input_path
         )
 
         if variable_properties.get("nullable", False) and data_value is None:
             return True
 
-        variable_path_str = self.convert_variable_path_to_str(variable_path)
+        variable_path_str = DataValidator.convert_variable_path_to_str(variable_path)
 
         minimum_value = variable_properties.get("minimum")
         maximum_value = variable_properties.get("maximum")
@@ -1268,8 +1278,8 @@ class DataValidator:
 
         return True
 
+    @staticmethod
     def _string_type_validator(
-        self,
         variable_path: list[str | int],
         variable_properties: dict[str, Any],
         data: dict[str | int, Any] | list[Any],
@@ -1324,14 +1334,14 @@ class DataValidator:
         Validation failures are logged before ``False`` is returned.
 
         """
-        data_value = self._extract_data_by_key_list(
+        data_value = DataValidator._extract_data_by_key_list(
             data, variable_path, variable_properties, called_during_initialization, input_path
         )
 
         if variable_properties.get("nullable", False) and data_value is None:
             return True
 
-        variable_path_str = self.convert_variable_path_to_str(variable_path)
+        variable_path_str = DataValidator.convert_variable_path_to_str(variable_path)
         properties_violation_message = (
             f"Violates properties defined in metadata properties section" f" '{properties_blob_key}'."
         )
@@ -1382,8 +1392,8 @@ class DataValidator:
 
         return True
 
+    @staticmethod
     def _bool_type_validator(
-        self,
         variable_path: list[str | int],
         variable_properties: dict[str, Any],
         data: dict[str | int, Any] | list[Any],
@@ -1435,14 +1445,14 @@ class DataValidator:
         Validation failures are logged before ``False`` is returned.
 
         """
-        data_value = self._extract_data_by_key_list(
+        data_value = DataValidator._extract_data_by_key_list(
             data, variable_path, variable_properties, called_during_initialization, input_path
         )
 
         if variable_properties.get("nullable", False) and data_value is None:
             return True
 
-        variable_path_str = self.convert_variable_path_to_str(variable_path)
+        variable_path_str = DataValidator.convert_variable_path_to_str(variable_path)
 
         properties_violation_message = (
             f"Violates properties defined in metadata properties section" f" '{properties_blob_key}'."
@@ -1460,8 +1470,8 @@ class DataValidator:
 
         return True
 
+    @staticmethod
     def _fix_data(
-        self,
         variable_properties: dict[str, Any],
         element_hierarchy: list[str | int],
         data: dict[str | int, Any] | list[Any],
@@ -1535,8 +1545,8 @@ class DataValidator:
         logger.warning(warning_message, extra={"rufas_log_name": "Validation: data fixed"})
         return True
 
+    @staticmethod
     def _extract_data_by_key_list(
-        self,
         data: dict[str | int, Any] | list[Any],
         variable_path: Sequence[str | int],
         variable_properties: dict[str, Any],
@@ -1582,10 +1592,10 @@ class DataValidator:
         """
         result = None
         try:
-            result = self.extract_value_by_key_list(data, variable_path, input_path)
+            result = DataValidator.extract_value_by_key_list(data, variable_path, input_path)
         except KeyError:
             var_name: str = [name for name in reversed(variable_path) if type(name) is str][0]
-            self._log_missing_data(
+            DataValidator._log_missing_data(
                 variable_properties=variable_properties,
                 var_name=var_name,
                 called_during_initialization=called_during_initialization,
@@ -1593,8 +1603,8 @@ class DataValidator:
             )
         return result
 
+    @staticmethod
     def _log_missing_data(
-        self,
         variable_properties: dict[str, Any],
         var_name: str,
         called_during_initialization: bool,
@@ -1635,7 +1645,9 @@ class DataValidator:
             logger.error(error_msg, extra={"rufas_log_name": "Missing required data"})
             raise KeyError(error_msg)
 
-        if self._is_data_required_upon_initialization(variable_name=var_name, variable_properties=variable_properties):
+        if DataValidator._is_data_required_upon_initialization(
+            variable_name=var_name, variable_properties=variable_properties
+        ):
             logger.error(
                 f"Key {var_name} not found in data from source '{input_path}'. Data value is required "
                 "for this variable upon program initialization.",
@@ -1651,7 +1663,8 @@ class DataValidator:
             extra={"rufas_log_name": "Validation: key not found in input data. Data not required upon initialization"},
         )
 
-    def _is_data_required_upon_initialization(self, variable_name: str, variable_properties: dict[str, Any]) -> bool:
+    @staticmethod
+    def _is_data_required_upon_initialization(variable_name: str, variable_properties: dict[str, Any]) -> bool:
         """
         Determines whether a variable requires a data value upon initialization based on its modifiability status.
 
@@ -1676,12 +1689,13 @@ class DataValidator:
         modifiability status is either ``REQUIRED_LOCKED`` or ``REQUIRED_UNLOCKED``.
 
         """
-        variable_modifiability = self._get_variable_modifiability(
+        variable_modifiability = DataValidator._get_variable_modifiability(
             variable_name=variable_name, variable_properties=variable_properties
         )
         return variable_modifiability in Modifiability.get_required_during_initialization()
 
-    def _get_variable_modifiability(self, variable_name: str, variable_properties: dict[str, Any]) -> Modifiability:
+    @staticmethod
+    def _get_variable_modifiability(variable_name: str, variable_properties: dict[str, Any]) -> Modifiability:
         """
         Determines the modifiability status of a variable based on its properties and returns the corresponding enum
         value.
@@ -1722,7 +1736,8 @@ class DataValidator:
             )
             return Modifiability.__getitem__("_".join(default.strip().upper().split()))
 
-    def convert_variable_path_to_str(self, variable_path: list[str | int]) -> str:
+    @staticmethod
+    def convert_variable_path_to_str(variable_path: list[str | int]) -> str:
         """
         Converts a list of keys (int or str) into a string representation of the path to a variable.
 
@@ -1758,8 +1773,9 @@ class DataValidator:
                 formatted_path_elems.append(f"{raw_path_elem}")
         return ".".join(formatted_path_elems)
 
+    @staticmethod
     def extract_value_by_key_list(
-        self, data: list[Any] | dict[str | int, Any], variable_path: Sequence[str | int], input_path: Path | None = None
+        data: list[Any] | dict[str | int, Any], variable_path: Sequence[str | int], input_path: Path | None = None
     ) -> Any:
         """
         Extracts a value from a nested list or dictionary using a list of keys (int or str).
