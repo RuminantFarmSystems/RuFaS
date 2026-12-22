@@ -245,7 +245,8 @@ class FileManager:
 
         return data_dict
 
-    def _format_detailed_value_str(self, origin_label: OriginLabel, data: dict[str, Any]) -> str:
+    @staticmethod
+    def _format_detailed_value_str(origin_label: OriginLabel, data: dict[str, Any]) -> str:
         """
         Formats the detailed values string based on the provided origin label and data.
 
@@ -313,7 +314,8 @@ class FileManager:
 
         return f"{origin_label_str}: {value} ({units})" if origin_label_str else f"{value} ({units})"
 
-    def _can_add_detailed_values(self, sub_data_dict: dict[str, Any]) -> bool:
+    @staticmethod
+    def _can_add_detailed_values(sub_data_dict: dict[str, Any]) -> bool:
         """
         Checks if the provided ``sub_data_dict`` has the necessary structure and data to add detailed values.
 
@@ -378,9 +380,8 @@ class FileManager:
 
         return column_list
 
-    def _get_units_substr(
-        self, variable_name: str, units: str | dict[str, str] | None, subkey: str | None = None
-    ) -> str:
+    @staticmethod
+    def _get_units_substr(variable_name: str, units: str | dict[str, str] | None, subkey: str | None = None) -> str:
         """
         Get the units substring for a column title.
 
@@ -532,7 +533,8 @@ class FileManager:
         except Exception as e:
             raise type(e)(f"An error occurred while saving to {path}: {str(e)}") from e
 
-    def _write_disclaimer(self, file_pointer: TextIO) -> None:
+    @staticmethod
+    def _write_disclaimer(file_pointer: TextIO) -> None:
         """
         Writes the predefined disclaimer message to a given file.
 
@@ -779,7 +781,8 @@ class FileManager:
                 extra={"rufas_log_name": "Output directory successfully cleared"},
             )
 
-    def is_file_in_dir(self, dir_path: Path, file_path: Path | None) -> bool:
+    @staticmethod
+    def is_file_in_dir(dir_path: Path, file_path: Path | None) -> bool:
         """
         Checks if a file path is in the provided directory.
 
@@ -802,7 +805,8 @@ class FileManager:
 
         return directory_path == file_path or directory_path in file_path.parents
 
-    def create_directory(self, path: Path) -> None:
+    @staticmethod
+    def create_directory(path: Path) -> None:
         """
         Creates a directory from the provided path if it does not already exist.
 
@@ -832,7 +836,8 @@ class FileManager:
                 extra={"rufas_log_name": "Directory creation mkdir error"},
             )
 
-    def _get_origin_label(self, filter_content: dict[str, str | int]) -> OriginLabel:
+    @staticmethod
+    def _get_origin_label(filter_content: dict[str, str | int]) -> OriginLabel:
         """
         Retrieves the origin label from the provided filter content.
 

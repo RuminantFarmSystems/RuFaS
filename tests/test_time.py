@@ -30,6 +30,56 @@ def test_time_initialization() -> None:
     assert time.simulation_day == 0
 
 
+@pytest.mark.parametrize(
+    "start_date, end_date",
+    [
+        ("2013:1", "2012:365"),
+        ("2013:100", "2013:99"),
+        ("2013:2", "2013:1"),
+    ],
+)
+def test_time_initialization_end_date_before_start_date_in_config(
+    start_date: str, end_date: str, mocker: MockerFixture
+) -> None:
+    """Tests that RufasTime raises an error when the end date in the config is before the start date."""
+    mocker.patch(
+        "RUFAS.input_manager.InputManager.get_data",
+        return_value={"start_date": start_date, "end_date": end_date},
+    )
+    patch_add_error = mocker.patch("RUFAS.output_manager.OutputManager.add_error")
+
+    with pytest.raises(ValueError, match="is before the start date"):
+        RufasTime()
+
+    patch_add_error.assert_called_once()
+
+
+def test_time_initialization_end_date_before_start_date_in_arguments(mocker: MockerFixture) -> None:
+    """Tests that RufasTime raises an error when the end date passed in is before the start date."""
+    patch_add_error = mocker.patch("RUFAS.output_manager.OutputManager.add_error")
+
+    with pytest.raises(ValueError, match="is before the start date"):
+        RufasTime(datetime(year=2013, month=1, day=1), datetime(year=2012, month=12, day=31))
+
+    patch_add_error.assert_called_once()
+
+
+def test_time_initialization_same_start_and_end_date(mocker: MockerFixture) -> None:
+    """Tests that RufasTime allows the start date and the end date to be the same day."""
+    mocker.patch(
+        "RUFAS.input_manager.InputManager.get_data",
+        return_value={"start_date": "2013:1", "end_date": "2013:1"},
+    )
+    patch_add_error = mocker.patch("RUFAS.output_manager.OutputManager.add_error")
+
+    time = RufasTime()
+
+    assert time.start_date == datetime(year=2013, month=1, day=1)
+    assert time.end_date == datetime(year=2013, month=1, day=1)
+    assert time.simulation_length_days == 1
+    patch_add_error.assert_not_called()
+
+
 def test_advance(mock_config: Dict[str, Any], mocker: MockerFixture) -> None:
     """Tests that RufasTime instances are advanced correctly."""
     mocker.patch("RUFAS.input_manager.InputManager.get_data", return_value=mock_config)

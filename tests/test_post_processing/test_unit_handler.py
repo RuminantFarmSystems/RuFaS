@@ -186,7 +186,7 @@ def test_aggregate_units(
 
 def test_aggregate_units_combines_units_of_two_columns(unit_handler: UnitHandler, mocker: MockerFixture) -> None:
     """Unit test for the aggregate_units method of UnitHandler when there are two columns to aggregate."""
-    mock_combine_units = mocker.patch.object(unit_handler, "combine_units", return_value=({"kg": 1}, {"animal": 1}))
+    mock_combine_units = mocker.patch.object(UnitHandler, "combine_units", return_value=({"kg": 1}, {"animal": 1}))
 
     result = unit_handler.aggregate_units({"milk (kg/day)": [1.0], "cows (animal)": [2.0]}, "division", False)
 
