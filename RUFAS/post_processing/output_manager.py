@@ -19,6 +19,8 @@ from RUFAS.rufas_time import RufasTime
 from RUFAS.util import Utility
 
 NON_FILTER_FILE_SUFFIXES = ("must_change_variables.json", "accepted_ranges.json")
+STANDARD_FILTER_PREFIXES = {"csv": "csv_", "graph": "graph_", "json": "json_", "report": "report_"}
+E2E_FILTER_PREFIXES = {"json": "e2e_json_", "comparison": "e2e_comparison_"}
 logger = get_logger(__name__)
 
 
@@ -43,16 +45,6 @@ class OutputManager:
             self.is_end_to_end_testing_run: bool = False
             self.is_first_post_processing: bool = True
             self._exclude_info_maps_flag: bool = False
-            self.__supported_filter_types_prefixes: dict[str, str] = {
-                "csv": "csv_",
-                "graph": "graph_",
-                "json": "json_",
-                "report": "report_",
-            }
-            self.__end_to_end_testing_filter_prefixes: dict[str, str] = {
-                "json": "e2e_json_",
-                "comparison": "e2e_comparison_",
-            }
             self.time: RufasTime | None = None
             self.file_manager = FileManager(
                 metadata_prefix_getter=lambda: self.__metadata_prefix, supported_prefixes=self._filter_prefixes
@@ -68,9 +60,9 @@ class OutputManager:
     def _filter_prefixes(self) -> dict[str, str]:
         """Returns the appropriate set of acceptable filter prefixes."""
         if self.is_end_to_end_testing_run:
-            return self.__end_to_end_testing_filter_prefixes
+            return E2E_FILTER_PREFIXES
         else:
-            return self.__supported_filter_types_prefixes
+            return STANDARD_FILTER_PREFIXES
 
     def _info_map(self, function_name: str, **extra: Any) -> dict[str, Any]:
         """
