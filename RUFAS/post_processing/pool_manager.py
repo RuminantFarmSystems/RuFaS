@@ -159,7 +159,8 @@ class PoolManager:
             log_message += "The maximum output variable pool size is set to " f"{self.maximum_pool_size} Bytes"
         logger.info(log_message, extra={"rufas_log_name": "Pool overflow control setup"})
 
-    def _pool_element_factory(self) -> POOL_ELEMENT_TYPE:
+    @staticmethod
+    def _pool_element_factory() -> POOL_ELEMENT_TYPE:
         """Factory for elements added to pools"""
         info_maps: list[dict[str, Any]] = []
         values: list[Any] = []
@@ -516,7 +517,8 @@ class PoolManager:
 
         return f"{prefix}{name}{suffix}"
 
-    def _get_prefix(self, caller_class: str, caller_function: str) -> str:
+    @staticmethod
+    def _get_prefix(caller_class: str, caller_function: str) -> str:
         """
         Returns the prefix for a key in the pool.
 
@@ -713,13 +715,15 @@ class PoolManager:
             "report_count": {"values": [count for _, count in sorted_rows]},
         }
 
-    def _is_reported_daily(self, variable_data: dict[str, Any]) -> bool:
+    @staticmethod
+    def _is_reported_daily(variable_data: dict[str, Any]) -> bool:
         """Determines whether a variable should be treated as daily for reporting diagnostics."""
 
         is_daily_variable = variable_data.get("is_daily_variable", False)
         return is_daily_variable if isinstance(is_daily_variable, bool) else False
 
-    def _get_reported_variable_names(self, variable_name: str, values: list[Any]) -> list[str]:
+    @staticmethod
+    def _get_reported_variable_names(variable_name: str, values: list[Any]) -> list[str]:
         """Returns nested variable names for dictionary-valued variables, otherwise the variable name."""
 
         if not values or not all(isinstance(value, dict) for value in values):
@@ -786,8 +790,8 @@ class PoolManager:
         file_path = path / self.file_manager.generate_file_name("variable_names", "txt")
         self.file_manager.list_to_file_txt(var_list, file_path)
 
+    @staticmethod
     def _get_parsable_dicts(
-        self,
         variable_data: dict[str, Any],
         exclude_info_maps: bool,
     ) -> tuple[list[str], list[Any]]:
