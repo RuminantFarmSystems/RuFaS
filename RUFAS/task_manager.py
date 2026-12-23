@@ -1,4 +1,4 @@
-from collections import defaultdict
+from collections import Counter, defaultdict
 from importlib.metadata import PackageNotFoundError, version as get_installed_version, packages_distributions
 from importlib import import_module
 import os
@@ -582,6 +582,7 @@ class TaskManager:
             - If an exclusive task type is mixed with another task type in the same task configuration.
             - If the task configuration has no tasks.
             - If multiple ``RUFAS_SETUP`` tasks are specified in the same task configuration.
+            - If multiple tasks in the same task configuration share an ``output_prefix``.
 
         Returns
         -------
@@ -635,6 +636,24 @@ class TaskManager:
                 },
             )
 
+            raise ValueError(error_message)
+
+        prefix_counts = Counter(task["output_prefix"] for task in tasks_from_input)
+        duplicated_prefixes = sorted(prefix for prefix, count in prefix_counts.items() if count > 1)
+        if duplicated_prefixes:
+            error_message = (
+                "Each task in the task configuration must have a unique output_prefix, since tasks sharing a prefix "
+                "write to the same output and log files and can overwrite each other when run concurrently. "
+                f"Duplicated output prefixes: {', '.join(duplicated_prefixes)}."
+            )
+            self.output_manager.add_error(
+                "Duplicate output prefixes",
+                error_message,
+                info_map={
+                    "class": TaskManager.__name__,
+                    "function": self._parse_input_tasks.__name__,
+                },
+            )
             raise ValueError(error_message)
         task_manager_metadata_properties = self.input_manager.get_metadata("properties")
         export_input_data_to_csv = task_config.get("export_input_data_to_csv")

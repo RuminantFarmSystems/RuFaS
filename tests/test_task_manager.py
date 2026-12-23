@@ -624,6 +624,7 @@ def sample_task() -> dict[str, Any]:
     """Create a valid task configuration for testing."""
     return {
         "task_type": "SIMULATION_SINGLE_RUN",
+        "output_prefix": "sample_task",
         "metadata_file_path": "/path/to/sim",
         "output_directory": "/output",
         "filters_directory": "/output/filters",
@@ -1889,6 +1890,7 @@ def test_parse_input_tasks(
 
     multi_task = {
         **single_task,
+        "output_prefix": "multi_task",
         "task_type": "SIMULATION_MULTI_RUN",
         "random_seeds": [1, 2, 3],
         "saved_output_pools": [{"name": "previous_pool", "path": "/output/previous_pool.json"}],
@@ -2065,6 +2067,47 @@ def test_parse_input_tasks_exclusive_task_alone(
 
     assert len(parsed_tasks) == 1
     assert parsed_tasks[0]["task_type"] == TaskType.from_string(task_type)
+    mock_add_error.assert_not_called()
+
+
+def test_parse_input_tasks_duplicate_output_prefix(
+    task_manager: TaskManager,
+    sample_task_config: dict[str, Any],
+    mock_task_input_manager: MagicMock,
+    mocker: MockerFixture,
+) -> None:
+    """Test that tasks sharing an output prefix are rejected."""
+    base_task = sample_task_config["tasks"][0]
+    sample_task_config["tasks"] = [
+        {**base_task, "task_type": "SIMULATION_SINGLE_RUN", "output_prefix": "dup"},
+        {**base_task, "task_type": "SIMULATION_MULTI_RUN", "output_prefix": "dup"},
+        {**base_task, "task_type": "SIMULATION_SINGLE_RUN", "output_prefix": "unique"},
+    ]
+
+    mock_add_error = mocker.patch.object(task_manager.output_manager, "add_error")
+
+    with pytest.raises(ValueError, match="Duplicated output prefixes: dup."):
+        task_manager._parse_input_tasks()
+
+    mock_add_error.assert_called_once()
+    assert mock_add_error.call_args.args[0] == "Duplicate output prefixes"
+    mock_task_input_manager.get_metadata.assert_not_called()
+
+
+def test_parse_input_tasks_unique_output_prefixes(
+    task_manager: TaskManager,
+    sample_task_config: dict[str, Any],
+    mock_task_input_manager: MagicMock,
+    mocker: MockerFixture,
+) -> None:
+    """Test that tasks with distinct output prefixes are accepted."""
+    base_task = sample_task_config["tasks"][0]
+    sample_task_config["tasks"] = [{**base_task, "output_prefix": f"prefix_{i}"} for i in range(3)]
+    mock_add_error = mocker.patch.object(task_manager.output_manager, "add_error")
+
+    single, multi = task_manager._parse_input_tasks()
+
+    assert len(single) + len(multi) == 3
     mock_add_error.assert_not_called()
 
 
