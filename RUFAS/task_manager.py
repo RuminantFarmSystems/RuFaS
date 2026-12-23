@@ -287,9 +287,12 @@ class TaskManager:
             info_map,
         )
 
-        self.pool = multiprocessing.Pool(workers, maxtasksperchild=1) if workers > 1 else None
         expanded_args = self._expand_multi_runs_to_single_runs(parsed_multi_run_args)
         runnable_args = parsed_single_run_args + expanded_args
+        if workers > 1:
+            self._check_herd_save_conflicts(runnable_args)
+            self._check_pool_reload_conflicts(runnable_args)
+        self.pool = multiprocessing.Pool(workers, maxtasksperchild=1) if workers > 1 else None
         self.output_manager.add_log(
             "TaskManager expanded tasks",
             f"Expanded task args to {len(runnable_args)}. Starting the tasks...",
@@ -387,6 +390,111 @@ class TaskManager:
             should_flush_im_pool=False,
             export_input_data_to_csv=export_input_data_to_csv,
         )
+
+    def _check_herd_save_conflicts(self, runnable_args: list[dict[str, Any]]) -> None:
+        """
+        Checks that no two concurrent runs save generated herds to the same directory.
+
+        Parameters
+        ----------
+        runnable_args : list[dict[str, Any]]
+            Argument dictionaries of all runs, after multi-run tasks have been expanded.
+
+        Raises
+        ------
+        ValueError
+            If more than one run would save a generated herd to the same directory.
+
+        """
+        runs_by_directory: defaultdict[Path, list[str]] = defaultdict(list)
+        for args in runnable_args:
+            task_type = args["task_type"]
+            generates_herd = task_type == TaskType.HERD_INITIALIZATION or (
+                args.get("init_herd", False)
+                and task_type in [TaskType.SIMULATION_SINGLE_RUN, *END_TO_END_TESTING_TASK_TYPES]
+            )
+            if generates_herd and args.get("save_animals", False):
+                runs_by_directory[args["save_animals_directory"].resolve()].append(args["output_prefix"])
+
+        conflicts = [
+            f"'{directory}' ({', '.join(output_prefixes)})"
+            for directory, output_prefixes in runs_by_directory.items()
+            if len(output_prefixes) > 1
+        ]
+        if conflicts:
+            error_message = (
+                "Concurrent runs cannot save herds to the same save_animals_directory, since they can overwrite each "
+                "other's herd files. Give each task its own directory, disable save_animals, or set "
+                f"parallel_workers to 1. Conflicting directories: {'; '.join(conflicts)}."
+            )
+            self.output_manager.add_error(
+                "Herd save directory conflict",
+                error_message,
+                info_map={
+                    "class": TaskManager.__name__,
+                    "function": self._check_herd_save_conflicts.__name__,
+                },
+            )
+            raise ValueError(error_message)
+
+    def _check_pool_reload_conflicts(self, runnable_args: list[dict[str, Any]]) -> None:
+        """
+        Checks that no two concurrent runs reload saved output pools and write to the same directory.
+
+        Parameters
+        ----------
+        runnable_args : list[dict[str, Any]]
+            Argument dictionaries of all runs, after multi-run tasks have been expanded.
+
+        Raises
+        ------
+        ValueError
+            If more than one run reloading saved output pools would write to the same directory.
+
+        Notes
+        -----
+        Runs that reload saved output pools name their files with the ``reload`` prefix instead of their own
+        ``output_prefix``, and with a timestamp only to the second, so they can overwrite each other's files.
+
+        """
+        directory_keys = [
+            "csv_output_directory",
+            "json_output_directory",
+            "report_directory",
+            "graphics_directory",
+            "logs_directory",
+        ]
+        runs_by_directory: defaultdict[tuple[str, Path], list[str]] = defaultdict(list)
+        for args in runnable_args:
+            if not (args.get("load_saved_output_pools", False) and args.get("saved_output_pools")):
+                continue
+            if args["task_type"] in [TaskType.COMPARE_METADATA_PROPERTIES, TaskType.DATA_COLLECTION_APP_UPDATE]:
+                continue
+            for key in directory_keys:
+                if key == "logs_directory" and args.get("suppress_log_files", False):
+                    continue
+                runs_by_directory[(key, args[key].resolve())].append(args["output_prefix"])
+
+        conflicts = [
+            f"{key} '{directory}' ({', '.join(output_prefixes)})"
+            for (key, directory), output_prefixes in runs_by_directory.items()
+            if len(output_prefixes) > 1
+        ]
+        if conflicts:
+            error_message = (
+                "Concurrent runs that load saved output pools cannot write to the same directories, since they can "
+                "overwrite each other's files. Give each task its own directories or set parallel_workers to 1. "
+                f"Conflicting directories: {'; '.join(conflicts)}."
+            )
+            self.output_manager.add_error(
+                "Saved pool reload conflict",
+                error_message,
+                info_map={
+                    "class": TaskManager.__name__,
+                    "function": self._check_pool_reload_conflicts.__name__,
+                },
+            )
+            raise ValueError(error_message)
 
     def get_rufas_version(self) -> str:
         """
@@ -638,23 +746,7 @@ class TaskManager:
 
             raise ValueError(error_message)
 
-        prefix_counts = Counter(task["output_prefix"] for task in tasks_from_input)
-        duplicated_prefixes = sorted(prefix for prefix, count in prefix_counts.items() if count > 1)
-        if duplicated_prefixes:
-            error_message = (
-                "Each task in the task configuration must have a unique output_prefix, since tasks sharing a prefix "
-                "write to the same output and log files and can overwrite each other when run concurrently. "
-                f"Duplicated output prefixes: {', '.join(duplicated_prefixes)}."
-            )
-            self.output_manager.add_error(
-                "Duplicate output prefixes",
-                error_message,
-                info_map={
-                    "class": TaskManager.__name__,
-                    "function": self._parse_input_tasks.__name__,
-                },
-            )
-            raise ValueError(error_message)
+        self._check_unique_output_prefixes(tasks_from_input)
         task_manager_metadata_properties = self.input_manager.get_metadata("properties")
         export_input_data_to_csv = task_config.get("export_input_data_to_csv")
         input_data_csv_export_path = Path(task_config.get("input_data_csv_export_path"))
@@ -715,6 +807,39 @@ class TaskManager:
                 input_task["random_seed"] = random_seeds[0]
                 parsed_single_run_args.append(input_task)
         return parsed_single_run_args, parsed_multi_run_args
+
+    def _check_unique_output_prefixes(self, tasks_from_input: list[dict[str, Any]]) -> None:
+        """
+        Checks that every task in the task configuration has its own output prefix.
+
+        Parameters
+        ----------
+        tasks_from_input : list[dict[str, Any]]
+            Task argument dictionaries as read from the task configuration.
+
+        Raises
+        ------
+        ValueError
+            If multiple tasks share an ``output_prefix``.
+
+        """
+        prefix_counts = Counter(task["output_prefix"] for task in tasks_from_input)
+        duplicated_prefixes = sorted(prefix for prefix, count in prefix_counts.items() if count > 1)
+        if duplicated_prefixes:
+            error_message = (
+                "Each task in the task configuration must have a unique output_prefix, since tasks sharing a prefix "
+                "write to the same output and log files and can overwrite each other when run concurrently. "
+                f"Duplicated output prefixes: {', '.join(duplicated_prefixes)}."
+            )
+            self.output_manager.add_error(
+                "Duplicate output prefixes",
+                error_message,
+                info_map={
+                    "class": TaskManager.__name__,
+                    "function": self._check_unique_output_prefixes.__name__,
+                },
+            )
+            raise ValueError(error_message)
 
     def _expand_multi_runs_to_single_runs(self, multi_run_args: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """

@@ -4503,3 +4503,119 @@ def test_get_rufas_version(
         )
     else:
         mock_log_error.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "task_type, init_herd",
+    [
+        (TaskType.HERD_INITIALIZATION, False),
+        (TaskType.SIMULATION_SINGLE_RUN, True),
+        (TaskType.END_TO_END_TESTING, True),
+    ],
+)
+def test_check_herd_save_conflicts_shared_directory(
+    task_manager: TaskManager,
+    mocker: MockerFixture,
+    task_type: TaskType,
+    init_herd: bool,
+) -> None:
+    """Test that runs saving herds to the same directory are rejected."""
+    run = {
+        "task_type": task_type,
+        "init_herd": init_herd,
+        "save_animals": True,
+        "save_animals_directory": Path("output/."),
+        "output_prefix": "first",
+    }
+    other_run = {**run, "save_animals_directory": Path("output"), "output_prefix": "second"}
+    mock_add_error = mocker.patch.object(task_manager.output_manager, "add_error")
+
+    with pytest.raises(ValueError, match=r"\(first, second\)"):
+        task_manager._check_herd_save_conflicts([run, other_run])
+
+    mock_add_error.assert_called_once()
+    assert mock_add_error.call_args.args[0] == "Herd save directory conflict"
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"save_animals_directory": Path("output/other")},
+        {"save_animals": False},
+        {"init_herd": False},
+        {"task_type": TaskType.POST_PROCESSING},
+    ],
+)
+def test_check_herd_save_conflicts_no_conflict(
+    task_manager: TaskManager,
+    mocker: MockerFixture,
+    overrides: dict[str, Any],
+) -> None:
+    """Test that runs which cannot overwrite each other's herd files are accepted."""
+    run = {
+        "task_type": TaskType.SIMULATION_SINGLE_RUN,
+        "init_herd": True,
+        "save_animals": True,
+        "save_animals_directory": Path("output"),
+        "output_prefix": "first",
+    }
+    mock_add_error = mocker.patch.object(task_manager.output_manager, "add_error")
+
+    task_manager._check_herd_save_conflicts([run, {**run, **overrides}])
+
+    mock_add_error.assert_not_called()
+
+
+def _pool_reload_run(output_prefix: str) -> dict[str, Any]:
+    """Create the arguments of a run that reloads saved output pools."""
+    return {
+        "task_type": TaskType.POST_PROCESSING,
+        "output_prefix": output_prefix,
+        "load_saved_output_pools": True,
+        "saved_output_pools": [{"name": "baseline", "path": Path("output/saved_pools/baseline.json")}],
+        "csv_output_directory": Path("output/CSVs"),
+        "json_output_directory": Path("output/JSONs"),
+        "report_directory": Path("output/reports"),
+        "graphics_directory": Path("output/graphics"),
+        "logs_directory": Path("output/logs"),
+        "suppress_log_files": False,
+    }
+
+
+def test_check_pool_reload_conflicts_shared_directories(task_manager: TaskManager, mocker: MockerFixture) -> None:
+    """Test that pool reloading runs writing to the same directories are rejected."""
+    mock_add_error = mocker.patch.object(task_manager.output_manager, "add_error")
+
+    with pytest.raises(ValueError, match=r"\(first, second\)"):
+        task_manager._check_pool_reload_conflicts([_pool_reload_run("first"), _pool_reload_run("second")])
+
+    mock_add_error.assert_called_once()
+    assert mock_add_error.call_args.args[0] == "Saved pool reload conflict"
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"load_saved_output_pools": False},
+        {"saved_output_pools": []},
+        {"task_type": TaskType.DATA_COLLECTION_APP_UPDATE},
+        {
+            "csv_output_directory": Path("other/CSVs"),
+            "json_output_directory": Path("other/JSONs"),
+            "report_directory": Path("other/reports"),
+            "graphics_directory": Path("other/graphics"),
+            "logs_directory": Path("other/logs"),
+        },
+    ],
+)
+def test_check_pool_reload_conflicts_no_conflict(
+    task_manager: TaskManager,
+    mocker: MockerFixture,
+    overrides: dict[str, Any],
+) -> None:
+    """Test that runs which cannot overwrite each other's reloaded results are accepted."""
+    mock_add_error = mocker.patch.object(task_manager.output_manager, "add_error")
+
+    task_manager._check_pool_reload_conflicts([_pool_reload_run("first"), {**_pool_reload_run("second"), **overrides}])
+
+    mock_add_error.assert_not_called()
