@@ -9,9 +9,9 @@ from math import radians, sin, cos, sqrt, atan2
 # Datasets to modify
 EEEnames = ["feed_emissions_total_11112026", "feed_emissions_luc_11112026"]
 
-total_df = pd.read_csv(rf"input\data\EEE\{EEEnames[0]}.csv")
+total_df = pd.read_csv(f"input/data/EEE/{EEEnames[0]}.csv")
 
-luc_df = pd.read_csv(rf"input\data\EEE\{EEEnames[1]}.csv")
+luc_df = pd.read_csv(f"input/data/EEE/{EEEnames[1]}.csv")
 
 # start distance for neighbor search.
 km_radius_start = 50
@@ -26,15 +26,15 @@ use_wheat_regional_average = True
 ##########################################
 # Load files necessary for interpolation #
 ##########################################
-zip_to_latlong_sheet = pd.read_csv(r"helpful_scripts\emissions_interpolation\geonames_US.csv")
+zip_to_latlong_sheet = pd.read_csv("helpful_scripts/emissions_interpolation/geonames_US.csv")
 
-fips_to_county_sheet = pd.read_csv(r"helpful_scripts\emissions_interpolation\COUNTY_ZIP_032010.csv")
+fips_to_county_sheet = pd.read_csv("helpful_scripts/emissions_interpolation/COUNTY_ZIP_032010.csv")
 
 feed_source = pd.read_csv(
-    r"helpful_scripts\emissions_interpolation\Feed Emissions Source RuFaS_Feed_Library_Combined_Final.csv"
+    "helpful_scripts/emissions_interpolation/Feed Emissions Source RuFaS_Feed_Library_Combined_Final.csv"
 )
 
-fips_to_region = pd.read_csv(r"helpful_scripts\emissions_interpolation\fips_to_region.csv")
+fips_to_region = pd.read_csv("helpful_scripts/emissions_interpolation/fips_to_region.csv")
 
 
 def get_statecode(county_code):
@@ -184,11 +184,11 @@ for col in target_cols:
 
 # Save files
 total_region_means.to_csv(
-    rf"helpful_scripts\emissions_interpolation\{EEEnames[0]}_wheat_regional_averages_v2.csv",
+    f"helpful_scripts/emissions_interpolation/{EEEnames[0]}_wheat_regional_averages_v2.csv",
     index=False,
 )
 luc_region_means.to_csv(
-    rf"helpful_scripts\emissions_interpolation\{EEEnames[1]}_wheat_regional_averages_v2.csv",
+    f"helpful_scripts/emissions_interpolation/{EEEnames[1]}_wheat_regional_averages_v2.csv",
     index=False,
 )
 
@@ -198,7 +198,7 @@ luc_region_means.to_csv(
 
 # loading in the dataset of interest
 for EEEname in EEEnames:
-    emissions_doc_location = f"input\\data\\EEE\\{EEEname}.csv"
+    emissions_doc_location = f"input/data/EEE/{EEEname}.csv"
     emissions_doc = pd.read_csv(emissions_doc_location)
 
     emissions_doc["county_code"]
@@ -211,7 +211,7 @@ for EEEname in EEEnames:
 
     county_codes = list(emissions_doc["county_code"])
 
-    regional_sheet = pd.read_csv(rf"helpful_scripts\emissions_interpolation\{EEEname}_wheat_regional_averages_v2.csv")
+    regional_sheet = pd.read_csv(f"helpful_scripts/emissions_interpolation/{EEEname}_wheat_regional_averages_v2.csv")
 
     #####################
     # GPS for each FIPS #
